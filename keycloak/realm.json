@@ -67,6 +67,15 @@
           }
         }
       ]
+    },
+    {
+      "name": "offline_access",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.openid.provider.metadata": "false",
+        "include.in.token.scope": "false"
+      },
+      "description": "Existe só para não ser anunciado: a IA não ganha acesso que passe do prazo da sessão"
     }
   ],
   "clients": [
@@ -323,6 +332,24 @@
         {
           "type": "password",
           "value": "fabio",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "marta",
+      "enabled": true,
+      "email": "marta@exemplo.test",
+      "emailVerified": true,
+      "firstName": "Marta",
+      "lastName": "Sá",
+      "groups": [
+        "/gerencia"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "marta",
           "temporary": false
         }
       ]
