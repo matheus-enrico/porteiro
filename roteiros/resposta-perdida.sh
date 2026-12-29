@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # A resposta se perde depois do pagamento, a IA repete com o mesmo id, e o cliente recebe uma vez só.
 aqui=$(dirname "$0")
-pedido=$("$aqui/_pedido.sh")
+pedido=$("$aqui/_pedido.sh" 300 399)
 id=$(cat /proc/sys/kernel/random/uuid)
 
 # Desliga antes de ouvir a resposta: a central pode ou não ter pagado, e a IA não sabe.

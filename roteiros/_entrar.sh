@@ -29,4 +29,6 @@ formulario = html.unescape(re.search(r'action="([^"]+)"', navega.open(destino(pa
 fim = destino(destino(formulario, urllib.parse.urlencode({"username": pessoa, "password": pessoa}).encode()))
 if fim != painel + "/": sys.exit(f"o login acabou em {fim}")
 print("Cookie: sessao=" + next(c.value for c in guarda if c.name == "sessao"))
+# Todo navegador diz de que site veio um POST. Sem isto, o painel recusaria pelo site, e não pela pessoa.
+print("Origin: " + painel)
 PY

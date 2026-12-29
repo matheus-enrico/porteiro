@@ -102,7 +102,7 @@ class ReembolsoService {
         String situacao = solicitacao.situacaoEm(relogio.instant());
         // Sem o id da solicitação na linha: quem audita não quer cada olhada da IA no meio do caminho dela.
         historico.registra(chamada.etapa(Evento.PERMITIDO, "Foi esta pessoa que criou a solicitação"));
-        historico.registra(chamada.etapa(Evento.CONCLUIDO, "Situação devolvida: " + situacao));
+        historico.registra(chamada.etapa(Evento.CONCLUIDO, "Situação devolvida: " + (Solicitacao.CONCLUIDA.equals(situacao) ? "concluída" : situacao)));
         return switch (situacao) {
             case Solicitacao.AGUARDANDO -> Resposta.solicitacao(solicitacao, situacao, "Uma pessoa ainda precisa aprovar no painel. Nada foi pago ainda.");
             case Solicitacao.CONCLUIDA -> Resposta.solicitacao(solicitacao, "concluída", feito(solicitacao.valor(), solicitacao.pedido()));

@@ -34,5 +34,5 @@ vejo 'Você aprovou.'
 
 # A auditoria vê quem aprovou, e um pagamento só.
 carla="Authorization: Bearer $("$aqui/_cracha.sh" carla painel)"
-linha=$(curl -s "$URL_CENTRAL/api/historico?pessoa=elisa&evento=aprovado" -H "$carla" | jq -r --arg s "$aprovada" '[.linhas[] | select(.solicitacao == $s)][0].id')
+linha=$(curl -s "$URL_CENTRAL/api/historico?pessoa=marta&ferramenta=reembolsar_pedido" -H "$carla" | jq -r --arg s "$aprovada" '[.linhas[] | select(.solicitacao == $s)][0].id')
 [ "$(curl -s "$URL_CENTRAL/api/historico/$linha" -H "$carla" | jq -c '[.[].evento]')" = '["aguardando","aprovado","concluido"]' ]

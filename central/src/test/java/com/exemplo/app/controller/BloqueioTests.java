@@ -6,6 +6,7 @@ import com.exemplo.app.PorteiroTeste;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -16,7 +17,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import tools.jackson.databind.JsonNode;
 
 /** O bloqueio é gravado pelo teste: a tela de bloquear é de outra parte. */
 class BloqueioTests extends PorteiroTeste {
@@ -85,6 +85,19 @@ class BloqueioTests extends PorteiroTeste {
     void chamadaNoMesmoInstanteDoBloqueioNaoPassa() throws Exception {
         String bruno = pessoaNova("bruno");
         long pedido = pedidoNovo("480.00");
+        assertThat(resultado(duranteOBloqueioDe(bruno, () -> reembolsa(gerente(bruno), pedido, "50.00")))).isEqualTo("negado");
+        assertThat(reembolsosPagos(bruno)).isZero();
+    }
+
+    @Test
+    void aprovacaoNoMesmoInstanteDoBloqueioNaoPaga() throws Exception {
+        String bruno = pessoaNova("bruno");
+        String id = solicitacaoNova(bruno, pedidoNovo("480.00"), "300.00");
+        assertThat(duranteOBloqueioDe(bruno, () -> aprova(id)).getStatus()).isEqualTo(409);
+        assertThat(reembolsosPagos(bruno)).isZero();
+    }
+
+    private <T> T duranteOBloqueioDe(String pessoa, Callable<T> acao) throws Exception {
         CountDownLatch travado = new CountDownLatch(1);
         CountDownLatch podeGravar = new CountDownLatch(1);
         try (ExecutorService grupo = Executors.newFixedThreadPool(2)) {
@@ -93,17 +106,16 @@ class BloqueioTests extends PorteiroTeste {
                 travado.countDown();
                 espera(podeGravar);
                 daCentral.sql("insert into bloqueios (id, tipo, alvo, motivo, bloqueado_por, bloqueado_em) values (:i, 'pessoa', :b, 'teste', 'diego', now())")
-                        .param("i", UUID.randomUUID()).param("b", bruno).update();
+                        .param("i", UUID.randomUUID()).param("b", pessoa).update();
             }));
             espera(travado);
-            Future<JsonNode> chamada = grupo.submit(() -> reembolsa(gerente(bruno), pedido, "50.00"));
+            Future<T> chamada = grupo.submit(acao);
             Thread.sleep(300);
             assertThat(chamada.isDone()).isFalse();
             podeGravar.countDown();
             bloqueio.get();
-            assertThat(resultado(chamada.get())).isEqualTo("negado");
+            return chamada.get();
         }
-        assertThat(reembolsosPagos(bruno)).isZero();
     }
 
     private static void espera(CountDownLatch sinal) {

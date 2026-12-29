@@ -61,4 +61,38 @@ Parte do código da `central` foi escrita antes dos testes. Para compensar, estr
 - O cookie é `Secure`: Chrome e Firefox o aceitam em `http://localhost`, mas o Safari pode recusar. Com HTTPS, funciona em todos.
 - `scripts/produto.sh telas` não entra com login: fotografa as telas de entrada. A do histórico foi olhada à mão, nos dois temas e no celular, e o roteiro `historico` a usa.
 - A medida com 3,6 milhões de linhas foi feita à mão (de 2 a 51 ms na `central`). `desempenho.json` mede com poucas linhas, porque só fala com a aplicação de fora.
-- `iaNuncaAprovaSolicitacao`, de `nunca.txt`, chega na parte 2, com a rota de aprovar. Até lá, o crachá da IA já recebe 403 em `/api`.
+
+## Parte 2
+
+### Na aprovação, a soma conta só o que já foi pago
+Dúvida: outras solicitações abertas do mesmo pedido entram na conta ao aprovar? Escolha: não; entram o que já foi pago e a que está sendo aprovada. Motivo: se o limite baixar com duas abertas, contar as duas negaria ambas, mesmo cabendo uma. O total pago nunca passa do limite nem do valor do pedido. Ao pedir, as abertas continuam contando. Fácil de desfazer: sim.
+
+### O que deixou de valer encerra a solicitação como negada
+Ao aprovar, a `central` confere bloqueio, regra e soma. Se algo impede, a solicitação fica negada sem nome em "resolvida por", porque quem negou foi a regra. O histórico diz quem estava aprovando e o motivo. Fácil de desfazer: sim.
+
+### `ver_solicitacao` é uma ação do `politicas.yaml`
+O exemplo do SPEC não a mostra, mas o que não está escrito é proibido. Escolha: `gerencia`, só pelo Claude Code, igual a reembolsar. Fácil de desfazer: sim.
+
+### Quem aprova precisa das duas regras
+A equipe tem de abrir a tela (`telas.aprovacoes`) e ser a `aprovadores` da equipe que pediu. A tentativa sem poder, ou na própria solicitação, vai para o histórico fora do caminho da solicitação, que continua aberta. Fácil de desfazer: sim.
+
+### A tela de aprovações se atualiza sozinha
+A cada 15 segundos, só com a aba à vista, e sem contar como uso: a sessão ainda acaba em 30 minutos sem ninguém. Motivo: a tela vazia promete que a solicitação "aparece aqui". Fácil de desfazer: sim.
+
+### Clique logo depois de a fila mudar é ignorado
+Por 0,6 segundo. Motivo: a próxima solicitação sobe para o mesmo lugar, e o segundo clique de um clique duplo a aprovaria. Fácil de desfazer: sim.
+
+### "Negar" abre o motivo no mesmo lugar
+O desenho só tem o botão, e o SPEC diz que o motivo é opcional. Clicar troca os dois botões por um campo, "Voltar" e "Negar 300,00 €". Fácil de desfazer: sim.
+
+### Testes antigos que mudaram
+- `LeitorDeRegrasTests`: a linha esperada passou de 29 para 31, porque o arquivo ganhou duas linhas.
+- `telas.test.tsx` e o roteiro `historico`: quem ainda não tem tela pronta agora é o Diego, e não a Elisa.
+- `ConsultaTests`: a lista da gerência ganhou `ver_solicitacao`.
+
+### Limites conhecidos da parte 2
+- As páginas da fila são contadas por posição: se uma solicitação se resolve enquanto alguém passa de página, uma linha pode ficar de fora até atualizar.
+- Quem tem mais de uma tela entra na primeira (aprovações, depois histórico) e abre a outra pelo endereço.
+- A IA fica sabendo que a solicitação foi negada, mas não o motivo: nenhum texto livre volta para ela.
+- `scripts/produto.sh telas` não entra com login. A tela de aprovações foi olhada à mão, nos dois temas, no computador e no celular.
+- `scripts/produto.sh ataques` avisa que não pôde atacar as rotas de aprovar e negar do painel: a solicitação só se resolve uma vez, e o pedido certo não entra de novo. Os testes cobrem ali id estranho, corpo grande ou malformado, outro site e pessoa errada.
