@@ -8,7 +8,7 @@ Risco: sim
 
 Prova combinada: pelo Claude Code, Ana consulta o pedido 120 e é barrada no reembolso. Bruno reembolsa 50 €, os 300 € ficam aguardando e os 1.500 € são negados. Carla vê as cinco decisões no painel. Mudar o limite no arquivo muda a decisão.
 
-## [ ] 2. Aprovar
+## [x] 2. Aprovar
 Critérios: 4.5 e, de 4.8, a tela de aprovações e a proteção contra CSRF. Caminhos cruzados: duas abas, soma que passa do limite e regra que muda no meio.
 Risco: sim
 
