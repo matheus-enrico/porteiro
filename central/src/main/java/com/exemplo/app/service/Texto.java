@@ -12,7 +12,7 @@ final class Texto {
     // Um crachá é três pedaços em base64 separados por ponto, e o começo é sempre este.
     private static final Pattern CRACHA = Pattern.compile("eyJ[\\w-]{5,}(\\.[\\w-]*){0,2}|(?i:bearer)\\s+\\S+");
     // Controle e formatação invisível: quebram o banco (o zero) ou enganam quem lê (o que inverte a ordem das letras).
-    private static final Pattern INVISIVEL = Pattern.compile("[\\p{Cc}\\p{Cf}\\p{Cs}]+");
+    private static final Pattern INVISIVEL = Pattern.compile("[\\p{Cc}\\p{Cf}\\p{Cs}\\s]+");
 
     private Texto() {
     }

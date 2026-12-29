@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import java.math.BigDecimal;
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -115,7 +116,7 @@ public abstract class PorteiroTeste {
     }
 
     protected MockHttpServletResponse painel(String caminho, String pessoa, String... equipes) throws Exception {
-        MockHttpServletResponse resposta = mvc.perform(get(caminho).with(cracha(pessoa, "painel", equipes))).andReturn().getResponse();
+        MockHttpServletResponse resposta = mvc.perform(get(URI.create(caminho)).with(cracha(pessoa, "painel", equipes))).andReturn().getResponse();
         resposta.setCharacterEncoding("UTF-8");
         return resposta;
     }

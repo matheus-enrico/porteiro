@@ -155,12 +155,14 @@ final class LeitorDeRegras {
 
     private String explica(JacksonException e) {
         TokenStreamLocation lugar = e.getLocation();
-        String onde = arquivo + (lugar == null || lugar.getLineNr() < 1 ? "" : ", linha " + lugar.getLineNr());
+        boolean desconhecido = e instanceof UnrecognizedPropertyException;
+        // O campo desconhecido só é notado no fim do bloco: a linha seria a errada, e o nome já basta.
+        String onde = arquivo + (desconhecido || lugar == null || lugar.getLineNr() < 1 ? "" : ", linha " + lugar.getLineNr());
         if (e instanceof DatabindException d && !d.getPath().isEmpty()) {
             onde += ", campo " + d.getPath().stream().map(JacksonException.Reference::getPropertyName)
                     .map(n -> n == null ? "[item]" : n).collect(Collectors.joining("."));
         }
-        return onde + ": " + (e instanceof UnrecognizedPropertyException ? "campo desconhecido" : "valor ou formato errado");
+        return onde + ": " + (desconhecido ? "campo desconhecido" : "valor ou formato errado");
     }
 
     /** O começo do resumo do arquivo: qualquer mudança nele vira outra versão, sem ninguém ter de lembrar de numerar. */
