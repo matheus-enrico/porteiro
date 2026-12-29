@@ -20,6 +20,7 @@ public class Solicitacao {
     public static final String AGUARDANDO = "aguardando";
     public static final String VENCIDA = "vencida";
     public static final String NEGADA = "negada";
+    public static final String CANCELADA = "cancelada";
     public static final String CONCLUIDA = "concluida";
 
     @Id

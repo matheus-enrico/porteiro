@@ -5,6 +5,7 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /** O conteúdo de politicas.yaml, já conferido. {@code versao} identifica o arquivo e vai em cada linha do histórico. */
 public record Regras(String versao, ZoneId fuso, int prazoDaSolicitacaoMinutos, int chamadasPorMinuto,
@@ -55,6 +56,11 @@ public record Regras(String versao, ZoneId fuso, int prazoDaSolicitacaoMinutos, 
         return quem.equipe()
                 .map(e -> telas.entrySet().stream().filter(t -> t.getValue().contains(e)).map(Map.Entry::getKey).sorted().toList())
                 .orElse(List.of());
+    }
+
+    /** Todas as IAs que alguma equipe pode usar. */
+    public List<String> ias() {
+        return equipes.values().stream().flatMap(e -> Stream.of(Ferramenta.values()).flatMap(f -> e.ias(f).stream())).distinct().sorted().toList();
     }
 
     public static String semEquipe(Quem quem) {

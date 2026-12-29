@@ -4,6 +4,7 @@ import com.exemplo.app.model.Pessoa;
 import com.exemplo.app.model.Quem;
 import java.sql.Types;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -24,6 +25,10 @@ public class PessoaRepository {
                 where not exists (select 1 from pessoas where pessoa = :pessoa and nome = :nome and equipe is not distinct from :equipe)
                 on conflict (pessoa) do update set nome = excluded.nome, equipe = excluded.equipe""")
                 .param("pessoa", quem.pessoa()).param("nome", quem.nome()).param("equipe", quem.equipe().orElse(null), Types.VARCHAR).update();
+    }
+
+    public Optional<String> nomeDe(String pessoa) {
+        return banco.sql("select nome from pessoas where pessoa = :pessoa").param("pessoa", pessoa).query(String.class).optional();
     }
 
     /** Até 5 cujo login, nome ou sobrenome começa assim. */

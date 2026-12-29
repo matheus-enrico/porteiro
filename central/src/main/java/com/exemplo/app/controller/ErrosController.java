@@ -1,5 +1,6 @@
 package com.exemplo.app.controller;
 
+import com.exemplo.app.model.Conflito;
 import com.exemplo.app.model.EntradaInvalida;
 import com.exemplo.app.model.SemPermissao;
 import org.slf4j.Logger;
@@ -37,6 +38,11 @@ class ErrosController {
         ProblemDetail corpo = problema(HttpStatus.FORBIDDEN, "Sem permissão", e.getMessage());
         corpo.setProperty("bloqueada", e.bloqueada());
         return corpo;
+    }
+
+    @ExceptionHandler
+    ProblemDetail conflito(Conflito e) {
+        return problema(HttpStatus.CONFLICT, "Não dá para fazer agora", e.getMessage());
     }
 
     @ExceptionHandler

@@ -34,6 +34,16 @@ public interface SolicitacaoRepository extends JpaRepository<Solicitacao, UUID> 
     @Query("select s from Solicitacao s where s.id = :id")
     Optional<Solicitacao> trava(UUID id);
 
+    /** As abertas que um bloqueio atinge. Só para quem segura a trava das ações sozinho: ninguém mais mexe nelas. */
+    @Query("select s from Solicitacao s where s.situacao = 'aguardando' and s.venceEm > :agora order by s.venceEm")
+    List<Solicitacao> abertas(Instant agora);
+
+    @Query("select s from Solicitacao s where s.situacao = 'aguardando' and s.venceEm > :agora and s.pessoa = :pessoa order by s.venceEm")
+    List<Solicitacao> abertasDaPessoa(String pessoa, Instant agora);
+
+    @Query("select s from Solicitacao s where s.situacao = 'aguardando' and s.venceEm > :agora and s.ia = :ia order by s.venceEm")
+    List<Solicitacao> abertasDaIa(String ia, Instant agora);
+
     /** As que passaram do prazo e ninguém marcou. Pula (-2) as que outra cópia da central, ou alguém aprovando, já segura. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @QueryHints(@QueryHint(name = "jakarta.persistence.lock.timeout", value = "-2"))

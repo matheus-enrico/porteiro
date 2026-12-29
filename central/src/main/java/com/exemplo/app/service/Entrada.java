@@ -63,6 +63,14 @@ final class Entrada {
         return motivoCurto(motivo);
     }
 
+    /** O motivo de quem bloqueia ou desbloqueia. */
+    static String motivoObrigatorio(String motivo) {
+        if (motivo == null || Texto.limpo(motivo).isEmpty()) {
+            throw new EntradaInvalida("escreva o motivo");
+        }
+        return motivoCurto(motivo);
+    }
+
     /** O id único, se for válido. */
     static String idChamada(Map<String, Object> campos) {
         if (campos.get("id") instanceof String id && ID.matcher(id).matches()) {

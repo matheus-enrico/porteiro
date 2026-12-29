@@ -52,7 +52,7 @@ class HistoricoController {
         }
         HistoricoService.Pagina pagina = historico.pagina(dias, filtros(todos), antes, depois);
         return new PaginaDoHistorico(pagina.linhas().stream().map(LinhaDoHistorico::de).toList(), pagina.maisNovas(), pagina.maisAntigas(),
-                ias(), Stream.of(Ferramenta.values()).map(Ferramenta::nome).toList(), regras.fuso().getId());
+                regras.ias(), Stream.of(Ferramenta.values()).map(Ferramenta::nome).toList(), regras.fuso().getId());
     }
 
     /** O caminho da chamada desta linha: todas as etapas, da primeira à última. */
@@ -96,11 +96,5 @@ class HistoricoController {
             throw new EntradaInvalida("o campo " + campo + " não está no formato certo");
         }
         return valor;
-    }
-
-    private List<String> ias() {
-        return regras.equipes().values().stream()
-                .flatMap(e -> Stream.of(Ferramenta.values()).flatMap(f -> e.ias(f).stream()))
-                .distinct().sorted().toList();
     }
 }

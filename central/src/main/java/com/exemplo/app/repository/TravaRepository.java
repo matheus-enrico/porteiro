@@ -24,6 +24,11 @@ public class TravaRepository {
         banco.sql("select pg_advisory_xact_lock_shared(:qual, 0)").param("qual", BLOQUEIOS).query((r, n) -> n).list();
     }
 
+    /** Quem bloqueia ou desbloqueia: nenhuma ação começa nem está no meio enquanto isto durar. */
+    public void sozinho() {
+        banco.sql("select pg_advisory_xact_lock(:qual, 0)").param("qual", BLOQUEIOS).query((r, n) -> n).list();
+    }
+
     public void pessoa(String pessoa) {
         banco.sql("select pg_advisory_xact_lock(:qual, hashtext(:pessoa))").param("qual", PESSOA).param("pessoa", pessoa).query((r, n) -> n).list();
     }

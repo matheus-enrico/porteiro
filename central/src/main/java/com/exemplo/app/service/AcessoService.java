@@ -4,19 +4,23 @@ import com.exemplo.app.model.Quem;
 import com.exemplo.app.model.Regras;
 import com.exemplo.app.model.SemPermissao;
 import com.exemplo.app.repository.BloqueioRepository;
+import com.exemplo.app.repository.PessoaRepository;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Quem está bloqueado e quem abre cada tela. Lê do banco a cada chamada: guardado na memória, um bloqueio demoraria a valer. */
 @Service
 public class AcessoService {
 
     private final BloqueioRepository bloqueios;
+    private final PessoaRepository pessoas;
     private final Regras regras;
 
-    AcessoService(BloqueioRepository bloqueios, Regras regras) {
+    AcessoService(BloqueioRepository bloqueios, PessoaRepository pessoas, Regras regras) {
         this.bloqueios = bloqueios;
+        this.pessoas = pessoas;
         this.regras = regras;
     }
 
@@ -45,6 +49,13 @@ public class AcessoService {
         if (!bloqueios.ativos(quem.pessoa(), null, null).isEmpty()) {
             throw new SemPermissao("Você está bloqueado pela segurança.", true);
         }
+    }
+
+    /** As telas de quem chegou ao painel. Guarda quem é: sem isso, quem só olha não apareceria para ser bloqueado. */
+    @Transactional
+    public List<String> chegou(Quem quem) {
+        pessoas.lembra(quem);
+        return regras.telasDe(quem);
     }
 
     public void exigeTela(Quem quem, String tela) {

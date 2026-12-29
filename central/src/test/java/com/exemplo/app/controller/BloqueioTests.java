@@ -18,7 +18,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-/** O bloqueio é gravado pelo teste: a tela de bloquear é de outra parte. */
+/** O que um bloqueio já gravado impede. Bloquear pela rota está em BloquearTests. */
 class BloqueioTests extends PorteiroTeste {
 
     private static final String LISTA = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}";
