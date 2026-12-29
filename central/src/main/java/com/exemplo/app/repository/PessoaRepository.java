@@ -1,5 +1,6 @@
 package com.exemplo.app.repository;
 
+import com.exemplo.app.model.Pessoa;
 import com.exemplo.app.model.Quem;
 import java.sql.Types;
 import java.util.List;
@@ -9,9 +10,6 @@ import org.springframework.stereotype.Repository;
 /** Quem já usou o Porteiro, para mostrar o nome e sugerir enquanto se escreve. */
 @Repository
 public class PessoaRepository {
-
-    public record Pessoa(String pessoa, String nome, String equipe) {
-    }
 
     private final JdbcClient banco;
 

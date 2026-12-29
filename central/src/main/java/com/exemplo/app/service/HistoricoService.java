@@ -3,6 +3,7 @@ package com.exemplo.app.service;
 import com.exemplo.app.model.EntradaInvalida;
 import com.exemplo.app.model.Etapa;
 import com.exemplo.app.model.Linha;
+import com.exemplo.app.model.Pessoa;
 import com.exemplo.app.model.Regras;
 import com.exemplo.app.repository.HistoricoRepository;
 import com.exemplo.app.repository.HistoricoRepository.Busca;
@@ -75,7 +76,7 @@ public class HistoricoService {
     }
 
     @Transactional(readOnly = true)
-    public List<PessoaRepository.Pessoa> sugestoes(String comeco) {
+    public List<Pessoa> sugestoes(String comeco) {
         return comeco.isBlank() ? List.of() : pessoas.comecaCom(comeco.strip());
     }
 
