@@ -85,6 +85,9 @@ Por 0,6 segundo. Motivo: a próxima solicitação sobe para o mesmo lugar, e o s
 ### "Negar" abre o motivo no mesmo lugar
 O desenho só tem o botão, e o SPEC diz que o motivo é opcional. Clicar troca os dois botões por um campo, "Voltar" e "Negar 300,00 €". Fácil de desfazer: sim.
 
+### Pessoa bloqueada é recusada na entrada de toda rota `/api`
+Antes de a `central` ler o que ela mandou. Dentro de cada rota, um dado malformado respondia 400, e o painel não encerrava a sessão. Aprovar e negar conferem de novo, com a trava. Fácil de desfazer: sim.
+
 ### Testes antigos que mudaram
 - `LeitorDeRegrasTests`: a linha esperada passou de 29 para 31, porque o arquivo ganhou duas linhas.
 - `telas.test.tsx` e o roteiro `historico`: quem ainda não tem tela pronta agora é o Diego, e não a Elisa.

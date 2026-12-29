@@ -66,8 +66,9 @@ public class AprovacaoService {
 
     @Transactional
     public Resolucao nega(Quem quem, UUID id, String motivo) {
-        String escrito = Entrada.motivoDeQuemNega(motivo);
         return comAberta(quem, id, aberta -> {
+            // Só aqui: quem não pode negar recebe a recusa, e não um conselho sobre o motivo.
+            String escrito = Entrada.motivoDeQuemNega(motivo);
             Solicitacao s = aberta.solicitacao();
             s.encerra(Solicitacao.NEGADA, quem.pessoa(), aberta.agora());
             historico.registra(aberta.doPainel().etapa(Evento.NEGADO, escrito == null ? "Negado no painel" : "Negado no painel: " + escrito, s.id()));
@@ -78,6 +79,7 @@ public class AprovacaoService {
     /** Trava na mesma ordem das chamadas das IAs, e só então olha: o que se leu antes da trava pode já não valer. */
     private Resolucao comAberta(Quem quem, UUID id, Function<Aberta, Resolucao> acao) {
         travas.acao();
+        // De novo, agora com a trava: o bloqueio pode ter entrado depois da conferência da porta.
         acesso.exigePessoaLivre(quem);
         acesso.exigeTela(quem, TELA);
         historico.lembra(quem);

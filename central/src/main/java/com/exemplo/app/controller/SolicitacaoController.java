@@ -4,7 +4,6 @@ import com.exemplo.app.controller.dto.Negacao;
 import com.exemplo.app.controller.dto.PaginaDeSolicitacoes;
 import com.exemplo.app.controller.dto.Resolvida;
 import com.exemplo.app.controller.dto.SolicitacaoDaTela;
-import com.exemplo.app.model.Quem;
 import com.exemplo.app.model.Regras;
 import com.exemplo.app.model.Resolucao;
 import com.exemplo.app.model.SemPermissao;
@@ -45,9 +44,7 @@ class SolicitacaoController {
 
     @GetMapping
     PaginaDeSolicitacoes pagina(@AuthenticationPrincipal Jwt cracha, @RequestParam(defaultValue = "1") int pagina) {
-        Quem quem = Cracha.quem(cracha);
-        acesso.exigePessoaLivre(quem);
-        acesso.exigeTela(quem, "aprovacoes");
+        acesso.exigeTela(Cracha.quem(cracha), "aprovacoes");
         SolicitacaoService.Pagina lida = solicitacoes.pagina(pagina);
         return new PaginaDeSolicitacoes(lida.solicitacoes().stream().map(SolicitacaoDaTela::de).toList(), lida.mais(), lida.aguardando(),
                 lida.total().toPlainString(), lida.agora(), regras.fuso().getId());

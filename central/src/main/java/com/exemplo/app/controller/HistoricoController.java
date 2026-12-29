@@ -7,7 +7,6 @@ import com.exemplo.app.model.EntradaInvalida;
 import com.exemplo.app.model.Evento;
 import com.exemplo.app.model.Ferramenta;
 import com.exemplo.app.model.Linha;
-import com.exemplo.app.model.Quem;
 import com.exemplo.app.model.Regras;
 import com.exemplo.app.service.AcessoService;
 import com.exemplo.app.service.HistoricoService;
@@ -74,9 +73,7 @@ class HistoricoController {
     }
 
     private void confere(Jwt cracha) {
-        Quem quem = Cracha.quem(cracha);
-        acesso.exigePessoaLivre(quem);
-        acesso.exigeTela(quem, "historico");
+        acesso.exigeTela(Cracha.quem(cracha), "historico");
     }
 
     private static Map<String, String> filtros(Map<String, String> todos) {
