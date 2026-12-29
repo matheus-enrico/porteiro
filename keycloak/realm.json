@@ -1,4 +1,8 @@
 {
+  "displayName": "Porteiro",
+  "internationalizationEnabled": true,
+  "supportedLocales": ["pt-BR"],
+  "defaultLocale": "pt-BR",
   "accessTokenLifespan": 300,
   "defaultDefaultClientScopes": [
     "basic",
