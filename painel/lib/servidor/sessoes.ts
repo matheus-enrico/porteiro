@@ -74,14 +74,15 @@ export function abre(crachas: Crachas) {
   return id;
 }
 
-export function usa(id: string) {
+/** `conta` diz se é a pessoa usando. A tela que se atualiza sozinha não conta: senão, aberta e esquecida, a sessão nunca acabaria. */
+export function usa(id: string, conta = true) {
   const sessao = sessoes.get(id);
   if (!sessao) return undefined;
   if (!vale(sessao)) {
     sessoes.delete(id);
     return undefined;
   }
-  sessao.usada = Date.now();
+  if (conta) sessao.usada = Date.now();
   return sessao;
 }
 

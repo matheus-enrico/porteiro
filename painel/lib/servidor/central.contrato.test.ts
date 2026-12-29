@@ -2,7 +2,8 @@
 import { execFileSync } from "node:child_process";
 import { beforeAll, expect, test, vi } from "vitest";
 import type { LinhaDoHistorico } from "@/lib/historico";
-import { lerCaminho, lerEu, lerHistorico, sugerePessoas } from "./central";
+import type { Solicitacao } from "@/lib/aprovacoes";
+import { lerCaminho, lerEu, lerHistorico, lerSolicitacoes, resolveSolicitacao, sugerePessoas } from "./central";
 import { abre } from "./sessoes";
 
 const navegador = vi.hoisted(() => ({ cookie: "" }));
@@ -67,4 +68,29 @@ test("quem não é da auditoria recebe sem permissão", async () => {
   entra("elisa");
 
   expect((await lerHistorico(new URLSearchParams({ dias: "7" }))).tipo).toBe("sem-permissao");
+});
+
+test("a solicitação traz cada campo que a tela mostra, e aprovar e negar respondem", async () => {
+  const pede = (pedido: string) =>
+    JSON.parse(JSON.parse(roteiro("_chama", "marta", "reembolsar_pedido", JSON.stringify({ pedido, valor: "201.00", motivo: "Tampa riscada", id: crypto.randomUUID() }))).content[0].text).solicitacao as string;
+  const [uma, outra] = [pede("150"), pede("151")];
+  entra("elisa");
+
+  const lido = await lerSolicitacoes(1);
+  if (lido.tipo !== "ok") throw new Error(`a central respondeu ${lido.tipo}`);
+  expect(lido.dados).toMatchObject({ mais: false, aguardando: expect.any(Number), total: expect.stringMatching(/^\d+\.\d\d$/), agora: expect.any(String), fuso: "Europe/Lisbon" });
+  expect(lido.dados.solicitacoes.find((s) => s.id === uma)).toEqual({
+    id: uma, pedido: 150, valorDoPedido: "2400.00", valor: "201.00", textoDaIa: "Tampa riscada", porque: "Passa de 200,00 € no pedido", pessoa: "marta",
+    nome: "Marta Sá", ia: "claude-code", situacao: "aguardando", criadaEm: expect.any(String), venceEm: expect.any(String), encerradaEm: null,
+    resolvidaPor: null, nomeDeQuemResolveu: null,
+  } satisfies Record<keyof Solicitacao, unknown>);
+
+  expect(await resolveSolicitacao(uma, "aprovar")).toEqual({ tipo: "ok", dados: { situacao: "concluida", mensagem: "Reembolso de 201,00 € do pedido 150 feito." } });
+  expect(await resolveSolicitacao(uma, "aprovar")).toEqual({ tipo: "recusado", codigo: 409, detalhe: expect.stringContaining("já foi concluída") });
+  expect(await resolveSolicitacao(outra, "negar", "Pedido trocado")).toMatchObject({ tipo: "ok", dados: { situacao: "negada" } });
+
+  const depois = await lerSolicitacoes(1);
+  expect(depois.tipo === "ok" && depois.dados.solicitacoes.find((s) => s.id === uma)).toMatchObject({
+    situacao: "concluida", encerradaEm: expect.any(String), resolvidaPor: "elisa", nomeDeQuemResolveu: "Elisa Duarte",
+  });
 });

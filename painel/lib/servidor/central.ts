@@ -1,4 +1,5 @@
 import { cache } from "react";
+import type { Acao, PaginaDeSolicitacoes } from "@/lib/aprovacoes";
 import type { Eu, LinhaDoHistorico, PaginaDoHistorico, PessoaSugerida } from "@/lib/historico";
 import { LoginForaDoAr, LoginRecusado, renova } from "./keycloak";
 import { encerra, idDoCookie, usa, type Sessao } from "./sessoes";
@@ -8,7 +9,10 @@ const ESPERA = 5000;
 const FOLGA = 30_000;
 
 export type Falha = "sem-sessao" | "bloqueada" | "sem-permissao" | "login-fora" | "fora" | "recusado";
-export type Lido<T> = { tipo: "ok"; dados: T } | { tipo: Falha };
+/** `codigo` e `detalhe` são os da central, quando ela explicou a recusa. */
+export type Recusa = { tipo: Falha; codigo?: number; detalhe?: string };
+export type Lido<T> = { tipo: "ok"; dados: T } | Recusa;
+type Opcoes = { metodo?: "POST"; corpo?: object; semUso?: boolean };
 
 /** Pedidos juntos esperam a mesma renovação: o Keycloak pode recusar a segunda. */
 async function crachaValido(sessao: Sessao) {
@@ -31,23 +35,22 @@ function falhaDoLogin(erro: unknown, id: string): Falha {
   return "sem-sessao";
 }
 
-async function falhaDaCentral(resposta: Response, id: string): Promise<Falha> {
+async function falhaDaCentral(resposta: Response, id: string): Promise<Recusa> {
+  if (resposta.status >= 500) return { tipo: "fora" };
   if (resposta.status === 401) {
     encerra(id);
-    return "sem-sessao";
+    return { tipo: "sem-sessao" };
   }
-  if (resposta.status === 403) {
-    const corpo = await resposta.json().catch(() => ({}));
-    if (!corpo.bloqueada) return "sem-permissao";
-    encerra(id);
-    return "bloqueada";
-  }
-  return resposta.status < 500 ? "recusado" : "fora";
+  const corpo = await resposta.json().catch(() => ({}));
+  if (resposta.status !== 403) return { tipo: "recusado", codigo: resposta.status, detalhe: corpo.detail };
+  if (!corpo.bloqueada) return { tipo: "sem-permissao", detalhe: corpo.detail };
+  encerra(id);
+  return { tipo: "bloqueada" };
 }
 
-async function le<T>(caminho: string): Promise<Lido<T>> {
+async function pede<T>(caminho: string, { metodo, corpo, semUso }: Opcoes = {}): Promise<Lido<T>> {
   const id = await idDoCookie();
-  const sessao = usa(id);
+  const sessao = usa(id, !semUso);
   if (!sessao) return { tipo: "sem-sessao" };
   let cracha: string;
   try {
@@ -57,18 +60,23 @@ async function le<T>(caminho: string): Promise<Lido<T>> {
   }
   try {
     const resposta = await fetch(`${process.env.URL_CENTRAL}/api/${caminho}`, {
-      headers: { Authorization: `Bearer ${cracha}` },
+      method: metodo,
+      headers: { Authorization: `Bearer ${cracha}`, ...(corpo && { "Content-Type": "application/json" }) },
+      body: corpo && JSON.stringify(corpo),
       cache: "no-store",
       signal: AbortSignal.timeout(ESPERA),
     });
-    return resposta.ok ? { tipo: "ok", dados: (await resposta.json()) as T } : { tipo: await falhaDaCentral(resposta, id) };
+    return resposta.ok ? { tipo: "ok", dados: (await resposta.json()) as T } : await falhaDaCentral(resposta, id);
   } catch {
     return { tipo: "fora" };
   }
 }
 
 /** Página e "sem permissão" perguntam a mesma coisa no mesmo pedido: a central responde uma vez. */
-export const lerEu = cache(() => le<Eu>("eu"));
-export const lerHistorico = (pergunta: URLSearchParams) => le<PaginaDoHistorico>(`historico?${pergunta}`);
-export const lerCaminho = (linha: number) => le<LinhaDoHistorico[]>(`historico/${linha}`);
-export const sugerePessoas = (comeca: string) => le<PessoaSugerida[]>(`historico/pessoas?${new URLSearchParams({ comeca })}`);
+export const lerEu = cache(() => pede<Eu>("eu"));
+export const lerHistorico = (pergunta: URLSearchParams) => pede<PaginaDoHistorico>(`historico?${pergunta}`);
+export const lerCaminho = (linha: number) => pede<LinhaDoHistorico[]>(`historico/${linha}`);
+export const sugerePessoas = (comeca: string) => pede<PessoaSugerida[]>(`historico/pessoas?${new URLSearchParams({ comeca })}`);
+export const lerSolicitacoes = (pagina: number, semUso = false) => pede<PaginaDeSolicitacoes>(`solicitacoes?pagina=${pagina}`, { semUso });
+export const resolveSolicitacao = (id: string, acao: Acao, motivo?: string) =>
+  pede<{ situacao: string; mensagem: string }>(`solicitacoes/${id}/${acao}`, { metodo: "POST", corpo: motivo ? { motivo } : undefined });

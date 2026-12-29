@@ -12,9 +12,10 @@ export function Recado({ titulo, children }: { titulo: string; children: ReactNo
   );
 }
 
-export function Aviso({ children, tentar }: { children: ReactNode; tentar?: string }) {
+/** `calmo` é para o que deu certo: quem ouve a tela não é interrompido. */
+export function Aviso({ children, tentar, calmo }: { children: ReactNode; tentar?: string; calmo?: boolean }) {
   return (
-    <div className="aviso" role="alert">
+    <div className="aviso" role={calmo ? "status" : "alert"}>
       <p>{children}</p>
       {tentar && <a className="bt bt-nao" href={tentar}>Tentar de novo</a>}
     </div>

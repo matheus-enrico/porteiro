@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { forbidden, redirect } from "next/navigation";
 import { Chamada } from "@/components/Chamada";
 import { FiltrosDoHistorico } from "@/components/FiltrosDoHistorico";
 import { Aviso } from "@/components/Recado";
@@ -9,6 +8,7 @@ import { DE_INICIO, TabelaDoHistorico } from "@/components/TabelaDoHistorico";
 import { Topo } from "@/components/Topo";
 import { endereco, filtrosDe, perguntaDe, type Filtros, type PaginaDoHistorico, type Pergunta } from "@/lib/historico";
 import { lerCaminho, lerEu, lerHistorico, type Falha } from "@/lib/servidor/central";
+import { fraseDaFalha, recusa } from "@/lib/servidor/recusa";
 
 export const metadata: Metadata = { title: "Histórico, Porteiro" };
 
@@ -55,17 +55,10 @@ async function Mesa({ filtros, lido }: { filtros: Filtros; lido: PaginaDoHistori
   );
 }
 
-/** A central decidiu que esta pessoa não vê a tela: não há o que montar. */
-function recusa(tipo: Falha) {
-  if (tipo === "sem-sessao") redirect("/");
-  if (tipo === "bloqueada") redirect("/?acesso=bloqueado");
-  if (tipo === "sem-permissao") forbidden();
-}
-
 function ForaDoAr({ tipo, filtros }: { tipo: Falha; filtros: Filtros }) {
   return (
     <>
-      <Aviso tentar={endereco(filtros, {}, true)}>{tipo === "login-fora" ? "Login fora do ar" : "Sistema fora do ar, tente de novo"}</Aviso>
+      <Aviso tentar={endereco(filtros, {}, true)}>{fraseDaFalha(tipo)}</Aviso>
       <main><div className="abre"><h1>Histórico</h1></div></main>
     </>
   );

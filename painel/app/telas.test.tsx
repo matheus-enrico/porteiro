@@ -58,9 +58,16 @@ test("Carla entra direto no histórico", async () => {
   await expect(abreInicio()).rejects.toMatchObject({ digest: expect.stringContaining("/historico") });
 });
 
+test("Elisa entra direto em aprovações", async () => {
+  await entra();
+  responde({ "/api/eu": () => json(eu({ pessoa: "elisa", equipe: "direcao", telas: ["aprovacoes"] })) });
+
+  await expect(abreInicio()).rejects.toMatchObject({ digest: expect.stringContaining("/aprovacoes") });
+});
+
 test.each([
   ["ana", "suporte", [], "Sem telas nesta versão"],
-  ["elisa", "direcao", ["aprovacoes"], "A sua tela ainda não está pronta"],
+  ["diego", "seguranca", ["bloqueios"], "A sua tela ainda não está pronta"],
 ])("%s vê uma mensagem, e não uma tela vazia", async (pessoa, equipe, telas, titulo) => {
   await entra();
   responde({ "/api/eu": () => json(eu({ pessoa, equipe, telas })) });
@@ -163,6 +170,24 @@ test("a chamada escolhida mostra o caminho e separa o texto da IA", async () => 
   expect(detalhe).toHaveTextContent(`Texto enviado pela IA, não conferido${escrito}`);
   expect(document.querySelector("img, .fala a")).toBeNull();
   expect(detalhe).toHaveTextContent("a1b2c3d4e5f6");
+});
+
+test("o caminho de uma aprovada diz quem aprovou, e as duas versões das regras", async () => {
+  await entra();
+  const etapas = [
+    linha(),
+    linha({ id: 11, evento: "aprovado", motivo: "Regras conferidas de novo", pessoa: "elisa", nome: "Elisa Duarte", equipe: "direcao", ia: "painel", versaoRegras: "f6e5d4c3b2a1" }),
+    linha({ id: 12, evento: "concluido", motivo: "Pago uma vez", versaoRegras: "f6e5d4c3b2a1" }),
+  ];
+  responde({ "/api/historico/10": () => json(etapas) });
+
+  await abreHistorico();
+
+  const detalhe = screen.getByRole("complementary", { name: "Chamada escolhida" });
+  expect(within(detalhe).getAllByRole("listitem").map((i) => i.querySelector("p")!.textContent)).toEqual([
+    "Passa de 200,00 € no pedido. Por Bruno Sá (gerência), pelo Claude Code.", "Regras conferidas de novo. Por Elisa Duarte (direção), no painel.", "Pago uma vez.",
+  ]);
+  expect(detalhe).toHaveTextContent("versão a1b2c3d4e5f6, depois f6e5d4c3b2a1");
 });
 
 test("os filtros vão para o endereço, e o servidor busca de novo", async () => {

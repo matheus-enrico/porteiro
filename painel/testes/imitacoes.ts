@@ -12,7 +12,7 @@ export const EMISSOR = "http://keycloak.teste/realms/loja";
 export const CENTRAL = "http://central.teste";
 export const PAINEL = "http://painel.teste";
 
-export type Pedido = { url: URL; metodo: string; cabecalhos: Headers; corpo: URLSearchParams };
+export type Pedido = { url: URL; metodo: string; cabecalhos: Headers; corpo: URLSearchParams; texto: string };
 type Resposta = Response | Promise<Response>;
 
 export const pedidos: Pedido[] = [];
@@ -49,7 +49,7 @@ export function recomeca() {
   vi.stubEnv("__NEXT_EXPERIMENTAL_AUTH_INTERRUPTS", "true");
   vi.stubGlobal("fetch", async (endereco: string | URL, opcoes: RequestInit = {}) => {
     const url = new URL(endereco);
-    const pedido = { url, metodo: opcoes.method ?? "GET", cabecalhos: new Headers(opcoes.headers), corpo: new URLSearchParams(String(opcoes.body ?? "")) };
+    const pedido = { url, metodo: opcoes.method ?? "GET", cabecalhos: new Headers(opcoes.headers), corpo: new URLSearchParams(String(opcoes.body ?? "")), texto: String(opcoes.body ?? "") };
     pedidos.push(pedido);
     const rota = rotas[url.pathname.replace("/realms/loja", "")];
     if (!rota) throw new Error(`Ninguém imita ${url}`);

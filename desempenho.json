@@ -1,4 +1,5 @@
 [
   {"nome": "abrir o histórico no painel", "parte": "painel", "caminho": "/historico", "antes": "roteiros/_exemplos.sh", "contem": "Marta Sá", "simultaneos": 10, "pedidos": 100, "p95_ms": 1000},
-  {"nome": "filtrar o histórico de um ano", "parte": "central", "caminho": "/api/historico?dias=365&pessoa=marta&evento=aguardando", "antes": "roteiros/_exemplos.sh", "contem": "Marta Sá", "simultaneos": 10, "pedidos": 200, "p95_ms": 1000}
+  {"nome": "filtrar o histórico de um ano", "parte": "central", "caminho": "/api/historico?dias=365&pessoa=marta&evento=aguardando", "antes": "roteiros/_exemplos.sh", "contem": "Marta Sá", "simultaneos": 10, "pedidos": 200, "p95_ms": 1000},
+  {"nome": "abrir as aprovações no painel", "parte": "painel", "caminho": "/aprovacoes", "antes": "roteiros/_fila.sh", "contem": "não conferido", "simultaneos": 10, "pedidos": 100, "p95_ms": 1000}
 ]

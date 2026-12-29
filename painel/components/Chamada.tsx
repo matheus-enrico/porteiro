@@ -8,9 +8,10 @@ function autoria({ nome, equipe, ia }: LinhaDoHistorico) {
   return ` Por ${nome}${equipe ? ` (${nomeDaEquipe(equipe)})` : ""}${meio}.`;
 }
 
-/** O que aconteceu com a chamada, etapa por etapa. Diz de novo quem foi só quando muda a pessoa. */
+/** O que aconteceu com a chamada, etapa por etapa. Diz quem foi só na primeira vez de cada pessoa. */
 export function Caminho({ etapas, fuso }: Props) {
   const primeira = etapas[0];
+  const versoes = [...new Set(etapas.map((e) => e.versaoRegras))];
   const ultima = etapas[etapas.length - 1];
   const daIa = primeira.parametros.motivo;
   return (
@@ -21,7 +22,7 @@ export function Caminho({ etapas, fuso }: Props) {
             <time dateTime={e.quando}>{hora(e.quando, fuso).segundo}</time>
             <div>
               <b className={decisao(e.evento).cor}>{decisao(e.evento).nome}</b>
-              <p>{porque(e)}.{e.pessoa !== etapas[i - 1]?.pessoa && autoria(e)}</p>
+              <p>{porque(e)}.{etapas.findIndex((outra) => outra.pessoa === e.pessoa) === i && autoria(e)}</p>
             </div>
           </li>
         ))}
@@ -30,7 +31,7 @@ export function Caminho({ etapas, fuso }: Props) {
       <dl className="ficha">
         {primeira.solicitacao && <div><dt>Solicitação</dt><dd>{primeira.solicitacao}</dd></div>}
         <div><dt>Chamada</dt><dd>{primeira.chamada}</dd></div>
-        <div><dt>Regras na decisão</dt><dd>versão {ultima.versaoRegras}</dd></div>
+        <div><dt>Regras na decisão</dt><dd>versão {versoes.join(", depois ")}</dd></div>
         <div><dt>Quantidade</dt><dd>{ultima.quantidade}</dd></div>
       </dl>
     </>
@@ -42,6 +43,7 @@ function titulos({ ferramenta, parametros, evento }: LinhaDoHistorico) {
   if (ferramenta === "reembolsar_pedido") {
     return [parametros.valor ? dinheiro(parametros.valor) : "Reembolso", pedido ? `Reembolso do pedido ${pedido}, em ` : "Reembolso sem pedido, em "];
   }
+  if (ferramenta === "ver_solicitacao") return ["Solicitação", "Situação vista em "];
   if (ferramenta === "consultar_pedido") return [pedido ? `Pedido ${pedido}` : "Consulta", "Consulta, em "];
   return [decisao(evento).nome, "Em "];
 }

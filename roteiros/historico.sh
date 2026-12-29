@@ -1,19 +1,7 @@
 #!/usr/bin/env bash
 # No painel, a auditoria vê o que cada IA pediu e o que foi decidido, e filtra; as outras equipes não abrem a tela.
 aqui=$(dirname "$0")
-aba="historico-$$"
-n() { local comando=$1; shift; navegador "$comando" -s="$aba" "$@" < /dev/null; }
-trap 'n close > /dev/null 2>&1 || true' EXIT
-vejo() { # espera até 10 s pelo texto na tela
-  local texto; texto=$(jq -n --arg t "$1" '$t')
-  for _ in {1..40}; do ! n eval "() => document.body.innerText.includes($texto)" | grep -qx true || return 0; sleep 0.25; done
-  echo "não apareceu: $1"; n eval '() => document.body.innerText' | head -40; return 1
-}
-entra() {
-  n open "$URL_PAINEL/" > /dev/null
-  n click 'a[href="/entrar"]' > /dev/null
-  n fill '#username' "$1" > /dev/null; n fill '#password' "$1" > /dev/null; n click '#kc-login' > /dev/null
-}
+source "$aqui/_navega.sh" historico
 
 pedido=$("$aqui/_pedido.sh")
 "$aqui/_chama.sh" ana consultar_pedido "{\"pedido\":\"$pedido\"}" > /dev/null
@@ -36,7 +24,7 @@ vejo '300,00 €'
 
 n click 'button.sair' > /dev/null
 vejo 'Entre para continuar'
-entra elisa
+entra diego
 vejo 'A sua tela ainda não está pronta'
 n goto "$URL_PAINEL/historico" > /dev/null
 vejo 'Sem permissão'

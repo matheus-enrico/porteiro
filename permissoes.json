@@ -13,6 +13,13 @@
     "painel GET /entrar/volta": "todos",
     "painel POST /sair": "todos",
     "painel GET /historico": ["carla"],
-    "painel GET /historico/pessoas": ["carla"]
+    "painel GET /historico/pessoas": ["carla"],
+    "central GET /api/solicitacoes": {"pode": ["elisa"], "cria": "roteiros/_solicitacao.sh"},
+    "central POST /api/solicitacoes/{id}/aprovar": {"pode": ["elisa"], "cria": "roteiros/_solicitacao.sh"},
+    "painel POST /aprovacoes/{id}/aprovar": {"pode": ["elisa"], "cria": "roteiros/_solicitacao.sh"},
+    "central POST /api/solicitacoes/{id}/negar": {"pode": ["elisa"], "cria": "roteiros/_solicitacao.sh"},
+    "painel POST /aprovacoes/{id}/negar": {"pode": ["elisa"], "cria": "roteiros/_solicitacao.sh"},
+    "painel GET /aprovacoes": {"pode": ["elisa"], "cria": "roteiros/_solicitacao.sh"},
+    "painel GET /aprovacoes/lista": {"pode": ["elisa"], "cria": "roteiros/_solicitacao.sh"}
   }
 }
