@@ -73,7 +73,20 @@ test.each([
   expect(trocas()).toHaveLength(0);
 });
 
-test("a volta vale uma vez só, e em até 10 minutos", async () => {
+test("a volta vale uma vez só", async () => {
+  const ida = await entrar();
+  const antes = cookieDe(ida);
+  const state = new URL(ida.headers.get("location")!).searchParams.get("state");
+  const chega = async () => {
+    navegador.cookie = antes;
+    return (await volta(new Request(`${PAINEL}/entrar/volta?code=abc&state=${state}`))).headers.get("location");
+  };
+
+  expect(await chega()).toBe("/");
+  expect(await chega()).toBe("/?login=recusado");
+});
+
+test("a volta vale por 10 minutos", async () => {
   const ida = await entrar();
   navegador.cookie = cookieDe(ida);
   const state = new URL(ida.headers.get("location")!).searchParams.get("state");
