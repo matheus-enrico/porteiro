@@ -103,8 +103,7 @@ class HistoricoController {
 
     private List<String> ias() {
         return regras.equipes().values().stream()
-                .flatMap(e -> Stream.concat(e.consultarPedido() == null ? Stream.empty() : e.consultarPedido().ias().stream(),
-                        e.reembolsarPedido() == null ? Stream.empty() : e.reembolsarPedido().ias().stream()))
+                .flatMap(e -> Stream.of(Ferramenta.values()).flatMap(f -> e.ias(f).stream()))
                 .distinct().sorted().toList();
     }
 }

@@ -84,8 +84,30 @@ class ReembolsoService {
     }
 
     private Resposta repeteSolicitacao(Chamada chamada, Solicitacao solicitacao) {
-        historico.registra(chamada.etapa(Evento.AGUARDANDO, "Chamada repetida: a solicitação é a mesma", solicitacao.id()));
-        return Resposta.solicitacao(solicitacao, solicitacao.situacaoEm(relogio.instant()), "Esta solicitação já existia. Nada novo foi criado.");
+        String situacao = solicitacao.situacaoEm(relogio.instant());
+        historico.registra(Solicitacao.AGUARDANDO.equals(situacao)
+                ? chamada.etapa(Evento.AGUARDANDO, "Chamada repetida: a solicitação é a mesma", solicitacao.id())
+                : chamada.etapa(Evento.NEGADO, "Chamada repetida: a solicitação já está " + situacao + ", e nada novo foi criado", solicitacao.id()));
+        return Resposta.solicitacao(solicitacao, situacao, "Esta solicitação já existia. Nada novo foi criado.");
+    }
+
+    /** A situação, só para quem criou. Para outra pessoa é como se não existisse: nem isso ela fica sabendo. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    Resposta ve(Chamada chamada, UUID id) {
+        Optional<Solicitacao> achada = solicitacoes.findById(id).filter(s -> s.pessoa().equals(chamada.quem().pessoa()));
+        if (achada.isEmpty()) {
+            return nega(chamada, "solicitação não encontrada");
+        }
+        Solicitacao solicitacao = achada.get();
+        String situacao = solicitacao.situacaoEm(relogio.instant());
+        // Sem o id da solicitação na linha: quem audita não quer cada olhada da IA no meio do caminho dela.
+        historico.registra(chamada.etapa(Evento.PERMITIDO, "Foi esta pessoa que criou a solicitação"));
+        historico.registra(chamada.etapa(Evento.CONCLUIDO, "Situação devolvida: " + situacao));
+        return switch (situacao) {
+            case Solicitacao.AGUARDANDO -> Resposta.solicitacao(solicitacao, situacao, "Uma pessoa ainda precisa aprovar no painel. Nada foi pago ainda.");
+            case Solicitacao.CONCLUIDA -> Resposta.solicitacao(solicitacao, "concluída", feito(solicitacao.valor(), solicitacao.pedido()));
+            default -> Resposta.solicitacao(solicitacao, situacao, "Nada foi pago.");
+        };
     }
 
     private Resposta decide(Chamada chamada, PedidoDeReembolso pedido) {
@@ -95,12 +117,10 @@ class ReembolsoService {
         }
         Instant agora = relogio.instant();
         BigDecimal soma = pedido.valor().add(reembolsos.somaDoPedido(pedido.pedido())).add(solicitacoes.somaAbertaDoPedido(pedido.pedido(), agora));
-        if (soma.compareTo(achado.get().valor()) > 0) {
-            return nega(chamada, "passa do valor do pedido, somando os reembolsos dele");
-        }
         Regras.Reembolso regra = regras.equipes().get(chamada.quem().equipe().orElseThrow()).reembolsarPedido();
-        if (soma.compareTo(regra.valorComAprovacao()) > 0) {
-            return nega(chamada, "passa de " + euros(regra.valorComAprovacao()) + " no pedido, e nem com aprovação é permitido");
+        Optional<String> demais = naoCabe(soma, achado.get(), regra);
+        if (demais.isPresent()) {
+            return nega(chamada, demais.get());
         }
         if (soma.compareTo(regra.valorDireto()) > 0) {
             return pedeAprovacao(chamada, pedido, agora, "Passa de " + euros(regra.valorDireto()) + " no pedido");
@@ -115,9 +135,19 @@ class ReembolsoService {
         return concluido(pedido);
     }
 
+    /** O que nem com aprovação se paga. Vale ao pedir e, de novo, ao aprovar. */
+    static Optional<String> naoCabe(BigDecimal soma, Pedido pedido, Regras.Reembolso regra) {
+        if (soma.compareTo(pedido.valor()) > 0) {
+            return Optional.of("passa do valor do pedido, somando os reembolsos dele");
+        }
+        return soma.compareTo(regra.valorComAprovacao()) > 0
+                ? Optional.of("passa de " + euros(regra.valorComAprovacao()) + " no pedido, e nem com aprovação é permitido") : Optional.empty();
+    }
+
     private Resposta pedeAprovacao(Chamada chamada, PedidoDeReembolso pedido, Instant agora, String motivo) {
         Instant prazo = agora.plus(Duration.ofMinutes(regras.prazoDaSolicitacaoMinutos()));
-        Solicitacao nova = solicitacoes.saveAndFlush(new Solicitacao(pedido, chamada.quem(), agora.truncatedTo(ChronoUnit.MICROS), prazo.truncatedTo(ChronoUnit.MICROS)));
+        Solicitacao nova = solicitacoes.saveAndFlush(new Solicitacao(pedido, chamada.quem(), motivo,
+                agora.truncatedTo(ChronoUnit.MICROS), prazo.truncatedTo(ChronoUnit.MICROS)));
         historico.registra(chamada.etapa(Evento.AGUARDANDO, motivo, nova.id()));
         return Resposta.solicitacao(nova, Solicitacao.AGUARDANDO, motivo + ". Uma pessoa precisa aprovar no painel. Nada foi pago ainda.");
     }
@@ -128,7 +158,11 @@ class ReembolsoService {
     }
 
     private static Resposta concluido(PedidoDeReembolso pedido) {
-        return Resposta.concluido("Reembolso de " + euros(pedido.valor()) + " do pedido " + pedido.pedido() + " feito.");
+        return Resposta.concluido(feito(pedido.valor(), pedido.pedido()));
+    }
+
+    static String feito(BigDecimal valor, long pedido) {
+        return "Reembolso de " + euros(valor) + " do pedido " + pedido + " feito.";
     }
 
     private Instant comecoDoDia(Instant agora) {

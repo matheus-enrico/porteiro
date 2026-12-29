@@ -44,7 +44,11 @@ class Ferramentas {
                                 "valor", Map.of("type", "number", "description", "Valor em euros, com até duas casas decimais, como 50.00"),
                                 "motivo", Map.of("type", "string", "maxLength", 300, "description", "Por que reembolsar, em até 300 letras"),
                                 "id", Map.of("type", "string", "maxLength", 100, "description",
-                                        "Id único deste reembolso, criado por você, como um UUID. Use outro para cada reembolso novo"))));
+                                        "Id único deste reembolso, criado por você, como um UUID. Use outro para cada reembolso novo"))),
+                ferramenta(Ferramenta.VER_SOLICITACAO, """
+                        Diz a situação de um reembolso que ficou aguardando: aguardando, aprovada, negada, vencida, cancelada ou concluída. \
+                        Só mostra as solicitações da própria pessoa.""",
+                        Map.of("solicitacao", Map.of("type", "string", "description", "O campo solicitacao da resposta do reembolso"))));
     }
 
     /** Cada pessoa vê só o que pode usar. Os campos quem confere é a central, para a recusa entrar no histórico. */

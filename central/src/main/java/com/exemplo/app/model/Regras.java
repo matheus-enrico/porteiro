@@ -10,12 +10,13 @@ import java.util.Optional;
 public record Regras(String versao, ZoneId fuso, int prazoDaSolicitacaoMinutos, int chamadasPorMinuto,
         BigDecimal reembolsoDiretoPorDia, Map<String, List<String>> telas, Map<String, Equipe> equipes) {
 
-    public record Equipe(Consulta consultarPedido, Reembolso reembolsarPedido) {
+    public record Equipe(Consulta consultarPedido, Reembolso reembolsarPedido, Consulta verSolicitacao) {
 
-        List<String> ias(Ferramenta ferramenta) {
+        public List<String> ias(Ferramenta ferramenta) {
             return switch (ferramenta) {
                 case CONSULTAR_PEDIDO -> consultarPedido == null ? List.of() : consultarPedido.ias();
                 case REEMBOLSAR_PEDIDO -> reembolsarPedido == null ? List.of() : reembolsarPedido.ias();
+                case VER_SOLICITACAO -> verSolicitacao == null ? List.of() : verSolicitacao.ias();
             };
         }
     }
@@ -42,6 +43,11 @@ public record Regras(String versao, ZoneId fuso, int prazoDaSolicitacaoMinutos, 
         }
         return ias.contains(quem.ia()) ? Optional.empty()
                 : Optional.of("a equipe " + nome + " não pode " + ferramenta.verbo() + " com a IA " + quem.ia());
+    }
+
+    /** As regras de reembolso da equipe. Vazio quer dizer que ela não pode reembolsar. */
+    public Optional<Reembolso> reembolsoDe(String equipe) {
+        return Optional.ofNullable(equipes.get(equipe)).map(Equipe::reembolsarPedido);
     }
 
     /** As telas do painel que a equipe da pessoa abre. */

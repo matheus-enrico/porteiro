@@ -7,16 +7,19 @@ import java.math.BigInteger;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.regex.Pattern;
 
 /** Confere os campos que a IA enviou. Nada aqui é confiável: tipo, tamanho e formato são vistos um a um. */
 final class Entrada {
 
     private static final int MOTIVO_MAXIMO = 300;
-    private static final List<String> CAMPOS = List.of("pedido", "valor", "motivo", "id");
+    private static final List<String> CAMPOS = List.of("pedido", "valor", "motivo", "id", "solicitacao");
     private static final Pattern NUMERO = Pattern.compile("[1-9]\\d{0,9}");
     private static final Pattern VALOR = Pattern.compile("-?\\d{1,12}(\\.\\d{1,10})?");
     private static final Pattern ID = Pattern.compile("[A-Za-z0-9._:-]{1,100}");
+
+    private static final Pattern SOLICITACAO = Pattern.compile("[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}");
 
     private Entrada() {
     }
@@ -43,6 +46,21 @@ final class Entrada {
 
     static PedidoDeReembolso reembolso(Map<String, Object> campos) {
         return new PedidoDeReembolso(pedido(campos), valor(campos), motivo(campos), idChamada(campos));
+    }
+
+    static UUID solicitacao(Map<String, Object> campos) {
+        if (campos.get("solicitacao") instanceof String id && SOLICITACAO.matcher(id).matches()) {
+            return UUID.fromString(id);
+        }
+        throw new EntradaInvalida("o número da solicitação é o que veio na resposta do reembolso, como 0b0e7a52-1c5d-4c3e-9a55-6a1f0c8b7d21");
+    }
+
+    /** O motivo de quem nega é opcional. Nulo quando não veio nada que se leia. */
+    static String motivoDeQuemNega(String motivo) {
+        if (motivo == null || Texto.limpo(motivo).isEmpty()) {
+            return null;
+        }
+        return motivoCurto(motivo);
     }
 
     /** O id único, se for válido. */
@@ -72,6 +90,10 @@ final class Entrada {
         if (!(campos.get("motivo") instanceof String motivo) || Texto.limpo(motivo).isEmpty()) {
             throw new EntradaInvalida("escreva o motivo do reembolso");
         }
+        return motivoCurto(motivo);
+    }
+
+    private static String motivoCurto(String motivo) {
         if (motivo.codePointCount(0, motivo.length()) > MOTIVO_MAXIMO) {
             throw new EntradaInvalida("o motivo passa de " + MOTIVO_MAXIMO + " letras");
         }

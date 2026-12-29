@@ -4,6 +4,7 @@ import com.exemplo.app.model.EntradaInvalida;
 import com.exemplo.app.model.Etapa;
 import com.exemplo.app.model.Linha;
 import com.exemplo.app.model.Pessoa;
+import com.exemplo.app.model.Quem;
 import com.exemplo.app.model.Regras;
 import com.exemplo.app.repository.HistoricoRepository;
 import com.exemplo.app.repository.HistoricoRepository.Busca;
@@ -49,6 +50,12 @@ public class HistoricoService {
     @Transactional(propagation = Propagation.MANDATORY)
     public void registra(Etapa etapa, int quantidade) {
         historico.grava(etapa, relogio.instant(), regras.versao(), quantidade);
+    }
+
+    /** Guarda o nome de quem apareceu, para as telas não mostrarem só o login. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void lembra(Quem quem) {
+        pessoas.lembra(quem);
     }
 
     @Transactional(readOnly = true)

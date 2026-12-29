@@ -57,6 +57,7 @@ public class ChamadaService {
         try {
             return switch (ferramenta.orElseThrow()) {
                 case CONSULTAR_PEDIDO -> consulta(chamada, Entrada.pedido(campos));
+                case VER_SOLICITACAO -> reembolsos.ve(chamada, Entrada.solicitacao(campos));
                 case REEMBOLSAR_PEDIDO -> reembolsos.executa(chamada, Entrada.reembolso(campos));
             };
         } catch (EntradaInvalida e) {

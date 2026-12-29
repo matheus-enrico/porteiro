@@ -5,15 +5,22 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import org.hibernate.annotations.DynamicUpdate;
 
-/** Um reembolso que espera a aprovação de uma pessoa. */
+/** Um reembolso que espera a aprovação de uma pessoa. O banco só deixa mudar como ela terminou: por isso {@code DynamicUpdate}. */
 @Entity
+@DynamicUpdate
 @Table(name = "solicitacoes")
 public class Solicitacao {
 
     public static final String AGUARDANDO = "aguardando";
     public static final String VENCIDA = "vencida";
+    public static final String NEGADA = "negada";
+    public static final String CONCLUIDA = "concluida";
 
     @Id
     private UUID id;
@@ -27,11 +34,14 @@ public class Solicitacao {
     private String situacao;
     private Instant criadaEm;
     private Instant venceEm;
+    private String porque;
+    private String resolvidaPor;
+    private Instant resolvidaEm;
 
     protected Solicitacao() {
     }
 
-    public Solicitacao(PedidoDeReembolso pedido, Quem quem, Instant agora, Instant venceEm) {
+    public Solicitacao(PedidoDeReembolso pedido, Quem quem, String porque, Instant agora, Instant venceEm) {
         this.id = UUID.randomUUID();
         this.idChamada = pedido.idChamada();
         this.pedido = pedido.pedido();
@@ -40,6 +50,7 @@ public class Solicitacao {
         this.pessoa = quem.pessoa();
         this.equipe = quem.equipe().orElseThrow();
         this.ia = quem.ia();
+        this.porque = porque;
         this.situacao = AGUARDANDO;
         this.criadaEm = agora;
         this.venceEm = venceEm;
@@ -48,6 +59,33 @@ public class Solicitacao {
     /** Quem decide que venceu é o prazo, mesmo que ninguém tenha marcado ainda. */
     public String situacaoEm(Instant agora) {
         return AGUARDANDO.equals(situacao) && !venceEm.isAfter(agora) ? VENCIDA : situacao;
+    }
+
+    /** Encerra. {@code por} é nulo quando quem encerrou foi a regra, e não uma pessoa. */
+    public void encerra(String como, String por, Instant quando) {
+        this.situacao = como;
+        this.resolvidaPor = por;
+        this.resolvidaEm = quando;
+    }
+
+    /** O prazo já diz quando foi: {@code resolvidaEm} fica vazio. */
+    public void marcaVencida() {
+        this.situacao = VENCIDA;
+    }
+
+    /** Quem pediu, como era na hora do pedido: a equipe guardada é a que vale na aprovação. */
+    public Quem quemPediu() {
+        return new Quem(pessoa, pessoa, List.of(equipe), ia);
+    }
+
+    /** O que a IA enviou, como fica no histórico. */
+    public Map<String, String> parametros() {
+        Map<String, String> campos = new LinkedHashMap<>();
+        campos.put("pedido", pedido.toString());
+        campos.put("valor", valor.toPlainString());
+        campos.put("motivo", motivo);
+        campos.put("id", idChamada);
+        return campos;
     }
 
     public UUID id() {
@@ -60,6 +98,22 @@ public class Solicitacao {
 
     public BigDecimal valor() {
         return valor;
+    }
+
+    public String pessoa() {
+        return pessoa;
+    }
+
+    public String equipe() {
+        return equipe;
+    }
+
+    public String idChamada() {
+        return idChamada;
+    }
+
+    public Instant criadaEm() {
+        return criadaEm;
     }
 
     public Instant venceEm() {

@@ -52,10 +52,11 @@ class LeitorDeRegrasTests {
         "historico: [auditoria]    | historico: [contas]         | campo telas.historico: a equipe contas não existe",
         "'  direcao: {}'           | '  direcao:'                | campo equipes.direcao: está vazio",
         "ias: [claude-code]        | ias: []                     | campo equipes.gerencia.reembolsar_pedido.ias: precisa de pelo menos um nome",
+        "ver_solicitacao:          | ver_solicitacoes:           | campo equipes.gerencia.ver_solicitacoes: campo desconhecido",
         "fuso: Europe/Lisbon       | fuso: Lisboa                | campo fuso: não conheço Lisboa",
         "chamadas_por_minuto: 60   | chamadas_por_minuto: 0      | campo chamadas_por_minuto: precisa ser maior que zero",
         "reembolso_direto_por_dia: | reembolso_direto_por_mes:   | campo reembolso_direto_por_mes: campo desconhecido",
-        "'  auditoria: {}'         | '  suporte: {}'             | linha 29",
+        "'  auditoria: {}'         | '  suporte: {}'             | linha 31",
         "telas:                    | 'telas: ['                  | linha"})
     void arquivoErradoDizALinhaOuOCampo(String de, String para, String mensagem) throws Exception {
         Path arquivo = com(de, para);

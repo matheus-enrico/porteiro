@@ -5,7 +5,8 @@ import java.util.Optional;
 
 public enum Ferramenta {
     CONSULTAR_PEDIDO("consultar_pedido", "consultar"),
-    REEMBOLSAR_PEDIDO("reembolsar_pedido", "reembolsar");
+    REEMBOLSAR_PEDIDO("reembolsar_pedido", "reembolsar"),
+    VER_SOLICITACAO("ver_solicitacao", "ver solicitações");
 
     private final String nome;
     private final String verbo;

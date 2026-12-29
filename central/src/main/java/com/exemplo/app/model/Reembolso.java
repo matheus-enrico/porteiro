@@ -34,6 +34,17 @@ public class Reembolso {
         this.criadoEm = agora;
     }
 
+    /** Reembolso que uma pessoa aprovou. O id único é o da chamada que pediu: a repetição dela encontra este pagamento. */
+    public Reembolso(Solicitacao solicitacao, Instant agora) {
+        this.id = UUID.randomUUID();
+        this.pedido = solicitacao.pedido();
+        this.valor = solicitacao.valor();
+        this.pessoa = solicitacao.pessoa();
+        this.idChamada = solicitacao.idChamada();
+        this.solicitacaoId = solicitacao.id();
+        this.criadoEm = agora;
+    }
+
     public Long pedido() {
         return pedido;
     }

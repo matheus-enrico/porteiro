@@ -128,6 +128,39 @@ public abstract class PorteiroTeste {
         return resposta;
     }
 
+    /** Uma ação do painel. {@code corpo} pode ser nulo. */
+    protected MockHttpServletResponse envia(String caminho, String corpo, String pessoa, String... equipes) throws Exception {
+        var pedido = post(URI.create(caminho)).with(cracha(pessoa, "painel", equipes));
+        MockHttpServletResponse resposta = mvc.perform(corpo == null ? pedido : pedido.contentType("application/json").content(corpo)).andReturn().getResponse();
+        resposta.setCharacterEncoding("UTF-8");
+        return resposta;
+    }
+
+    protected MockHttpServletResponse aprova(String solicitacao) throws Exception {
+        return envia("/api/solicitacoes/" + solicitacao + "/aprovar", null, "elisa", "direcao");
+    }
+
+    protected MockHttpServletResponse nega(String solicitacao, String corpo) throws Exception {
+        return envia("/api/solicitacoes/" + solicitacao + "/negar", corpo, "elisa", "direcao");
+    }
+
+    /** O id de uma solicitação nova, que espera aprovação. */
+    protected String solicitacaoNova(String pessoa, long pedido, String valor) throws Exception {
+        JsonNode resposta = reembolsa(gerente(pessoa), pedido, valor);
+        assertThat(resultado(resposta)).isEqualTo("aguardando");
+        return resposta.path("solicitacao").asString();
+    }
+
+    protected String situacaoVistaPor(RequestPostProcessor cracha, String solicitacao) throws Exception {
+        JsonNode resposta = chama(cracha, "ver_solicitacao", Map.of("solicitacao", solicitacao));
+        return "negado".equals(resultado(resposta)) ? mensagem(resposta) : resultado(resposta);
+    }
+
+    protected void vence(String solicitacao) {
+        banco().sql("update solicitacoes set criada_em = now() - interval '30 minutes', vence_em = now() where id = :id")
+                .param("id", UUID.fromString(solicitacao)).update();
+    }
+
     /** O histórico de uma pessoa, da linha mais nova para a mais antiga, visto pela auditoria. */
     protected JsonNode historicoDe(String pessoa) throws Exception {
         MockHttpServletResponse resposta = painel("/api/historico?pessoa=" + pessoa, "carla", "auditoria");

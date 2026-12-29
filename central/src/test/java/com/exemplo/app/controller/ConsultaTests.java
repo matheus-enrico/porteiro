@@ -47,7 +47,7 @@ class ConsultaTests extends PorteiroTeste {
     @Test
     void cadaPessoaVeSoAsFerramentasQuePodeUsar() throws Exception {
         assertThat(lista(cracha("ana", "claude-code", "suporte"))).containsExactly("consultar_pedido");
-        assertThat(lista(cracha("bruno", "claude-code", "gerencia"))).containsExactlyInAnyOrder("consultar_pedido", "reembolsar_pedido");
+        assertThat(lista(cracha("bruno", "claude-code", "gerencia"))).containsExactlyInAnyOrder("consultar_pedido", "reembolsar_pedido", "ver_solicitacao");
         assertThat(lista(cracha("bruno", "codex", "gerencia"))).containsExactly("consultar_pedido");
         assertThat(lista(cracha("elisa", "claude-code", "direcao"))).isEmpty();
         assertThat(lista(cracha("bia", "claude-code"))).isEmpty();

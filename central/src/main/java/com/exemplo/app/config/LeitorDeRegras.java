@@ -83,11 +83,15 @@ final class LeitorDeRegras {
         if (equipe.consultarPedido() != null) {
             nomes(campo + ".consultar_pedido.ias", equipe.consultarPedido().ias());
         }
-        Regras.Reembolso reembolso = equipe.reembolsarPedido();
-        if (reembolso == null) {
-            return;
+        if (equipe.reembolsarPedido() != null) {
+            confereReembolso(campo + ".reembolsar_pedido.", equipe.reembolsarPedido(), equipes);
         }
-        String onde = campo + ".reembolsar_pedido.";
+        if (equipe.verSolicitacao() != null) {
+            nomes(campo + ".ver_solicitacao.ias", equipe.verSolicitacao().ias());
+        }
+    }
+
+    private void confereReembolso(String onde, Regras.Reembolso reembolso, Map<String, Regras.Equipe> equipes) {
         nomes(onde + "ias", reembolso.ias());
         BigDecimal direto = dinheiro(onde + "valor_direto", reembolso.valorDireto());
         if (direto.compareTo(dinheiro(onde + "valor_com_aprovacao", reembolso.valorComAprovacao())) > 0) {

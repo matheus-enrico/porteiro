@@ -22,9 +22,18 @@ public class AcessoService {
 
     /** A frase para quem foi bloqueado, ou por causa de quê. Vazio quer dizer que nada impede. */
     public Optional<String> bloqueio(Quem quem, String ferramenta) {
+        return bloqueio(quem, ferramenta, "você está bloqueado pela segurança");
+    }
+
+    /** O mesmo, para contar a outra pessoa. */
+    public Optional<String> bloqueioDeQuemPediu(Quem quem, String ferramenta) {
+        return bloqueio(quem, ferramenta, "a pessoa " + quem.pessoa() + " está com bloqueio da segurança");
+    }
+
+    private Optional<String> bloqueio(Quem quem, String ferramenta, String daPessoa) {
         List<String> tipos = bloqueios.ativos(quem.pessoa(), quem.ia(), ferramenta).stream().map(BloqueioRepository.Ativo::tipo).toList();
         if (tipos.contains("pessoa")) {
-            return Optional.of("você está bloqueado pela segurança");
+            return Optional.of(daPessoa);
         }
         if (tipos.contains("ia")) {
             return Optional.of("a IA " + quem.ia() + " está bloqueada pela segurança");
