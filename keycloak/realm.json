@@ -1,24 +1,34 @@
 {
   "accessTokenLifespan": 300,
-  "defaultDefaultClientScopes": ["basic", "profile"],
+  "defaultDefaultClientScopes": [
+    "basic",
+    "profile"
+  ],
   "clientScopes": [
     {
       "name": "basic",
       "protocol": "openid-connect",
-      "attributes": { "include.in.token.scope": "false" },
+      "attributes": {
+        "include.in.token.scope": "false"
+      },
       "protocolMappers": [
         {
           "name": "sub",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-sub-mapper",
-          "config": { "access.token.claim": "true", "introspection.token.claim": "true" }
+          "config": {
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
         }
       ]
     },
     {
       "name": "profile",
       "protocol": "openid-connect",
-      "attributes": { "include.in.token.scope": "true" },
+      "attributes": {
+        "include.in.token.scope": "true"
+      },
       "protocolMappers": [
         {
           "name": "username",
@@ -32,11 +42,165 @@
             "access.token.claim": "true",
             "userinfo.token.claim": "true"
           }
+        },
+        {
+          "name": "nome completo",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-full-name-mapper",
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "equipes",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "equipes",
+            "full.path": "false",
+            "multivalued": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
         }
       ]
     }
   ],
-  "clients": [],
+  "clients": [
+    {
+      "clientId": "central-mcp",
+      "enabled": true,
+      "publicClient": false,
+      "bearerOnly": true,
+      "standardFlowEnabled": false,
+      "attributes": {
+        "resource_url": "${URL_CENTRAL}/mcp"
+      }
+    },
+    {
+      "clientId": "central-painel",
+      "enabled": true,
+      "publicClient": false,
+      "bearerOnly": true,
+      "standardFlowEnabled": false,
+      "attributes": {
+        "resource_url": "${URL_CENTRAL}/api"
+      }
+    },
+    {
+      "clientId": "claude-code",
+      "name": "Claude Code",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": false,
+      "redirectUris": [
+        "http://localhost/callback",
+        "http://127.0.0.1/callback"
+      ],
+      "webOrigins": [],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "defaultClientScopes": [
+        "basic",
+        "profile"
+      ],
+      "optionalClientScopes": [],
+      "protocolMappers": [
+        {
+          "name": "destino",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "central-mcp",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "codex",
+      "name": "Codex",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": false,
+      "redirectUris": [
+        "http://localhost/callback",
+        "http://127.0.0.1/callback"
+      ],
+      "webOrigins": [],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "defaultClientScopes": [
+        "basic",
+        "profile"
+      ],
+      "optionalClientScopes": [],
+      "protocolMappers": [
+        {
+          "name": "destino",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "central-mcp",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "painel",
+      "name": "Painel do Porteiro",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": false,
+      "redirectUris": [
+        "${URL_PAINEL}/entrar/volta"
+      ],
+      "webOrigins": [],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "defaultClientScopes": [
+        "basic",
+        "profile"
+      ],
+      "optionalClientScopes": [],
+      "protocolMappers": [
+        {
+          "name": "destino",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "central-painel",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
   "users": [
     {
       "username": "ana",
@@ -44,8 +208,89 @@
       "email": "ana@exemplo.test",
       "emailVerified": true,
       "firstName": "Ana",
-      "lastName": "Teste",
-      "credentials": [{ "type": "password", "value": "ana", "temporary": false }]
+      "lastName": "Prado",
+      "groups": [
+        "/suporte"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "ana",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "bruno",
+      "enabled": true,
+      "email": "bruno@exemplo.test",
+      "emailVerified": true,
+      "firstName": "Bruno",
+      "lastName": "Sá",
+      "groups": [
+        "/gerencia"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "bruno",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "carla",
+      "enabled": true,
+      "email": "carla@exemplo.test",
+      "emailVerified": true,
+      "firstName": "Carla",
+      "lastName": "Pinto",
+      "groups": [
+        "/auditoria"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "carla",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "diego",
+      "enabled": true,
+      "email": "diego@exemplo.test",
+      "emailVerified": true,
+      "firstName": "Diego",
+      "lastName": "Nunes",
+      "groups": [
+        "/seguranca"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "diego",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "elisa",
+      "enabled": true,
+      "email": "elisa@exemplo.test",
+      "emailVerified": true,
+      "firstName": "Elisa",
+      "lastName": "Duarte",
+      "groups": [
+        "/direcao"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "elisa",
+          "temporary": false
+        }
+      ]
     },
     {
       "username": "bia",
@@ -54,7 +299,54 @@
       "emailVerified": true,
       "firstName": "Bia",
       "lastName": "Teste",
-      "credentials": [{ "type": "password", "value": "bia", "temporary": false }]
+      "groups": [],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "bia",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "fabio",
+      "enabled": true,
+      "email": "fabio@exemplo.test",
+      "emailVerified": true,
+      "firstName": "Fábio",
+      "lastName": "Lima",
+      "groups": [
+        "/suporte",
+        "/gerencia"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "fabio",
+          "temporary": false
+        }
+      ]
+    }
+  ],
+  "ssoSessionIdleTimeout": 2400,
+  "ssoSessionMaxLifespan": 30600,
+  "editUsernameAllowed": false,
+  "registrationAllowed": false,
+  "groups": [
+    {
+      "name": "suporte"
+    },
+    {
+      "name": "gerencia"
+    },
+    {
+      "name": "direcao"
+    },
+    {
+      "name": "auditoria"
+    },
+    {
+      "name": "seguranca"
     }
   ]
 }

@@ -1,0 +1,169 @@
+package com.exemplo.app;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicLong;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.core.convert.converter.Converter;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.authentication.AbstractAuthenticationToken;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/** Usa a central pela rota, como uma IA e como o painel. Cada teste inventa a sua pessoa e o seu pedido: nenhum depende do outro. */
+@SpringBootTest
+@AutoConfigureMockMvc
+public abstract class PorteiroTeste {
+
+    private static final AtomicLong PROXIMO_PEDIDO = new AtomicLong(1_000_000);
+
+    @Autowired
+    protected MockMvc mvc;
+    @Autowired
+    protected JsonMapper json;
+    @Autowired
+    private Converter<Jwt, AbstractAuthenticationToken> papeis;
+    @Value("${spring.datasource.url}")
+    private String endereco;
+    @Value("${spring.datasource.username}")
+    private String dono;
+
+    /** O dono das tabelas, para preparar e conferir. A central usa outro papel, com menos poder. */
+    protected JdbcClient banco() {
+        return JdbcClient.create(new DriverManagerDataSource(endereco, dono, ""));
+    }
+
+    protected static String pessoaNova(String nome) {
+        return nome + "-" + UUID.randomUUID().toString().substring(0, 8);
+    }
+
+    protected long pedidoNovo(String valor) {
+        long numero = PROXIMO_PEDIDO.incrementAndGet();
+        banco().sql("insert into pedidos (numero, situacao, data, valor) values (:n, 'entregue', '2026-12-02', :v)")
+                .param("n", numero).param("v", new BigDecimal(valor)).update();
+        return numero;
+    }
+
+    /** Um crachá já conferido. A conferência de verdade está em CrachaTests. */
+    protected RequestPostProcessor cracha(String pessoa, String ia, String... equipes) {
+        Jwt cracha = Jwt.withTokenValue("teste").header("alg", "none").claim("preferred_username", pessoa).claim("name", pessoa + " Teste")
+                .claim("azp", ia).claim("aud", List.of("painel".equals(ia) ? "central-painel" : "central-mcp"))
+                .claim("equipes", List.of(equipes)).build();
+        return jwt().jwt(cracha).authorities(papeis.convert(cracha).getAuthorities());
+    }
+
+    protected RequestPostProcessor gerente(String pessoa) {
+        return cracha(pessoa, "claude-code", "gerencia");
+    }
+
+    protected MockHttpServletResponse mcp(RequestPostProcessor cracha, String corpo) throws Exception {
+        MockHttpServletResponse resposta = mvc.perform(post("/mcp").with(cracha).contentType("application/json").content(corpo)).andReturn().getResponse();
+        resposta.setCharacterEncoding("UTF-8");
+        return resposta;
+    }
+
+    /** Usa a ferramenta e devolve o que a IA leria. */
+    protected JsonNode chama(RequestPostProcessor cracha, String ferramenta, Map<String, ?> campos) throws Exception {
+        String corpo = json.writeValueAsString(Map.of("jsonrpc", "2.0", "id", 1, "method", "tools/call",
+                "params", Map.of("name", ferramenta, "arguments", campos)));
+        MockHttpServletResponse resposta = mcp(cracha, corpo);
+        assertThat(resposta.getStatus()).as(resposta.getContentAsString()).isEqualTo(200);
+        return json.readTree(json.readTree(resposta.getContentAsString()).at("/result/content/0/text").asString());
+    }
+
+    protected static Map<String, Object> reembolso(long pedido, Object valor, String id) {
+        Map<String, Object> campos = new LinkedHashMap<>();
+        campos.put("pedido", pedido);
+        campos.put("valor", valor);
+        campos.put("motivo", "Produto veio quebrado");
+        campos.put("id", id);
+        return campos;
+    }
+
+    protected JsonNode reembolsa(RequestPostProcessor cracha, long pedido, String valor) throws Exception {
+        return chama(cracha, "reembolsar_pedido", reembolso(pedido, new BigDecimal(valor), UUID.randomUUID().toString()));
+    }
+
+    protected static String resultado(JsonNode resposta) {
+        return resposta.path("resultado").asString();
+    }
+
+    protected static String mensagem(JsonNode resposta) {
+        return resposta.path("mensagem").asString();
+    }
+
+    protected MockHttpServletResponse painel(String caminho, String pessoa, String... equipes) throws Exception {
+        MockHttpServletResponse resposta = mvc.perform(get(caminho).with(cracha(pessoa, "painel", equipes))).andReturn().getResponse();
+        resposta.setCharacterEncoding("UTF-8");
+        return resposta;
+    }
+
+    /** O histórico de uma pessoa, da linha mais nova para a mais antiga, visto pela auditoria. */
+    protected JsonNode historicoDe(String pessoa) throws Exception {
+        MockHttpServletResponse resposta = painel("/api/historico?pessoa=" + pessoa, "carla", "auditoria");
+        assertThat(resposta.getStatus()).isEqualTo(200);
+        return json.readTree(resposta.getContentAsString()).path("linhas");
+    }
+
+    protected List<String> eventosDe(String pessoa) throws Exception {
+        List<String> eventos = new ArrayList<>();
+        historicoDe(pessoa).forEach(l -> eventos.add(l.path("evento").asString()));
+        return eventos;
+    }
+
+    protected int reembolsosPagos(String pessoa) {
+        return banco().sql("select count(*) from reembolsos where pessoa = :p").param("p", pessoa).query(Integer.class).single();
+    }
+
+    protected BigDecimal totalPago(String pessoa) {
+        return banco().sql("select coalesce(sum(valor), 0) from reembolsos where pessoa = :p").param("p", pessoa).query(BigDecimal.class).single();
+    }
+
+    protected void bloqueia(String tipo, String alvo) {
+        banco().sql("insert into bloqueios (id, tipo, alvo, motivo, bloqueado_por, bloqueado_em) values (gen_random_uuid(), :t, :a, 'teste', 'diego', now())")
+                .param("t", tipo).param("a", alvo).update();
+    }
+
+    protected void desbloqueia(String alvo) {
+        banco().sql("update bloqueios set desbloqueado_em = now(), desbloqueado_por = 'diego', motivo_do_desbloqueio = 'teste' where alvo = :a")
+                .param("a", alvo).update();
+    }
+
+    /** Solta todas de uma vez, e devolve o que cada uma recebeu. */
+    protected static <T> List<T> juntas(List<Callable<T>> tarefas) throws Exception {
+        CyclicBarrier largada = new CyclicBarrier(tarefas.size());
+        try (ExecutorService grupo = Executors.newFixedThreadPool(tarefas.size())) {
+            List<Future<T>> futuras = tarefas.stream().map(t -> grupo.submit(() -> {
+                largada.await();
+                return t.call();
+            })).toList();
+            List<T> respostas = new ArrayList<>();
+            for (Future<T> futura : futuras) {
+                respostas.add(futura.get());
+            }
+            return respostas;
+        }
+    }
+}

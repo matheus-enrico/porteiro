@@ -1,0 +1,30 @@
+# As regras da empresa. A central lê este arquivo ao iniciar: mudou aqui, reinicie.
+# O que não está escrito aqui é proibido. Campo errado impede a central de iniciar, e ela diz qual é.
+
+fuso: Europe/Lisbon                # o dia dos limites começa à meia-noite daqui
+prazo_da_solicitacao_minutos: 30
+chamadas_por_minuto: 60            # por pessoa e por IA
+reembolso_direto_por_dia: 1000.00  # por pessoa; acima disso, vai para aprovação
+
+# Quais equipes abrem cada tela do painel.
+telas:
+  aprovacoes: [direcao]
+  historico: [auditoria]
+  bloqueios: [seguranca]
+
+# Cada equipe do Keycloak, com as ações dela e as IAs que podem fazê-las.
+equipes:
+  suporte:
+    consultar_pedido:
+      ias: [claude-code, codex]
+  gerencia:
+    consultar_pedido:
+      ias: [claude-code, codex]
+    reembolsar_pedido:
+      ias: [claude-code]
+      valor_direto: 200.00         # somando os do mesmo pedido
+      valor_com_aprovacao: 1000.00 # idem; acima disso, é negado
+      aprovadores: direcao
+  direcao: {}
+  auditoria: {}
+  seguranca: {}
