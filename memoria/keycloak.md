@@ -15,6 +15,9 @@ No `realm.json`, escreva `${URL_<PASTA>}` no lugar de um endereço: a esteira tr
 - Todo cliente leva `defaultClientScopes: ["basic", "profile"]`. É o `basic` que põe o `sub` no token: sem ele, não dá para saber quem pediu.
 - Teste cada recusa: sem token, vencido, de outro `aud`, sem o escopo, e `ana` pedindo o que é de `bia`.
 
+## A tela de login
+É a primeira que a pessoa vê, e a do Keycloak vem em inglês, com outra cara. No `realm.json`: `displayName`, `internationalizationEnabled: true`, `supportedLocales` e `defaultLocale: "pt-BR"`. As cores e a letra de `docs/DESIGN.md` vão em `keycloak/tema/login/`: um `theme.properties` com `parent=keycloak.v2`, `import=common/keycloak` e `styles=css/styles.css css/projeto.css`, e o CSS em `resources/css/projeto.css`. A esteira instala a pasta e a escolhe. Só CSS: copiar o HTML do Keycloak quebra quando ele muda. Confira no claro, no escuro, no celular e com a senha errada.
+
 ## Cliente novo
 - Programa que abre a tela de login: `publicClient: true`, `standardFlowEnabled: true` e o atributo `pkce.code.challenge.method: S256`.
 - Para os testes pegarem token sem tela, um cliente à parte, com `directAccessGrantsEnabled: true`: `POST $KEYCLOAK_ISSUER/protocol/openid-connect/token` com `grant_type=password`, `client_id`, `username`, `password` e `scope`.
