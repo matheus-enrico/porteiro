@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Projeto novo",
-  description: "Criado pela esteira",
+  title: "Porteiro",
+  description: "O que cada IA pediu, o que foi decidido e por quê",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

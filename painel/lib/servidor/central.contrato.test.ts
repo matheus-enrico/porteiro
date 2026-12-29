@@ -1,0 +1,70 @@
+// @vitest-environment node
+import { execFileSync } from "node:child_process";
+import { beforeAll, expect, test, vi } from "vitest";
+import type { LinhaDoHistorico } from "@/lib/historico";
+import { lerCaminho, lerEu, lerHistorico, sugerePessoas } from "./central";
+import { abre } from "./sessoes";
+
+const navegador = vi.hoisted(() => ({ cookie: "" }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => ({ value: navegador.cookie }) }) }));
+
+const roteiro = (nome: string, ...resto: string[]) => execFileSync(`../roteiros/${nome}.sh`, resto, { encoding: "utf8" }).trim();
+const entra = (pessoa: string) => {
+  navegador.cookie = abre({ acesso: roteiro("_cracha", pessoa, "painel"), renova: "", venceEm: Date.now() + 300_000 });
+};
+const historico = async (pergunta: Record<string, string>) => {
+  const lido = await lerHistorico(new URLSearchParams(pergunta));
+  if (lido.tipo !== "ok") throw new Error(`a central respondeu ${lido.tipo}`);
+  return lido.dados;
+};
+
+beforeAll(() => {
+  const pedido = JSON.stringify({ pedido: "120", valor: "300.00", motivo: "Vidro partido", id: crypto.randomUUID() });
+  roteiro("_chama", "marta", "reembolsar_pedido", pedido);
+  roteiro("_chama", "ana", "consultar_pedido", '{"pedido":"120"}');
+  entra("carla");
+}, 30_000);
+
+test("diz quem é a pessoa e que telas ela tem", async () => {
+  expect(await lerEu()).toEqual({ tipo: "ok", dados: { pessoa: "carla", nome: "Carla Pinto", equipe: "auditoria", telas: ["historico"], aviso: null } });
+});
+
+test("a linha do histórico traz cada campo que a tela mostra", async () => {
+  const pagina = await historico({ dias: "7", pessoa: "marta", evento: "aguardando", ferramenta: "reembolsar_pedido", ia: "claude-code" });
+
+  const linha = pagina.linhas[0];
+  expect(linha).toEqual({
+    id: expect.any(Number), chamada: expect.stringMatching(/^[\da-f-]{36}$/), solicitacao: expect.stringMatching(/^[\da-f-]{36}$/),
+    quando: expect.any(String), pessoa: "marta", nome: "Marta Sá", equipe: "gerencia", ia: "claude-code", ferramenta: "reembolsar_pedido",
+    parametros: { pedido: "120", valor: "300.00", motivo: "Vidro partido", id: expect.any(String) }, evento: "aguardando",
+    motivo: expect.stringContaining("Passa de 200,00 €"), versaoRegras: expect.any(String), quantidade: 1, resultadoDesconhecido: false,
+  } satisfies Record<keyof LinhaDoHistorico, unknown>);
+  expect(Number.isNaN(Date.parse(linha.quando))).toBe(false);
+  expect(pagina).toMatchObject({ maisNovas: false, maisAntigas: expect.any(Boolean), ias: ["claude-code", "codex"], fuso: "Europe/Lisbon" });
+  expect(pagina.ferramentas).toEqual(expect.arrayContaining(["consultar_pedido", "reembolsar_pedido"]));
+});
+
+test("o caminho junta as etapas da mesma chamada", async () => {
+  const { linhas } = await historico({ dias: "7", pessoa: "ana", evento: "concluido" });
+
+  const caminho = await lerCaminho(linhas[0].id);
+
+  expect(caminho).toMatchObject({ tipo: "ok", dados: [{ evento: "permitido" }, { evento: "concluido" }] });
+});
+
+test("as páginas andam para os dois lados", async () => {
+  const { linhas } = await historico({ dias: "7" });
+
+  expect((await historico({ dias: "7", antes: String(linhas[0].id) })).linhas[0].id).toBe(linhas[1].id);
+  expect((await historico({ dias: "7", depois: String(linhas[1].id) })).linhas.map((l) => l.id)).toContain(linhas[0].id);
+});
+
+test("sugere pessoas pelo começo do nome", async () => {
+  expect(await sugerePessoas("mar")).toEqual({ tipo: "ok", dados: [{ pessoa: "marta", nome: "Marta Sá", equipe: "gerencia" }] });
+});
+
+test("quem não é da auditoria recebe sem permissão", async () => {
+  entra("elisa");
+
+  expect((await lerHistorico(new URLSearchParams({ dias: "7" }))).tipo).toBe("sem-permissao");
+});

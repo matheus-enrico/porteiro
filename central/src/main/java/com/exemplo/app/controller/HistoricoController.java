@@ -53,7 +53,7 @@ class HistoricoController {
         }
         HistoricoService.Pagina pagina = historico.pagina(dias, filtros(todos), antes, depois);
         return new PaginaDoHistorico(pagina.linhas().stream().map(LinhaDoHistorico::de).toList(), pagina.maisNovas(), pagina.maisAntigas(),
-                ias(), Stream.of(Ferramenta.values()).map(Ferramenta::nome).toList());
+                ias(), Stream.of(Ferramenta.values()).map(Ferramenta::nome).toList(), regras.fuso().getId());
     }
 
     /** O caminho da chamada desta linha: todas as etapas, da primeira à última. */

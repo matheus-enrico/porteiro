@@ -15,6 +15,8 @@ const politica = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  // Liga o forbidden(): sem permissão responde 403 de verdade, e não uma página 200 que diz "não".
+  experimental: { authInterrupts: true },
   poweredByHeader: false,
   headers: () => [
     {
