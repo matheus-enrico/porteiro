@@ -99,3 +99,49 @@ Antes de a `central` ler o que ela mandou. Dentro de cada rota, um dado malforma
 - A IA fica sabendo que a solicitação foi negada, mas não o motivo: nenhum texto livre volta para ela.
 - `scripts/produto.sh telas` não entra com login. A tela de aprovações foi olhada à mão, nos dois temas, no computador e no celular.
 - `scripts/produto.sh ataques` avisa que não pôde atacar as rotas de aprovar e negar do painel: a solicitação só se resolve uma vez, e o pedido certo não entra de novo. Os testes cobrem ali id estranho, corpo grande ou malformado, outro site e pessoa errada.
+
+## Parte 3
+
+### O banco tem prazos curtos, e a `central` tem 50 conexões
+Prazos: 1,5 s para conseguir uma conexão, 2,5 s por uma trava e 3 s por uma resposta. Motivo: banco travado prendia a chamada para sempre, e o SPEC pede resposta em até 5 segundos. Com o prazo curto e as 10 conexões de fábrica, 100 pessoas num computador ocupado às vezes recebiam "fora do ar" com o banco bom. Medi 10, 30 e 50 com a mesma carga, e 50 foi a melhor. Em repouso ficam 10. Cada cópia da `central` pode usar 50 das 200 do PostgreSQL daqui. Fácil de desfazer: sim.
+
+### A frase de banco parado não diz mais "nada foi feito"
+Se a conexão cai bem na hora de gravar, ninguém sabe se gravou. Escolha: "Tente de novo com o mesmo id: nunca é pago duas vezes". Fácil de desfazer: sim.
+
+### As chaves do Keycloak ficam guardadas por 5 minutos
+Com ele parado, valem até 11 minutos: os 5, os 5 do crachá e 1 de folga. Um crachá vencido continua recusado. Se a `central` ligar com o Keycloak parado, responde "login fora do ar" e tenta de novo na próxima chamada. Fácil de desfazer: sim.
+
+### Só dá para bloquear o que existe
+Uma pessoa que já apareceu no Porteiro, uma IA que está nas regras ou uma ferramenta. Motivo: com um nome errado, quem bloqueia acharia que está seguro. Por isso quem só abre o painel também passou a ser guardado em `pessoas`. Cuidado: quem nunca apareceu só pode ser impedido no Keycloak. Fácil de desfazer: sim.
+
+### Rota a mais: `GET /api/bloqueios/alvos`
+Sugere até 5 nomes enquanto se escreve. Motivo: o DESIGN proíbe a lista completa. Fácil de desfazer: sim.
+
+### Nas canceladas, "resolvida por" é quem bloqueou
+O bloqueio e o desbloqueio têm o mesmo id no histórico, e tentar bloquear a si mesmo também fica lá. Fácil de desfazer: sim.
+
+### Escrever outro nome esquece o alvo escolhido
+No filtro do histórico, um nome pela metade volta ao que valia. No bloqueio, isso bloquearia a pessoa errada. Fácil de desfazer: sim.
+
+### Mais uma pessoa no realm
+`rui` (gerência). Os roteiros só bloqueiam ele: bloquear outra pessoa, ou uma IA, pararia os outros roteiros. Fácil de desfazer: sim.
+
+### A carga é um teste da `central`, e não uma linha de `desempenho.json`
+Aquele arquivo repete um pedido com um crachá só, e a 61ª chamada do minuto seria recusada. O teste usa 100 crachás, assinados por um Keycloak de mentira, e aceita a mesma folga (`DESEMPENHO_FOLGA`) para o computador do GitHub.
+
+### Testes antigos que mudaram
+- `telas.test.tsx` e o roteiro `historico`: o Diego agora entra em bloqueios. A mensagem "A sua tela ainda não está pronta" deixou de existir.
+- `CrachaTests`: o Keycloak de mentira foi para um arquivo próprio, com os mesmos casos.
+
+### Ordem dos testes no painel
+Os testes da tela de bloqueios foram escritos antes do código, mas só rodaram depois dele. Para compensar, estraguei cinco pontos de propósito. Um passou sem ninguém reclamar (motivo em branco com a pessoa já escolhida) e ganhou um teste.
+
+### Limites conhecidos da parte 3
+- O bloqueio cancela as solicitações abertas uma a uma, com as outras chamadas esperando. Com milhares delas, alguma chamada pode receber "tente de novo".
+- A lista de bloqueios não se atualiza sozinha: só ao abrir a tela ou depois de bloquear e desbloquear.
+- Logo depois de o banco voltar, a primeira chamada ainda pode receber "tente de novo".
+- Duas pessoas com o mesmo nome e a mesma equipe aparecem iguais nas sugestões.
+- A mensagem de sucesso mostra a IA pelo identificador (`codex`), e a lista, pelo nome (Codex).
+- O Keycloak parado foi provado com um de mentira, e não parando o da esteira, que outros usam.
+- `scripts/produto.sh telas` não entra com login. A tela de bloqueios foi olhada à mão, nos dois temas, no computador e no celular.
+- `scripts/produto.sh ataques` avisa que não pôde atacar as rotas do painel de bloquear e desbloquear: cada uma só vale uma vez. Os testes cobrem ali id estranho, corpo grande ou malformado e outro site.
