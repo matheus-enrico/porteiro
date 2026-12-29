@@ -201,22 +201,28 @@ test.each(["https://outro.exemplo", "null", undefined])("página de outro site (
   expect((await lerEu()).tipo).toBe("ok");
 });
 
-test("quem só pede o login muitas vezes não enche a memória, nem atrapalha quem já entrou ou está entrando", async () => {
+test("quem só pede o login muitas vezes não enche a memória nem derruba quem já entrou", async () => {
   await entra();
-  const daSessao = navegador.cookie;
+  const minha = navegador.cookie;
   navegador.cookie = undefined;
-  const ida = await entrar();
   const { quantosNaMemoria } = await import("@/lib/servidor/sessoes");
   const antes = quantosNaMemoria();
-
   for (let i = 0; i < 1200; i++) await entrar();
 
   expect(quantosNaMemoria()).toBe(antes);
-  navegador.cookie = daSessao;
+  navegador.cookie = minha;
   expect((await lerEu()).tipo).toBe("ok");
+});
+
+test("quem só pede o login muitas vezes não derruba quem está no meio do login", async () => {
+  const ida = await entrar();
+  for (let i = 0; i < 1200; i++) await entrar();
+
   navegador.cookie = cookieDe(ida);
   const state = new URL(ida.headers.get("location")!).searchParams.get("state");
-  expect((await volta(new Request(`${PAINEL}/entrar/volta?code=abc&state=${state}`))).headers.get("location")).toBe("/");
+  const resposta = await volta(new Request(`${PAINEL}/entrar/volta?code=abc&state=${state}`));
+
+  expect(resposta.headers.get("location")).toBe("/");
 });
 
 test("o login pela metade vai fechado no cookie: não dá para ler nem mexer", async () => {

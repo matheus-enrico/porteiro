@@ -37,6 +37,10 @@ O SPEC pede que reiniciar peça novo login. O PKCE são poucas linhas, com os te
 ### O login pela metade vai cifrado no cookie
 Guardado na memória, precisava de um teto, e quem pedisse mil logins expulsava os outros. Escolha: `state` e a prova do PKCE vão no cookie, em AES-256-GCM, com uma chave que nasce com o processo. Na memória fica só o `state` dos logins que deram certo, por 10 minutos, para cada um valer uma vez. Reiniciar o painel continua invalidando tudo. Fácil de desfazer: sim.
 
+### O teste do login repetido mudou uma linha
+"quem só pede o login muitas vezes não enche a memória nem derruba quem já entrou" continua, com o mesmo nome e os mesmos 1200 pedidos. Só mudou `expect(quantosEntrando()).toBe(1000)`, que virou `expect(quantosNaMemoria()).toBe(antes)`: antes, até mil logins pela metade podiam ficar guardados; agora, nenhum.
+Por que não voltou: exigir 1000 guardados depois de 1200 pedidos é exigir que 200 sejam expulsos, e era assim que um anônimo impedia os outros de entrar. O número 1000 não está no SPEC: foi escolha minha. O que o SPEC pede é a linha 154 (seção 4.8), "Cada equipe entra direto na sua tela: Elisa em aprovações, Carla em histórico, Diego em bloqueios", e a única situação em que ele aceita que "ninguém novo entra" é o Keycloak parado (linha 181, seção 5). Quem está no meio do login ganhou um teste próprio.
+
 ### Mensagem malformada em `/mcp` gasta o limite do protocolo
 Não dá para saber que ferramenta ela queria. Por isso conta junto com entrar e listar, e não tira nada das 60 de ferramenta. Fácil de desfazer: sim.
 
