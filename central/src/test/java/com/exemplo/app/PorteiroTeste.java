@@ -107,6 +107,13 @@ public abstract class PorteiroTeste {
         return chama(cracha, "reembolsar_pedido", reembolso(pedido, new BigDecimal(valor), UUID.randomUUID().toString()));
     }
 
+    /** Na primeira chamada de alguém, gravar o nome já faz as outras esperarem. Quem prova travas precisa de alguém que já apareceu. */
+    protected String gerenteConhecido() throws Exception {
+        String pessoa = pessoaNova("bruno");
+        chama(gerente(pessoa), "consultar_pedido", Map.of("pedido", 120));
+        return pessoa;
+    }
+
     protected static String resultado(JsonNode resposta) {
         return resposta.path("resultado").asString();
     }

@@ -18,11 +18,10 @@ import io.modelcontextprotocol.spec.McpSchema.JSONRPCResponse;
 import io.modelcontextprotocol.spec.McpStatelessServerTransport;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Map;
 import java.util.Optional;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -44,7 +43,6 @@ import tools.jackson.databind.json.JsonMapper;
 public class McpController implements McpStatelessServerTransport {
 
     static final String QUEM = "quem";
-    private static final Logger LOG = LoggerFactory.getLogger(McpController.class);
     // Dinheiro não pode passar por número binário: 200.01 tem de chegar como 200.01.
     private static final McpJsonMapper JSON = new JacksonMcpJsonMapper(
             JsonMapper.builder().enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS).build());
@@ -108,15 +106,13 @@ public class McpController implements McpStatelessServerTransport {
 
     private static JSONRPCMessage le(byte[] corpo) {
         try {
-            JSONRPCMessage mensagem = McpSchema.deserializeJsonRpcMessage(JSON, new String(corpo == null ? new byte[0] : corpo, java.nio.charset.StandardCharsets.UTF_8));
+            JSONRPCMessage mensagem = McpSchema.deserializeJsonRpcMessage(JSON, new String(corpo == null ? new byte[0] : corpo, StandardCharsets.UTF_8));
             if (mensagem instanceof JSONRPCRequest r && (r.id() == null || r.method() == null)) {
-                throw new EntradaInvalida("a mensagem precisa de id e method");
+                throw new IllegalArgumentException("sem id ou sem method");
             }
             return mensagem;
         } catch (IOException | RuntimeException e) {
-            // Sem o texto que chegou: ele pode trazer um segredo.
-            LOG.debug("Mensagem fora do formato: {}", e.getClass().getSimpleName());
-            throw new EntradaInvalida("a mensagem não está no formato JSON-RPC 2.0");
+            throw new EntradaInvalida("a mensagem não está no formato JSON-RPC 2.0", e);
         }
     }
 

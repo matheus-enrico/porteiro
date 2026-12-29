@@ -82,9 +82,9 @@ final class Entrada {
     private static String simples(Object valor) {
         return switch (valor) {
             case String s -> s;
-            case BigDecimal d -> d.precision() - d.scale() > 20 || d.scale() > 20 ? "" : d.toPlainString();
-            case Integer i -> i.toString();
-            case Long l -> l.toString();
+            // 1e400000 cabe em 8 letras, e escrito por extenso ocuparia a memória.
+            case BigDecimal d -> Math.abs(d.precision() - d.scale()) > 20 || d.scale() > 20 ? "" : d.toPlainString();
+            case Integer _, Long _ -> valor.toString();
             case BigInteger b -> b.bitLength() > 100 ? "" : b.toString();
             case Double d -> simples(BigDecimal.valueOf(d));
             case null, default -> "";

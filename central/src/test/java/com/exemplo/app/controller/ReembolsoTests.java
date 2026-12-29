@@ -145,19 +145,20 @@ class ReembolsoTests extends PorteiroTeste {
     /** Regra 1 de nunca.txt. */
     @Test
     void reembolsoNuncaPagoDuasVezes() throws Exception {
-        String bruno = pessoaNova("bruno");
+        String bruno = gerenteConhecido();
         Map<String, Object> campos = reembolso(pedidoNovo("480.00"), new BigDecimal("50.00"), UUID.randomUUID().toString());
         List<JsonNode> respostas = juntas(Collections.nCopies(20, () -> chama(gerente(bruno), "reembolsar_pedido", campos)));
 
         assertThat(respostas).allSatisfy(r -> assertThat(r).isEqualTo(respostas.getFirst()));
         assertThat(resultado(respostas.getFirst())).isEqualTo("concluído");
         assertThat(reembolsosPagos(bruno)).isEqualTo(1);
-        assertThat(eventosDe(bruno)).filteredOn("concluido"::equals).hasSize(1);
+        // O outro é da consulta que apresentou o Bruno.
+        assertThat(eventosDe(bruno)).filteredOn("concluido"::equals).hasSize(2);
     }
 
     @Test
     void repetirAQueEsperaAprovacaoDevolveAMesmaSolicitacao() throws Exception {
-        String bruno = pessoaNova("bruno");
+        String bruno = gerenteConhecido();
         Map<String, Object> campos = reembolso(pedidoNovo("480.00"), new BigDecimal("300.00"), "o-mesmo");
         List<JsonNode> respostas = juntas(Collections.nCopies(20, () -> chama(gerente(bruno), "reembolsar_pedido", campos)));
 
@@ -183,7 +184,7 @@ class ReembolsoTests extends PorteiroTeste {
 
     @Test
     void vinteJuntasNuncaPassamDoLimiteDoDia() throws Exception {
-        String bruno = pessoaNova("bruno");
+        String bruno = gerenteConhecido();
         List<Callable<JsonNode>> tarefas = new ArrayList<>();
         for (int i = 0; i < 20; i++) {
             long pedido = pedidoNovo("480.00");

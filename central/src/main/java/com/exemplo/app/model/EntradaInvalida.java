@@ -8,4 +8,8 @@ public class EntradaInvalida extends RuntimeException {
     public EntradaInvalida(String mensagem) {
         super(mensagem);
     }
+
+    public EntradaInvalida(String mensagem, Throwable causa) {
+        super(mensagem, causa);
+    }
 }
