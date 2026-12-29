@@ -22,13 +22,12 @@ function Entrar({ login }: { login?: string }) {
 }
 
 function SemTela({ eu }: { eu: Eu }) {
-  const espera = eu.telas.length > 0;
   return (
     <div className="tela">
       <Topo quem={eu} />
-      <Recado titulo={espera ? "A sua tela ainda não está pronta" : "Sem telas nesta versão"}>
+      <Recado titulo="Sem telas nesta versão">
         {eu.aviso && <p>O login funcionou, mas {eu.aviso}. Fale com a segurança.</p>}
-        {!eu.aviso && <p>{espera ? "Ela chega numa próxima versão." : "A sua equipe usa o Porteiro pela IA. O painel não tem nada para você fazer aqui."}</p>}
+        {!eu.aviso && <p>A sua equipe usa o Porteiro pela IA. O painel não tem nada para você fazer aqui.</p>}
       </Recado>
     </div>
   );
@@ -58,5 +57,6 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
   if (eu.tipo !== "ok") return <Problema tipo={eu.tipo} />;
   if (eu.dados.telas.includes("aprovacoes")) redirect("/aprovacoes");
   if (eu.dados.telas.includes("historico")) redirect("/historico");
+  if (eu.dados.telas.includes("bloqueios")) redirect("/bloqueios");
   return <SemTela eu={eu.dados} />;
 }

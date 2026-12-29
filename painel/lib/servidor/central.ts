@@ -1,5 +1,6 @@
 import { cache } from "react";
 import type { Acao, PaginaDeSolicitacoes } from "@/lib/aprovacoes";
+import type { AlvoSugerido, PaginaDeBloqueios } from "@/lib/bloqueios";
 import type { Eu, LinhaDoHistorico, PaginaDoHistorico, PessoaSugerida } from "@/lib/historico";
 import { LoginForaDoAr, LoginRecusado, renova } from "./keycloak";
 import { encerra, idDoCookie, usa, type Sessao } from "./sessoes";
@@ -12,6 +13,7 @@ export type Falha = "sem-sessao" | "bloqueada" | "sem-permissao" | "login-fora" 
 /** `codigo` e `detalhe` são os da central, quando ela explicou a recusa. */
 export type Recusa = { tipo: Falha; codigo?: number; detalhe?: string };
 export type Lido<T> = { tipo: "ok"; dados: T } | Recusa;
+type Feito = { id: string; mensagem: string };
 type Opcoes = { metodo?: "POST"; corpo?: object; semUso?: boolean };
 
 /** Pedidos juntos esperam a mesma renovação: o Keycloak pode recusar a segunda. */
@@ -80,3 +82,7 @@ export const sugerePessoas = (comeca: string) => pede<PessoaSugerida[]>(`histori
 export const lerSolicitacoes = (pagina: number, semUso = false) => pede<PaginaDeSolicitacoes>(`solicitacoes?pagina=${pagina}`, { semUso });
 export const resolveSolicitacao = (id: string, acao: Acao, motivo?: string) =>
   pede<{ situacao: string; mensagem: string }>(`solicitacoes/${id}/${acao}`, { metodo: "POST", corpo: motivo ? { motivo } : undefined });
+export const lerBloqueios = (pagina: number) => pede<PaginaDeBloqueios>(`bloqueios?pagina=${pagina}`);
+export const sugereAlvos = (tipo: string, comeca: string) => pede<AlvoSugerido[]>(`bloqueios/alvos?${new URLSearchParams({ tipo, comeca })}`);
+export const bloqueia = (pedido: { tipo: string; alvo: string; motivo: string }) => pede<Feito>("bloqueios", { metodo: "POST", corpo: pedido });
+export const desbloqueia = (id: string, motivo: string) => pede<Feito>(`bloqueios/${id}/desbloquear`, { metodo: "POST", corpo: { motivo } });

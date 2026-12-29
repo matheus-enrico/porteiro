@@ -65,9 +65,15 @@ test("Elisa entra direto em aprovações", async () => {
   await expect(abreInicio()).rejects.toMatchObject({ digest: expect.stringContaining("/aprovacoes") });
 });
 
+test("Diego entra direto em bloqueios", async () => {
+  await entra();
+  responde({ "/api/eu": () => json(eu({ pessoa: "diego", equipe: "seguranca", telas: ["bloqueios"] })) });
+
+  await expect(abreInicio()).rejects.toMatchObject({ digest: expect.stringContaining(";/bloqueios;") });
+});
+
 test.each([
   ["ana", "suporte", [], "Sem telas nesta versão"],
-  ["diego", "seguranca", ["bloqueios"], "A sua tela ainda não está pronta"],
 ])("%s vê uma mensagem, e não uma tela vazia", async (pessoa, equipe, telas, titulo) => {
   await entra();
   responde({ "/api/eu": () => json(eu({ pessoa, equipe, telas })) });
