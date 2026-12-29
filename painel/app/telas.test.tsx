@@ -45,6 +45,13 @@ test.each([
   expect(screen.getByRole("alert")).toHaveTextContent(frase);
 });
 
+test.each(["__proto__", "toString", "constructor", "outro"])("um aviso que não existe (%s) é ignorado", async (login) => {
+  await abreInicio({ login });
+
+  expect(screen.getByRole("link", { name: "Entrar" })).toBeVisible();
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
 test("Carla entra direto no histórico", async () => {
   await entra();
 

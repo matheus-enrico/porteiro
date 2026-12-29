@@ -44,6 +44,9 @@ const EVENTOS: Record<string, { nome: string; cor: string }> = {
 const EQUIPES: Record<string, string> = { gerencia: "gerência", direcao: "direção", seguranca: "segurança" };
 const IAS: Record<string, string> = { "claude-code": "Claude Code", codex: "Codex", painel: "Painel" };
 
+/** O nome pode vir do endereço: "toString" existe em qualquer objeto, mas não está na tabela. */
+export const naTabela = <T>(tabela: Record<string, T>, nome: string) => (Object.hasOwn(tabela, nome) ? tabela[nome] : undefined);
+
 export const DECISOES = Object.entries(EVENTOS).map(([valor, { nome }]) => ({ valor, nome }));
 export const PERIODOS = [
   { valor: "7", nome: "Últimos 7 dias" },
@@ -52,9 +55,9 @@ export const PERIODOS = [
   { valor: "365", nome: "Último ano" },
 ];
 
-export const decisao = (evento: string) => EVENTOS[evento] ?? { nome: evento, cor: "" };
-export const nomeDaEquipe = (equipe: string) => EQUIPES[equipe] ?? equipe;
-export const nomeDaIa = (ia: string) => IAS[ia] ?? ia;
+export const decisao = (evento: string) => naTabela(EVENTOS, evento) ?? { nome: evento, cor: "" };
+export const nomeDaEquipe = (equipe: string) => naTabela(EQUIPES, equipe) ?? equipe;
+export const nomeDaIa = (ia: string) => naTabela(IAS, ia) ?? ia;
 
 /** Só rearruma o texto, sem fazer conta. O que a IA mandou errado aparece como veio. */
 export function dinheiro(valor: string) {
@@ -104,7 +107,7 @@ export function filtrosDe(pergunta: Pergunta): Filtros {
     dias: PERIODOS.some((p) => p.valor === pergunta.dias) ? Number(pergunta.dias) : DIAS,
     pessoa: texto(pergunta.pessoa),
     ia: texto(pergunta.ia),
-    evento: evento in EVENTOS ? evento : "",
+    evento: naTabela(EVENTOS, evento) ? evento : "",
     ferramenta: texto(pergunta.ferramenta),
     pagina: numero(pergunta.pagina) ?? 1,
     ...(antes && { antes }),

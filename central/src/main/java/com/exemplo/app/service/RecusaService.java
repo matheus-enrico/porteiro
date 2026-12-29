@@ -31,9 +31,13 @@ public class RecusaService {
         this.relogio = relogio;
     }
 
-    /** {@code quem} é nulo quando o crachá não vale: ali, nem o nome escrito nele é confiável. */
+    /**
+     * {@code quem} é nulo quando o crachá não vale: ali, nem o nome escrito nele é confiável. Quando vale, faz parte da origem:
+     * muita gente sai pelo mesmo endereço, e a recusa de uma pessoa não pode ser somada à de outra.
+     */
     @Transactional
-    public void conta(String motivo, String origem, Quem quem) {
+    public void conta(String motivo, String endereco, Quem quem) {
+        String origem = quem == null ? endereco : endereco + " com " + quem.pessoa() + " e " + quem.ia();
         Recusa recusa = new Recusa(motivo, origem, quem == null ? null : quem.pessoa(), quem == null ? null : quem.ia());
         if (recusas.soma(recusa, relogio.instant().truncatedTo(ChronoUnit.MINUTES)) == 1) {
             historico.registra(etapa(quem, motivo + ", vindo de " + origem));

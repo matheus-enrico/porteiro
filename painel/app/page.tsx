@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { Aviso, Recado } from "@/components/Recado";
 import { Topo } from "@/components/Topo";
-import type { Eu, Pergunta } from "@/lib/historico";
+import { naTabela, type Eu, type Pergunta } from "@/lib/historico";
 import { lerEu, type Falha } from "@/lib/servidor/central";
 
 const LOGIN: Record<string, string> = { fora: "Login fora do ar. Tente entrar de novo daqui a pouco.", recusado: "O login não terminou. Entre de novo." };
@@ -53,7 +53,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
   const { login, acesso } = await searchParams;
   const eu = await lerEu();
   if (eu.tipo === "bloqueada" || (eu.tipo === "sem-sessao" && acesso === "bloqueado")) return <Bloqueada />;
-  if (eu.tipo === "sem-sessao") return <Entrar login={typeof login === "string" ? LOGIN[login] : undefined} />;
+  if (eu.tipo === "sem-sessao") return <Entrar login={typeof login === "string" ? naTabela(LOGIN, login) : undefined} />;
   if (eu.tipo !== "ok") return <Problema tipo={eu.tipo} />;
   if (eu.dados.telas.includes("historico")) redirect("/historico");
   return <SemTela eu={eu.dados} />;

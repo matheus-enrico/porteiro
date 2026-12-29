@@ -2,6 +2,7 @@ package com.exemplo.app.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.exemplo.app.PorteiroTeste;
@@ -211,6 +212,39 @@ class HistoricoTests extends PorteiroTeste {
         // Na virada do minuto são duas contagens em vez de uma. A soma é sempre a mesma.
         assertThat(quantidadesDe(origem).stream().mapToInt(Integer::intValue).sum()).isEqualTo(30);
         assertThat(quantidadesDe(origem)).hasSizeBetween(2, 4);
+    }
+
+    @Test
+    void recusasDePessoasDiferentesNoMesmoEnderecoNaoSeMisturam() throws Exception {
+        String endereco = pessoaNova("origem");
+        String ana = pessoaNova("ana");
+        String bruno = pessoaNova("bruno");
+        usaNoLugarErrado(ana, endereco, 1);
+        usaNoLugarErrado(bruno, endereco, 3);
+
+        banco().sql("update recusas_no_minuto set minuto = minuto - interval '2 minutes' where origem like :o").param("o", endereco + "%").update();
+        recusas.fechaMinutos();
+
+        assertThat(vezesDe(ana)).isEqualTo(1);
+        assertThat(vezesDe(bruno)).isEqualTo(3);
+    }
+
+    private void usaNoLugarErrado(String pessoa, String endereco, int vezes) throws Exception {
+        for (int i = 0; i < vezes; i++) {
+            var resposta = mvc.perform(get("/api/eu").with(cracha(pessoa, "claude-code", "suporte")).with(p -> {
+                p.setRemoteAddr(endereco);
+                return p;
+            })).andReturn().getResponse();
+            assertThat(resposta.getStatus()).isEqualTo(403);
+        }
+    }
+
+    private int vezesDe(String pessoa) throws Exception {
+        int vezes = 0;
+        for (JsonNode linha : historicoDe(pessoa)) {
+            vezes += linha.path("quantidade").asInt();
+        }
+        return vezes;
     }
 
     private List<Integer> quantidadesDe(String origem) {

@@ -80,12 +80,21 @@ public class McpController implements McpStatelessServerTransport {
     @PostMapping("/mcp")
     ResponseEntity<?> recebe(@AuthenticationPrincipal Jwt cracha, @RequestBody(required = false) byte[] corpo, HttpServletRequest pedido) {
         Quem quem = Cracha.quem(cracha);
-        JSONRPCMessage mensagem = le(corpo);
+        JSONRPCMessage mensagem;
+        try {
+            mensagem = le(corpo);
+        } catch (EntradaInvalida e) {
+            // O que não dá para entender também gasta o limite: senão, bastaria mandar lixo para não ter limite nenhum.
+            Optional<ResponseEntity<?>> demais = demais(quem, false, pedido);
+            if (demais.isPresent()) {
+                return demais.get();
+            }
+            throw e;
+        }
         boolean ferramenta = mensagem instanceof JSONRPCRequest r && McpSchema.METHOD_TOOLS_CALL.equals(r.method());
-        Optional<Duration> espera = frequencia.espera(quem, ferramenta);
-        if (espera.isPresent()) {
-            recusas.conta("Chamadas demais em um minuto", pedido.getRemoteAddr() + " com " + quem.pessoa() + " e " + quem.ia(), quem);
-            return devagar(espera.get());
+        Optional<ResponseEntity<?>> demais = demais(quem, ferramenta, pedido);
+        if (demais.isPresent()) {
+            return demais.get();
         }
         McpTransportContext contexto = McpTransportContext.create(Map.of(QUEM, quem));
         if (mensagem instanceof JSONRPCNotification aviso) {
@@ -93,6 +102,14 @@ public class McpController implements McpStatelessServerTransport {
             return ResponseEntity.accepted().build();
         }
         return mensagem instanceof JSONRPCRequest chamada ? json(responde(quem, contexto, chamada)) : ResponseEntity.accepted().build();
+    }
+
+    /** Conta a chamada. Se passou do limite, devolve a recusa, que já ficou no histórico. */
+    private Optional<ResponseEntity<?>> demais(Quem quem, boolean ferramenta, HttpServletRequest pedido) {
+        return frequencia.espera(quem, ferramenta).map(espera -> {
+            recusas.conta("Chamadas demais em um minuto", pedido.getRemoteAddr(), quem);
+            return devagar(espera);
+        });
     }
 
     private JSONRPCResponse responde(Quem quem, McpTransportContext contexto, JSONRPCRequest chamada) {

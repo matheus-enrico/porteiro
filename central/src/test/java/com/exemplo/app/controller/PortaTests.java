@@ -72,6 +72,20 @@ class PortaTests extends PorteiroTeste {
     }
 
     @Test
+    void mensagemMalformadaTambemGastaOLimite() throws Exception {
+        String ana = pessoaNova("ana");
+        RequestPostProcessor cracha = cracha(ana, "codex", "suporte");
+        for (int i = 0; i < 60; i++) {
+            assertThat(mcp(cracha, "{invalido").getStatus()).isEqualTo(400);
+        }
+        MockHttpServletResponse demais = mcp(cracha, "{invalido");
+
+        assertThat(demais.getStatus()).isEqualTo(429);
+        assertThat(Integer.parseInt(demais.getHeader("Retry-After"))).isBetween(1, 60);
+        assertThat(historicoDe(ana).get(0).path("motivo").asString()).startsWith("Chamadas demais em um minuto");
+    }
+
+    @Test
     void cadaEquipeTemASuaTela() throws Exception {
         assertThat(telas("elisa", "direcao")).isEqualTo("[\"aprovacoes\"]");
         assertThat(telas("carla", "auditoria")).isEqualTo("[\"historico\"]");

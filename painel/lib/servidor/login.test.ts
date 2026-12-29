@@ -201,14 +201,38 @@ test.each(["https://outro.exemplo", "null", undefined])("página de outro site (
   expect((await lerEu()).tipo).toBe("ok");
 });
 
-test("quem só pede o login muitas vezes não enche a memória nem derruba quem já entrou", async () => {
+test("quem só pede o login muitas vezes não enche a memória, nem atrapalha quem já entrou ou está entrando", async () => {
   await entra();
-  const minha = navegador.cookie;
+  const daSessao = navegador.cookie;
   navegador.cookie = undefined;
+  const ida = await entrar();
+  const { quantosNaMemoria } = await import("@/lib/servidor/sessoes");
+  const antes = quantosNaMemoria();
+
   for (let i = 0; i < 1200; i++) await entrar();
 
-  const { quantosEntrando } = await import("@/lib/servidor/sessoes");
-  expect(quantosEntrando()).toBe(1000);
-  navegador.cookie = minha;
+  expect(quantosNaMemoria()).toBe(antes);
+  navegador.cookie = daSessao;
   expect((await lerEu()).tipo).toBe("ok");
+  navegador.cookie = cookieDe(ida);
+  const state = new URL(ida.headers.get("location")!).searchParams.get("state");
+  expect((await volta(new Request(`${PAINEL}/entrar/volta?code=abc&state=${state}`))).headers.get("location")).toBe("/");
+});
+
+test("o login pela metade vai fechado no cookie: não dá para ler nem mexer", async () => {
+  const ida = await entrar();
+  const cookie = cookieDe(ida)!;
+  const state = new URL(ida.headers.get("location")!).searchParams.get("state")!;
+  const bytes = Buffer.from(cookie, "base64url");
+  expect(bytes.toString("latin1")).not.toContain(state);
+
+  // Cada byte trocado, cada tamanho cortado: nada disso pode entrar nem dar erro.
+  const mexidos = Array.from(bytes, (_, i) => Buffer.from(bytes.map((b, j) => (i === j ? b ^ 1 : b))));
+  const cortados = Array.from(bytes, (_, i) => bytes.subarray(0, i));
+  for (const outro of [...mexidos, ...cortados]) {
+    navegador.cookie = outro.toString("base64url");
+    const resposta = await volta(new Request(`${PAINEL}/entrar/volta?code=abc&state=${state}`));
+    expect(resposta.headers.get("location")).toBe("/?login=recusado");
+  }
+  expect(trocas()).toHaveLength(0);
 });

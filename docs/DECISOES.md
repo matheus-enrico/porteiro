@@ -26,13 +26,19 @@ Só quando nasce um reembolso ou uma solicitação. Pedido negado pode ser corri
 Dúvida: o desenho mostra "versão 7". Escolha: 12 letras calculadas do conteúdo. Motivo: ninguém precisa lembrar de aumentar o número. Fácil de desfazer: sim.
 
 ### Recusas guardam o endereço de rede de onde vieram
-Vai no motivo, porque o SPEC pede a contagem "de cada origem". Fácil de desfazer: sim.
+Vai no motivo, porque o SPEC pede a contagem "de cada origem". Quando o crachá vale, a origem é o endereço com a pessoa e a IA: num mesmo endereço, a recusa de uma não some na de outra. Fácil de desfazer: sim.
 
 ### Histórico: período e carregamento
 "Hoje" virou "Últimas 24 horas", que é o que a busca faz, e entrou "Último ano", porque o SPEC mede um ano de linhas. A primeira linha já abre escolhida, como no desenho. A página só começa a sair depois da resposta da `central`: assim "sem permissão" é um 403 de verdade. O "carregando" aparece ao trocar de filtro. Fácil de desfazer: sim.
 
 ### Sessão do painel só na memória, sem biblioteca de login
 O SPEC pede que reiniciar peça novo login. O PKCE são poucas linhas, com os testes de cada recusa. Fácil de desfazer: sim.
+
+### O login pela metade vai cifrado no cookie
+Guardado na memória, precisava de um teto, e quem pedisse mil logins expulsava os outros. Escolha: `state` e a prova do PKCE vão no cookie, em AES-256-GCM, com uma chave que nasce com o processo. Na memória fica só o `state` dos logins que deram certo, por 10 minutos, para cada um valer uma vez. Reiniciar o painel continua invalidando tudo. Fácil de desfazer: sim.
+
+### Mensagem malformada em `/mcp` gasta o limite do protocolo
+Não dá para saber que ferramenta ela queria. Por isso conta junto com entrar e listar, e não tira nada das 60 de ferramenta. Fácil de desfazer: sim.
 
 ### Pessoas a mais no realm
 `marta` (gerência), para os roteiros não gastarem o limite diário do Bruno; `fabio`, em duas equipes, e `bia`, sem nenhuma, para provar os avisos. Fácil de desfazer: sim.
@@ -47,6 +53,7 @@ Parte do código da `central` foi escrita antes dos testes. Para compensar, estr
 - A frequência por minuto é contada na memória: duas cópias da `central` deixariam passar o dobro, e reiniciar zera a conta.
 - As sessões do painel também: ele roda em uma cópia só.
 - Um ataque vindo de muitos endereços diferentes grava uma linha por endereço e por minuto.
+- O corpo sem tamanho declarado só é medido quando vem com `Transfer-Encoding`, que é o único jeito em HTTP/1.1. Se a `central` passar a aceitar HTTP/2, `TamanhoDoCorpo` tem de medir também o que vier sem ele.
 - O cookie é `Secure`: Chrome e Firefox o aceitam em `http://localhost`, mas o Safari pode recusar. Com HTTPS, funciona em todos.
 - `scripts/produto.sh telas` não entra com login: fotografa as telas de entrada. A do histórico foi olhada à mão, nos dois temas e no celular, e o roteiro `historico` a usa.
 - A medida com 3,6 milhões de linhas foi feita à mão (de 2 a 51 ms na `central`). `desempenho.json` mede com poucas linhas, porque só fala com a aplicação de fora.

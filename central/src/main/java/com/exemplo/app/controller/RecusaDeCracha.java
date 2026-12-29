@@ -71,9 +71,9 @@ public class RecusaDeCracha implements AuthenticationEntryPoint, AccessDeniedHan
     }
 
     /** Com o banco parado a recusa continua valendo: quem não pode entrar não entra, mesmo sem a linha no histórico. */
-    private void conta(String motivo, String origem, Quem quem) {
+    private void conta(String motivo, String endereco, Quem quem) {
         try {
-            recusas.conta(motivo, origem, quem);
+            recusas.conta(motivo, endereco, quem);
         } catch (DataAccessException | TransactionException e) {
             LOG.error("Uma recusa de crachá ficou fora do histórico", e);
         }

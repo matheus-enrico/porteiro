@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { dinheiro, endereco, filtrosDe, hora, perguntaDe } from "./historico";
+import { decisao, dinheiro, endereco, filtrosDe, hora, nomeDaEquipe, nomeDaIa, perguntaDe } from "./historico";
 
 test.each([
   ["50.00", "50,00 €"],
@@ -26,6 +26,13 @@ test("o que não existe no endereço é ignorado", () => {
   const filtros = filtrosDe({ dias: "9999999", evento: "explodiu", pagina: "-3", antes: "1 or 1=1", linha: ["1", "2"], pessoa: "x".repeat(101), ia: "a\0b" });
 
   expect(filtros).toEqual({ dias: 7, pessoa: "", ia: "", evento: "", ferramenta: "", pagina: 1 });
+});
+
+test.each(["toString", "constructor", "__proto__"])("%s, que todo objeto tem, não passa por nome conhecido", (nome) => {
+  expect(filtrosDe({ evento: nome }).evento).toBe("");
+  expect(decisao(nome)).toEqual({ nome, cor: "" });
+  expect(nomeDaEquipe(nome)).toBe(nome);
+  expect(nomeDaIa(nome)).toBe(nome);
 });
 
 test("mudar um filtro volta à primeira página, e guarda os outros", () => {
