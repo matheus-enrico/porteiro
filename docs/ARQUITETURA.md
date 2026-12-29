@@ -10,7 +10,7 @@ O navegador nunca fala com a `central`. A `central` nunca fala com o `painel`.
 
 ## De quem é cada dado
 - `central`: pedidos, reembolsos, solicitações, bloqueios e histórico. É a única que usa o banco. As regras vêm de `politicas.yaml`, lido ao iniciar.
-- `painel`: só as sessões, na memória. Reiniciar pede novo login.
+- `painel`: só as sessões, na memória, com o crachá e o que o renova. Nada disso vai ao navegador. Reiniciar pede novo login.
 - Keycloak: pessoas, senhas, equipe de cada uma e os identificadores das IAs.
 
 ## Crachás
@@ -23,15 +23,16 @@ A `central` confere assinatura, emissor, destino, prazo, equipe e qual cliente p
 O destino vem do mapeador de audiência do Keycloak: o suporte dele a "resource indicators" ainda é experimental.
 
 ## A ordem de uma chamada em /mcp
-1. Tamanho do corpo e crachá. 2. Frequência. 3. Bloqueios, lidos do banco nesta hora. 4. Regras da equipe e da IA. 5. Dados da chamada.
-6. Numa transação só: trava o pedido e a pessoa, soma os reembolsos e as solicitações abertas, decide, grava a decisão e, se for direto, paga e grava o resultado.
+1. Tamanho do corpo e crachá. 2. Frequência. 3. Bloqueios, lidos do banco nesta hora, para recusar cedo. 4. Regras da equipe e da IA. 5. Dados da chamada.
+6. Numa transação só: trava o pedido e a pessoa, lê os bloqueios de novo, procura o id único, soma os reembolsos e as solicitações abertas e no prazo, decide, grava a decisão e, se for direto, paga e grava o resultado.
 
 Decisão, pagamento e resultado moram no mesmo banco: ou entra tudo, ou não entra nada. As ferramentas ficam separadas das regras, porque a execução
 sairá para outro programa na entrega 2, e aí "permitido" sem resultado passa a poder acontecer. A tela já trata esse caso.
 
 ## Aprovar
 Numa transação só: trava a solicitação, o pedido e a pessoa, confere situação, prazo, bloqueios, regras de agora e soma, grava "aprovado", paga e grava "concluído".
-Bloquear trava as mesmas linhas, para não haver aprovação no meio de um bloqueio.
+Bloquear usa a mesma trava, que tem de valer também para bloqueio de IA e de ferramenta: nada termina no meio de um bloqueio.
+Toda rota `/api` confere se a pessoa está bloqueada. Uma rotina marca as vencidas a cada minuto, mas quem decide é o prazo, e não a rotina.
 
 ## Quando algo falha
 | Falha | O que acontece |

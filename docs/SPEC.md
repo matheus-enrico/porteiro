@@ -48,7 +48,7 @@ A `central` faz, por enquanto, o que depois será da `entrada` (frequência de c
 
 A pessoa entra pelo Keycloak, com PKCE. Cada IA tem um identificador próprio, que vem no crachá. O crachá vale 5 minutos.
 
-- [ ] Chamada a `/mcp` sem crachá recebe 401, com a indicação de onde fazer login
+- [ ] Chamada a `/mcp` sem crachá recebe 401 com `WWW-Authenticate`, que aponta para `/.well-known/oauth-protected-resource`, onde o Claude Code descobre o login
 - [ ] Crachá vencido, com assinatura falsa, de outro emissor ou feito para outro sistema recebe 401
 - [ ] Pessoa e IA saem só do crachá: escrever "sou a Elisa" num campo da chamada não muda nada
 - [ ] Pessoa sem equipe, ou em mais de uma equipe, entra mas não pode nada, e a resposta explica o motivo
@@ -121,7 +121,9 @@ A IA recebe o id da solicitação e não espera. Aprovar só é possível no pai
 - [ ] O motivo aparece marcado como "texto enviado pela IA, não conferido", separado dos dados conferidos pelo Porteiro, e nunca vira link, imagem ou código na página
 - [ ] Aprovar confere regras, limites e bloqueios outra vez e só então executa. Se algo deixou de valer, a solicitação é negada com o motivo
 - [ ] Negar encerra a solicitação, e nada é pago. Escrever o motivo é opcional
-- [ ] Solicitação com mais de 30 minutos aparece como vencida e não pode ser aprovada
+- [ ] Solicitação com mais de 30 minutos aparece como vencida, não pode ser aprovada e sai da soma dos limites na mesma hora, mesmo que ninguém a tenha aberto
+- [ ] O evento "vencido" entra no histórico uma única vez, até 1 minuto depois do prazo
+- [ ] Repetir a chamada que criou uma solicitação, com o mesmo id, devolve a mesma solicitação: nunca cria outra
 - [ ] Ninguém aprova a própria solicitação, mesmo que a equipe dela seja aprovadora
 - [ ] `ver_solicitacao` mostra aguardando, aprovada, negada, vencida, cancelada ou concluída. Só quem criou enxerga: para outra pessoa, a resposta é "não encontrada"
 
@@ -133,13 +135,15 @@ Cada etapa é uma linha nova, com os campos da seção 6. Eventos: permitido, ne
 - [ ] Com o usuário do banco que a `central` usa, alterar ou apagar uma linha é recusado pelo próprio banco
 - [ ] Se a decisão não puder ser gravada, a ação não acontece
 - [ ] Decisão "permitido" sem resultado depois de 1 minuto aparece como "resultado desconhecido". Repetir a chamada com o mesmo id esclarece o resultado, sem pagar de novo
-- [ ] Recusa de crachá e excesso de chamadas também aparecem. As repetidas no mesmo minuto viram uma linha só, com a quantidade, para um ataque não encher o banco
+- [ ] Recusa de crachá e excesso de chamadas também aparecem. A primeira de cada origem entra na hora. As repetidas no mesmo minuto são contadas numa tabela à parte e viram uma linha só, com a quantidade, quando o minuto fecha. Assim um ataque não enche o banco, e nenhuma linha do histórico é alterada
 - [ ] Nenhum crachá, senha ou cookie aparece no histórico nem nos logs
 
 ### 4.7 Bloqueios
 
 - [ ] Diego bloqueia uma pessoa, uma IA ou uma ferramenta. Sem motivo, o bloqueio é recusado
 - [ ] O bloqueio vale na chamada seguinte, mesmo com o crachá no prazo, e a pessoa bloqueada também perde o acesso ao painel
+- [ ] Bloqueio e chamada no mesmo instante: ou a ação terminou antes do bloqueio, ou não acontece. Nenhuma solicitação nova fica aberta depois dele
+- [ ] Pessoa bloqueada recebe 403 em todas as rotas `/api`, e o painel encerra a sessão dela
 - [ ] Se a lista de bloqueios não puder ser lida, a chamada é negada
 - [ ] Solicitações abertas da pessoa, da IA ou da ferramenta bloqueada são canceladas. Desbloquear não as traz de volta
 - [ ] Desbloquear também exige motivo. Diego não consegue bloquear a si mesmo
@@ -151,6 +155,7 @@ Cada etapa é uma linha nova, com os campos da seção 6. Eventos: permitido, ne
 - [ ] Abrir o endereço de uma tela que não é da pessoa mostra "sem permissão", porque a `central` recusa, e não só porque o botão está escondido
 - [ ] O navegador recebe só um cookie de sessão `HttpOnly`. O crachá nunca chega a ele
 - [ ] Uma página de outro site não consegue aprovar nem bloquear usando a sessão aberta (CSRF)
+- [ ] Quem está com a tela aberta há mais de 5 minutos continua trabalhando sem novo login: o painel renova o crachá sozinho, no servidor. Se o Keycloak estiver parado nessa hora, a tela diz "login fora do ar"
 - [ ] A sessão termina com 30 minutos sem uso, ou 8 horas no total. Reiniciar o painel pede novo login
 
 **Rumo do visual**, combinado em palavras. Três opções desenhadas saem com `esteira visual`, **e o dono escolhe uma antes de existir código**:
@@ -184,12 +189,12 @@ Nesta versão, nenhum serviço novo é pago, e o Porteiro não envia nada para f
 | Dado | Campos principais |
 |---|---|
 | Pedido | número, situação, data, valor |
-| Reembolso | id, pedido, valor, pessoa, id único da chamada, data |
-| Solicitação | id, pedido, valor, motivo, pessoa, IA, situação, criada em, vence em, resolvida por |
+| Reembolso | id, pedido, valor, pessoa, id único da chamada, id da solicitação (vazio se foi direto), data |
+| Solicitação | id, id único da chamada, pedido, valor, motivo, pessoa, equipe, IA, situação, criada em, vence em, resolvida por |
 | Bloqueio | id, tipo (pessoa, IA ou ferramenta), alvo, motivo, quem bloqueou, quando, quem desbloqueou, motivo do desbloqueio |
 | Histórico | id da chamada, id da solicitação, data e hora, pessoa, equipe, IA, ferramenta, parâmetros, evento, motivo, versão das regras, quantidade |
 
-A loja já começa com pedidos inventados. O 120 vale mais de 300 €, e ao menos um vale mais de 1.500 €, para que a recusa venha da regra e não do valor do pedido. Dinheiro usa `BigDecimal`. O id único vale por pessoa.
+A loja já começa com pedidos inventados. O 120 vale mais de 300 €, e ao menos um vale mais de 1.500 €, para que a recusa venha da regra e não do valor do pedido. Dinheiro usa `BigDecimal`. O id único vale por pessoa e cobre reembolsos e solicitações juntos. A equipe guardada na solicitação serve para conferir as regras na hora de aprovar.
 
 Rotas da `central`:
 
@@ -197,11 +202,12 @@ Rotas da `central`:
 |---|---|---|
 | `POST /mcp` | IAs | `consultar_pedido`, `reembolsar_pedido`, `ver_solicitacao` |
 | `GET /api/eu` | `painel` | Pessoa, equipe e telas |
-| `GET /api/solicitacoes` | `painel` | Solicitações abertas |
+| `GET /api/solicitacoes` | `painel` | Solicitações abertas e as encerradas nas últimas 24 horas, em páginas |
 | `POST /api/solicitacoes/{id}/aprovar` e `/negar` | `painel` | Resolver uma solicitação |
 | `GET /api/historico` | `painel` | Histórico, com filtros e páginas |
 | `GET` e `POST /api/bloqueios` | `painel` | Listar e bloquear |
 | `POST /api/bloqueios/{id}/desbloquear` | `painel` | Desbloquear |
+| `GET /.well-known/oauth-protected-resource` | IAs | Diz onde fazer login (RFC 9728) |
 | `GET /saude` | esteira | Diz só se está no ar |
 
 O servidor do `painel` chama a `central` com o crachá da pessoa. Se ela não responder em 5 segundos, a tela diz "sistema fora do ar, tente de novo", e nenhuma ação aparece como feita.
