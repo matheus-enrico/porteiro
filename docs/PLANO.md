@@ -2,7 +2,7 @@
 
 Uma entrega, em três partes. As três mexem com login, permissão ou dinheiro.
 
-## [ ] 1. Pedir, decidir e registrar
+## [x] 1. Pedir, decidir e registrar
 Critérios: 4.1, 4.2, 4.3, 4.4, 4.6 e, de 4.8, login, sessão e tela de histórico. De 4.7, só a tabela de bloqueios e a conferência em cada chamada, provadas com um bloqueio gravado pelo teste. O histórico já nasce rápido com 3,6 milhões de linhas, e as somas, certas com 20 chamadas juntas: refazer isso depois sai caro. Caminho cruzado: resposta que se perde.
 Risco: sim
 
