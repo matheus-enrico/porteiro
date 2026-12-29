@@ -1,12 +1,21 @@
 package com.exemplo.app.config;
 
+import com.nimbusds.jose.KeySourceException;
+import com.nimbusds.jose.jwk.JWK;
+import com.nimbusds.jose.jwk.JWKSelector;
+import com.nimbusds.jose.jwk.JWKSet;
+import com.nimbusds.jose.jwk.source.JWKSetBasedJWKSource;
+import com.nimbusds.jose.jwk.source.JWKSetCacheRefreshEvaluator;
+import com.nimbusds.jose.jwk.source.JWKSetSource;
 import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.jwk.source.JWKSourceBuilder;
+import com.nimbusds.jose.jwk.source.RateLimitReachedException;
 import com.nimbusds.jose.proc.SecurityContext;
 import com.nimbusds.jose.util.DefaultResourceRetriever;
 import java.io.IOException;
 import java.net.URI;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -22,6 +31,9 @@ final class ChavesDoKeycloak {
     private static final Duration CRACHA = Duration.ofMinutes(5);
     private static final Duration FOLGA = Duration.ofMinutes(1);
 
+    /** Com as chaves guardadas por 5 minutos, são no máximo 2 buscas a cada 30 segundos, por mais crachás inventados que cheguem. */
+    private static final int JANELAS = 10;
+
     private ChavesDoKeycloak() {
     }
 
@@ -33,11 +45,32 @@ final class ChavesDoKeycloak {
         if (!emissor.equals(anuncio.get("issuer")) || !(anuncio.get("jwks_uri") instanceof String chaves)) {
             throw new IOException("o anúncio do Keycloak não é o de " + emissor);
         }
-        return JWKSourceBuilder.create(URI.create(chaves).toURL(), rede)
+        JWKSource<SecurityContext> fonte = JWKSourceBuilder.create(URI.create(chaves).toURL(), rede)
                 .cache(guardadas.toMillis(), 2L * ESPERA_MS)
                 .refreshAheadCache(false)
-                .rateLimited(false)
+                .rateLimited(guardadas.toMillis() / JANELAS)
                 .outageTolerant(guardadas.plus(CRACHA).plus(FOLGA).toMillis())
                 .build();
+        JWKSetSource<SecurityContext> chavesGuardadas = ((JWKSetBasedJWKSource<SecurityContext>) fonte).getJWKSetSource();
+        return (seletor, contexto) -> procura(chavesGuardadas, seletor, contexto);
+    }
+
+    /**
+     * Chave desconhecida pode ser uma troca no Keycloak, e vale perguntar de novo. Se já se perguntou demais, o crachá é recusado como
+     * falso. Já sem nenhuma chave guardada o erro sobe: aí é o login que está fora do ar.
+     */
+    private static List<JWK> procura(JWKSetSource<SecurityContext> chaves, JWKSelector seletor, SecurityContext contexto)
+            throws KeySourceException {
+        long agora = System.currentTimeMillis();
+        JWKSet guardadas = chaves.getJWKSet(JWKSetCacheRefreshEvaluator.noRefresh(), agora, contexto);
+        List<JWK> achadas = seletor.select(guardadas);
+        if (!achadas.isEmpty()) {
+            return achadas;
+        }
+        try {
+            return seletor.select(chaves.getJWKSet(JWKSetCacheRefreshEvaluator.referenceComparison(guardadas), agora, contexto));
+        } catch (RateLimitReachedException e) {
+            return List.of();
+        }
     }
 }

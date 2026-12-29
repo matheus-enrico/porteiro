@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import com.exemplo.app.BancoNoMeio;
 import com.exemplo.app.KeycloakDeMentira;
 import com.exemplo.app.PorteiroTeste;
+import com.nimbusds.jose.jwk.RSAKey;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -167,5 +168,17 @@ class FalhasTests extends PorteiroTeste {
         assertThat(entra(cracha)).isEqualTo(200);
         assertThat(entra(KEYCLOAK.assinado(KeycloakDeMentira.novaChave(), d -> { }))).isEqualTo(401);
         assertThat(entra(KEYCLOAK.assinado(d -> d.expirationTime(new java.util.Date(System.currentTimeMillis() - 1000))))).isEqualTo(401);
+    }
+
+    /** O Keycloak troca de chave: quem chega com a nova entra na primeira chamada, sem esperar as guardadas vencerem. */
+    @Test
+    void chaveTrocadaNoKeycloakValeNaPrimeiraChamada() throws Exception {
+        assertThat(entra(KEYCLOAK.assinado(d -> { }))).isEqualTo(200);
+        RSAKey antiga = KEYCLOAK.troca(KeycloakDeMentira.novaChave("chave-nova"));
+        try {
+            assertThat(entra(KEYCLOAK.assinado(d -> { }))).isEqualTo(200);
+        } finally {
+            KEYCLOAK.troca(antiga);
+        }
     }
 }

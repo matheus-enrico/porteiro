@@ -16,14 +16,19 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Date;
 import java.util.List;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /** Responde só o que a central pergunta ao Keycloak, e assina o que o de verdade nunca assinaria. Também pode sair do ar. */
 public final class KeycloakDeMentira {
 
-    private final RSAKey chave = novaChave();
+    private final AtomicInteger buscasDeChaves = new AtomicInteger();
+    private volatile RSAKey chave = novaChave();
     private final HttpServer servidor;
     private volatile boolean fora;
+    private volatile boolean travado;
 
     public KeycloakDeMentira() {
         try {
@@ -31,14 +36,22 @@ public final class KeycloakDeMentira {
         } catch (IOException e) {
             throw new IllegalStateException(e);
         }
-        responde("/.well-known/openid-configuration", "{\"issuer\":\"" + emissor() + "\",\"jwks_uri\":\"" + emissor() + "/chaves\"}");
-        responde("/chaves", new JWKSet(chave.toPublicJWK()).toString());
+        servidor.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
+        responde("/.well-known/openid-configuration", () -> "{\"issuer\":\"" + emissor() + "\",\"jwks_uri\":\"" + emissor() + "/chaves\"}");
+        responde("/chaves", () -> {
+            buscasDeChaves.incrementAndGet();
+            return new JWKSet(chave.toPublicJWK()).toString();
+        });
         servidor.start();
     }
 
     public static RSAKey novaChave() {
+        return novaChave("chave");
+    }
+
+    public static RSAKey novaChave(String nome) {
         try {
-            return new RSAKeyGenerator(2048).keyID("chave").generate();
+            return new RSAKeyGenerator(2048).keyID(nome).generate();
         } catch (JOSEException e) {
             throw new IllegalStateException(e);
         }
@@ -52,18 +65,45 @@ public final class KeycloakDeMentira {
         fora = doAr;
     }
 
+    /** Aceita a conexão e demora mais do que a central espera. */
+    public void trava(boolean sim) {
+        travado = sim;
+    }
+
+    /** Passa a assinar com outra chave, e devolve a que valia. */
+    public RSAKey troca(RSAKey nova) {
+        RSAKey antiga = chave;
+        chave = nova;
+        return antiga;
+    }
+
+    public int buscasDeChaves() {
+        return buscasDeChaves.get();
+    }
+
     public void para() {
         servidor.stop(0);
     }
 
-    private void responde(String caminho, String corpo) {
+    private void responde(String caminho, Supplier<String> corpo) {
         servidor.createContext(caminho, troca -> {
-            byte[] bytes = corpo.getBytes(StandardCharsets.UTF_8);
+            byte[] bytes = corpo.get().getBytes(StandardCharsets.UTF_8);
+            if (travado) {
+                demora();
+            }
             troca.getResponseHeaders().add("Content-Type", "application/json");
             troca.sendResponseHeaders(fora ? 503 : 200, bytes.length);
             troca.getResponseBody().write(bytes);
             troca.close();
         });
+    }
+
+    private static void demora() {
+        try {
+            Thread.sleep(5000);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     /** Os dados de um crachá bom, da Ana pelo Claude Code. */
@@ -80,7 +120,7 @@ public final class KeycloakDeMentira {
     public String assinado(RSAKey com, Consumer<JWTClaimsSet.Builder> muda) throws JOSEException {
         JWTClaimsSet.Builder dados = certo();
         muda.accept(dados);
-        SignedJWT cracha = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).keyID("chave").build(), dados.build());
+        SignedJWT cracha = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).keyID(com.getKeyID()).build(), dados.build());
         cracha.sign(new RSASSASigner(com));
         return cracha.serialize();
     }

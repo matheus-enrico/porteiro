@@ -111,6 +111,10 @@ Se a conexão cai bem na hora de gravar, ninguém sabe se gravou. Escolha: "Tent
 ### As chaves do Keycloak ficam guardadas por 5 minutos
 Com ele parado, valem até 11 minutos: os 5, os 5 do crachá e 1 de folga. Um crachá vencido continua recusado. Se a `central` ligar com o Keycloak parado, responde "login fora do ar" e tenta de novo na próxima chamada. Fácil de desfazer: sim.
 
+### Chave desconhecida não vira uma busca por crachá
+A revisão mostrou que cada crachá inventado, com uma chave que ninguém conhece, fazia a `central` perguntar ao Keycloak. Agora são no máximo 2 buscas a cada 30 segundos (um décimo do tempo guardado), e o resto é recusado com 401. Uma troca de chave continua valendo na primeira chamada.
+O conserto sugerido, `Math.min(30_000, guardadas)`, não serve: a biblioteca não aceita um intervalo igual ao tempo guardado (o 1 s de `FalhasTests`), e um crachá falso acima do limite receberia "login fora do ar" em vez de 401. Fácil de desfazer: sim.
+
 ### Só dá para bloquear o que existe
 Uma pessoa que já apareceu no Porteiro, uma IA que está nas regras ou uma ferramenta. Motivo: com um nome errado, quem bloqueia acharia que está seguro. Por isso quem só abre o painel também passou a ser guardado em `pessoas`. Cuidado: quem nunca apareceu só pode ser impedido no Keycloak. Fácil de desfazer: sim.
 
@@ -142,6 +146,8 @@ Os testes da tela de bloqueios foram escritos antes do código, mas só rodaram 
 - Logo depois de o banco voltar, a primeira chamada ainda pode receber "tente de novo".
 - Duas pessoas com o mesmo nome e a mesma equipe aparecem iguais nas sugestões.
 - A mensagem de sucesso mostra a IA pelo identificador (`codex`), e a lista, pelo nome (Codex).
+- Durante um ataque com crachás inventados, uma chave recém-trocada no Keycloak pode levar até 30 segundos para valer. O mesmo vale para o login voltar, se o Keycloak ficou parado além dos 11 minutos.
+- Se a `central` ligar com o Keycloak travado, cada crachá ainda espera a vez de procurá-lo, até alguém conseguir. Nessa hora ninguém entraria de qualquer jeito.
 - O Keycloak parado foi provado com um de mentira, e não parando o da esteira, que outros usam.
 - `scripts/produto.sh telas` não entra com login. A tela de bloqueios foi olhada à mão, nos dois temas, no computador e no celular.
 - `scripts/produto.sh ataques` avisa que não pôde atacar as rotas do painel de bloquear e desbloquear: cada uma só vale uma vez. Os testes cobrem ali id estranho, corpo grande ou malformado e outro site.
