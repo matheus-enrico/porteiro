@@ -7,6 +7,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import com.exemplo.app.PorteiroTeste;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import tools.jackson.databind.JsonNode;
@@ -26,6 +28,29 @@ class PortaTests extends PorteiroTeste {
     void corpoAcimaDe64KbERecusadoAntesDoCracha() throws Exception {
         assertThat(mvc.perform(post("/mcp").content(new byte[64 * 1024 + 1])).andReturn().getResponse().getStatus()).isEqualTo(413);
         assertThat(mvc.perform(post("/mcp").content(new byte[64 * 1024])).andReturn().getResponse().getStatus()).isEqualTo(401);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+        "tools/call | {\"name\":\"consultar_pedido\",\"arguments\":\"texto\"}",
+        "tools/call | {\"name\":\"consultar_pedido\",\"arguments\":[1]}",
+        "tools/call | {\"name\":\"consultar_pedido\",\"arguments\":{\"pedido\":120},\"_meta\":\"texto\"}",
+        "tools/call | [\"consultar_pedido\"]",
+        "tools/call | \"consultar_pedido\"",
+        "initialize | \"texto\"",
+        "initialize | {\"protocolVersion\":{},\"capabilities\":7,\"clientInfo\":\"x\"}",
+        "initialize | {}",
+        "initialize | null",
+        "tools/list | \"texto\"",
+        "tools/list | {\"cursor\":{},\"_meta\":3}",
+        "ping | 3"})
+    void parametroForaDoFormatoNuncaViraErroDoServidor(String metodo, String parametros) throws Exception {
+        String corpo = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"%s\",\"params\":%s}".formatted(metodo, parametros);
+
+        MockHttpServletResponse resposta = mcp(cracha(pessoaNova("ana"), "codex", "suporte"), corpo);
+
+        assertThat(resposta.getStatus()).as(resposta.getContentAsString()).isIn(200, 400);
+        assertThat(resposta.getContentAsString()).doesNotContain("Exception", "jackson", "io.model", "com.exemplo");
     }
 
     @Test

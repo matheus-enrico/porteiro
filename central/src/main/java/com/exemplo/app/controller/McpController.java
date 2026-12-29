@@ -21,6 +21,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -46,6 +47,10 @@ public class McpController implements McpStatelessServerTransport {
     // Dinheiro não pode passar por número binário: 200.01 tem de chegar como 200.01.
     private static final McpJsonMapper JSON = new JacksonMcpJsonMapper(
             JsonMapper.builder().enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS).build());
+
+    /** O que o SDK espera em cada método. Fora disso, ele responderia com o erro interno dele. */
+    private static final Map<String, Class<?>> FORMATOS = Map.of(McpSchema.METHOD_TOOLS_CALL, McpSchema.CallToolRequest.class,
+            McpSchema.METHOD_INITIALIZE, McpSchema.InitializeRequest.class);
 
     private final FrequenciaService frequencia;
     private final RecusaService recusas;
@@ -101,7 +106,20 @@ public class McpController implements McpStatelessServerTransport {
                 return JSONRPCResponse.result(chamada.id(), Ferramentas.resultado(chamadas.chama(quem, texto, Map.of())));
             }
         }
+        confereFormato(chamada);
         return protocolo.handleRequest(contexto, chamada).block();
+    }
+
+    private static void confereFormato(JSONRPCRequest chamada) {
+        Class<?> formato = FORMATOS.get(chamada.method());
+        if (formato == null) {
+            return;
+        }
+        try {
+            Objects.requireNonNull(JSON.convertValue(chamada.params(), formato));
+        } catch (RuntimeException e) {
+            throw new EntradaInvalida("os parâmetros de " + chamada.method() + " não estão no formato certo", e);
+        }
     }
 
     private static JSONRPCMessage le(byte[] corpo) {
