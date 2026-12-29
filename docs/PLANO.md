@@ -14,7 +14,7 @@ Risco: sim
 
 Prova combinada: Elisa aprova os 300 € no painel, e a IA do Bruno vê "concluída". O histórico mostra um pagamento só. Uma solicitação vencida não pode ser aprovada.
 
-## [ ] 3. Bloquear e aguentar
+## [x] 3. Bloquear e aguentar
 Critérios: o resto de 4.7, a tela de bloqueios, as falhas da seção 5, as metas e os 20 ataques da seção 8. Caminho cruzado: bloqueio com solicitação aberta.
 Risco: sim
 
