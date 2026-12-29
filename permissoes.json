@@ -20,6 +20,14 @@
     "central POST /api/solicitacoes/{id}/negar": {"pode": ["elisa"], "cria": "roteiros/_solicitacao.sh"},
     "painel POST /aprovacoes/{id}/negar": {"pode": ["elisa"], "cria": "roteiros/_solicitacao.sh"},
     "painel GET /aprovacoes": {"pode": ["elisa"], "cria": "roteiros/_solicitacao.sh"},
-    "painel GET /aprovacoes/lista": {"pode": ["elisa"], "cria": "roteiros/_solicitacao.sh"}
+    "painel GET /aprovacoes/lista": {"pode": ["elisa"], "cria": "roteiros/_solicitacao.sh"},
+    "central GET /api/bloqueios": {"pode": ["diego"], "cria": "roteiros/_bloqueio.sh"},
+    "central POST /api/bloqueios": ["diego"],
+    "central GET /api/bloqueios/alvos": ["diego"],
+    "central POST /api/bloqueios/{id}/desbloquear": {"pode": ["diego"], "cria": "roteiros/_bloqueio.sh"},
+    "painel GET /bloqueios": {"pode": ["diego"], "cria": "roteiros/_bloqueio.sh"},
+    "painel GET /bloqueios/alvos": ["diego"],
+    "painel POST /bloqueios/bloquear": ["diego"],
+    "painel POST /bloqueios/{id}/desbloquear": {"pode": ["diego"], "cria": "roteiros/_bloqueio.sh"}
   }
 }

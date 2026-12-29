@@ -3,7 +3,8 @@ import { execFileSync } from "node:child_process";
 import { beforeAll, expect, test, vi } from "vitest";
 import type { LinhaDoHistorico } from "@/lib/historico";
 import type { Solicitacao } from "@/lib/aprovacoes";
-import { lerCaminho, lerEu, lerHistorico, lerSolicitacoes, resolveSolicitacao, sugerePessoas } from "./central";
+import type { Bloqueio } from "@/lib/bloqueios";
+import { bloqueia, desbloqueia, lerBloqueios, lerCaminho, lerEu, lerHistorico, lerSolicitacoes, resolveSolicitacao, sugereAlvos, sugerePessoas } from "./central";
 import { abre } from "./sessoes";
 
 const navegador = vi.hoisted(() => ({ cookie: "" }));
@@ -93,4 +94,29 @@ test("a solicitação traz cada campo que a tela mostra, e aprovar e negar respo
   expect(depois.tipo === "ok" && depois.dados.solicitacoes.find((s) => s.id === uma)).toMatchObject({
     situacao: "concluida", encerradaEm: expect.any(String), resolvidaPor: "elisa", nomeDeQuemResolveu: "Elisa Duarte",
   });
+});
+
+test("o bloqueio traz cada campo que a tela mostra, e bloquear e desbloquear respondem", async () => {
+  roteiro("_chama", "rui", "consultar_pedido", '{"pedido":"120"}');
+  roteiro("_solta");
+  entra("diego");
+
+  expect(await sugereAlvos("pessoa", "rui")).toEqual({ tipo: "ok", dados: [{ alvo: "rui", nome: "Rui Teles", equipe: "gerencia" }] });
+  expect(await sugereAlvos("ia", "Claude Code")).toEqual({ tipo: "ok", dados: [{ alvo: "claude-code", nome: "claude-code", equipe: null }] });
+  const pedido = { tipo: "pessoa", alvo: "rui", motivo: "Suspeita" };
+  const feito = await bloqueia(pedido);
+  if (feito.tipo !== "ok") throw new Error(`a central respondeu ${feito.tipo}`);
+  expect(feito.dados.mensagem).toMatch(/^Bloqueio de Rui Teles feito\./);
+  expect(await bloqueia(pedido)).toEqual({ tipo: "recusado", codigo: 409, detalhe: expect.stringContaining("já existe") });
+  expect(await bloqueia({ ...pedido, motivo: " " })).toMatchObject({ tipo: "recusado", codigo: 400 });
+
+  const lido = await lerBloqueios(1);
+  if (lido.tipo !== "ok") throw new Error(`a central respondeu ${lido.tipo}`);
+  expect(lido.dados).toMatchObject({ mais: false, quantos: expect.any(Number), agora: expect.any(String), fuso: "Europe/Lisbon" });
+  expect(lido.dados.bloqueios.find((b) => b.id === feito.dados.id)).toEqual({
+    id: feito.dados.id, tipo: "pessoa", alvo: "rui", nome: "Rui Teles", equipe: "gerencia", motivo: "Suspeita", quemBloqueou: "Diego Nunes", quando: expect.any(String),
+  } satisfies Record<keyof Bloqueio, unknown>);
+
+  expect(await desbloqueia(feito.dados.id, "Fim")).toMatchObject({ tipo: "ok", dados: { mensagem: expect.stringContaining("Desbloqueio feito") } });
+  expect(await desbloqueia(feito.dados.id, "Fim")).toMatchObject({ tipo: "recusado", codigo: 409 });
 });

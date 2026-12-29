@@ -25,6 +25,6 @@ vejo '300,00 €'
 n click 'button.sair' > /dev/null
 vejo 'Entre para continuar'
 entra diego
-vejo 'A sua tela ainda não está pronta'
+vejo 'Bloquear agora'
 n goto "$URL_PAINEL/historico" > /dev/null
 vejo 'Sem permissão'

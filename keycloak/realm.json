@@ -353,6 +353,24 @@
           "temporary": false
         }
       ]
+    },
+    {
+      "username": "rui",
+      "enabled": true,
+      "email": "rui@exemplo.test",
+      "emailVerified": true,
+      "firstName": "Rui",
+      "lastName": "Teles",
+      "groups": [
+        "/gerencia"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "rui",
+          "temporary": false
+        }
+      ]
     }
   ],
   "ssoSessionIdleTimeout": 2400,
