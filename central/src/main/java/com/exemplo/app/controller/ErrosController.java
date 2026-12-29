@@ -53,7 +53,7 @@ class ErrosController {
     @ExceptionHandler({DataAccessException.class, TransactionException.class})
     ProblemDetail banco(Exception e) {
         LOG.error("O banco falhou", e);
-        return problema(HttpStatus.SERVICE_UNAVAILABLE, "Sistema fora do ar", "Nada foi feito. Tente de novo.");
+        return problema(HttpStatus.SERVICE_UNAVAILABLE, "Sistema fora do ar", "Tente de novo daqui a pouco.");
     }
 
     private static ProblemDetail problema(HttpStatus codigo, String titulo, String detalhe) {

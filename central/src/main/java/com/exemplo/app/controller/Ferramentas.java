@@ -55,7 +55,7 @@ class Ferramentas {
     @Bean
     McpServerCustomizer<StatelessSyncSpecification> soOQueCadaUmPode() {
         return servidor -> servidor.validateToolInputs(false)
-                .addToolFilter((contexto, ferramenta) -> chamadas.ferramentas(McpController.quem(contexto)).contains(ferramenta.name()));
+                .addToolFilter((contexto, ferramenta) -> McpController.podeVer(contexto, ferramenta.name()));
     }
 
     private SyncToolSpecification ferramenta(Ferramenta qual, String descricao, Map<String, Object> campos) {
@@ -64,8 +64,8 @@ class Ferramentas {
             try {
                 return resultado(chamadas.chama(McpController.quem(contexto), qual.nome(), pedido.arguments() == null ? Map.of() : pedido.arguments()));
             } catch (DataAccessException | TransactionException e) {
-                LOG.error("Uma chamada não foi feita, porque o banco falhou", e);
-                return resultado(new Resposta("falhou", "Sistema fora do ar: nada foi feito. Tente de novo com o mesmo id.", null, null, null));
+                LOG.error("Uma chamada ficou sem resposta, porque o banco falhou", e);
+                return resultado(new Resposta("falhou", "Sistema fora do ar. Tente de novo com o mesmo id: nunca é pago duas vezes.", null, null, null));
             }
         });
     }

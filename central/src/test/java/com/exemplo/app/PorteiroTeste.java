@@ -46,7 +46,7 @@ public abstract class PorteiroTeste {
     protected JsonMapper json;
     @Autowired
     private Converter<Jwt, AbstractAuthenticationToken> papeis;
-    @Value("${spring.datasource.url}")
+    @Value("${SPRING_DATASOURCE_URL}")
     private String endereco;
     @Value("${spring.datasource.username}")
     private String dono;

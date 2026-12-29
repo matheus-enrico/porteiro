@@ -1,6 +1,10 @@
 package com.exemplo.app.config;
 
 import com.exemplo.app.controller.Cracha;
+import com.nimbusds.jose.jwk.source.JWKSource;
+import com.nimbusds.jose.proc.SecurityContext;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.time.Duration;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
@@ -15,6 +19,8 @@ import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtDecoderInitializationException;
+import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.SupplierJwtDecoder;
@@ -37,12 +43,29 @@ class Crachas {
 
     /** Só procura o Keycloak no primeiro crachá: a central inicia mesmo com ele parado. */
     @Bean
-    JwtDecoder leitorDeCracha(@Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}") String emissor) {
-        return new SupplierJwtDecoder(() -> {
-            NimbusJwtDecoder leitor = NimbusJwtDecoder.withIssuerLocation(emissor).build();
+    JwtDecoder leitorDeCracha(@Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}") String emissor,
+            @Value("${porteiro.chaves-guardadas}") Duration guardadas) {
+        SupplierJwtDecoder preguicoso = new SupplierJwtDecoder(() -> {
+            NimbusJwtDecoder leitor = NimbusJwtDecoder.withJwkSource(chaves(emissor, guardadas)).build();
             leitor.setJwtValidator(conferencias(emissor));
             return leitor;
         });
+        return cracha -> {
+            try {
+                return preguicoso.decode(cracha);
+            } catch (JwtDecoderInitializationException e) {
+                // Sem isto, viraria erro interno. Assim é "login fora do ar", e o próximo crachá tenta de novo.
+                throw new JwtException("não consegui as chaves do Keycloak", e);
+            }
+        };
+    }
+
+    private static JWKSource<SecurityContext> chaves(String emissor, Duration guardadas) {
+        try {
+            return ChavesDoKeycloak.de(emissor, guardadas);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     private OAuth2TokenValidator<Jwt> conferencias(String emissor) {

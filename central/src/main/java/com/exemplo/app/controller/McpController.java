@@ -20,6 +20,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -44,6 +45,7 @@ import tools.jackson.databind.json.JsonMapper;
 public class McpController implements McpStatelessServerTransport {
 
     static final String QUEM = "quem";
+    private static final String PERMITIDAS = "permitidas";
     // Dinheiro não pode passar por número binário: 200.01 tem de chegar como 200.01.
     private static final McpJsonMapper JSON = new JacksonMcpJsonMapper(
             JsonMapper.builder().enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS).build());
@@ -96,12 +98,25 @@ public class McpController implements McpStatelessServerTransport {
         if (demais.isPresent()) {
             return demais.get();
         }
-        McpTransportContext contexto = McpTransportContext.create(Map.of(QUEM, quem));
+        McpTransportContext contexto = contexto(quem, mensagem);
         if (mensagem instanceof JSONRPCNotification aviso) {
             protocolo.handleNotification(contexto, aviso).block();
             return ResponseEntity.accepted().build();
         }
         return mensagem instanceof JSONRPCRequest chamada ? json(responde(quem, contexto, chamada)) : ResponseEntity.accepted().build();
+    }
+
+    /**
+     * A lista do que a pessoa pode sai daqui, e não do filtro do SDK: ele perguntaria uma vez por ferramenta e, com o banco parado,
+     * esconderia a falha numa lista vazia.
+     */
+    private McpTransportContext contexto(Quem quem, JSONRPCMessage mensagem) {
+        boolean lista = mensagem instanceof JSONRPCRequest r && McpSchema.METHOD_TOOLS_LIST.equals(r.method());
+        return McpTransportContext.create(Map.of(QUEM, quem, PERMITIDAS, lista ? chamadas.ferramentas(quem) : List.of()));
+    }
+
+    static boolean podeVer(McpTransportContext contexto, String ferramenta) {
+        return ((List<?>) contexto.get(PERMITIDAS)).contains(ferramenta);
     }
 
     /** Conta a chamada. Se passou do limite, devolve a recusa, que já ficou no histórico. */
