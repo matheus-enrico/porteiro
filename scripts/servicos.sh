@@ -85,10 +85,6 @@ monta_reino() { # monta_reino <nome>
   chave=$(curl -sf --noproxy '*' -m 20 $KEYCLOAK/realms/master/protocol/openid-connect/token -d grant_type=password \
     -d client_id=admin-cli -d username=esteira -d password=esteira | jq -r .access_token) || { echo "O Keycloak não respondeu."; return 1; }
   curl -s --noproxy '*' -m 30 -o /dev/null -X DELETE -H "Authorization: Bearer $chave" "$KEYCLOAK/admin/realms/$1"
-  if [ -d keycloak/tema ]; then # a tela de login com a cara do projeto; uma cópia por reino, para ninguém pisar na do outro
-    { docker exec -u 0 esteira-keycloak rm -rf "/opt/keycloak/themes/${1:?}" && docker cp -q keycloak/tema/. "esteira-keycloak:/opt/keycloak/themes/$1"; } || { echo "Não pus keycloak/tema no Keycloak."; return 1; }
-    definicao=$(jq '.loginTheme = .realm' <<< "$definicao")
-  fi
   resposta=$(curl -s --noproxy '*' -m 60 -w '%{http_code}' -H "Authorization: Bearer $chave" -H 'Content-Type: application/json' \
     --data-binary @- $KEYCLOAK/admin/realms <<< "$definicao")
   [ "$resposta" = 201 ] || { echo "O Keycloak recusou keycloak/realm.json: $resposta"; return 1; }

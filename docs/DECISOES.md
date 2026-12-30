@@ -168,3 +168,11 @@ Nenhuma reprovou a entrega, e o código já estava aprovado.
 - As respostas 405 e 415 da `central` trazem a frase do Spring, em inglês.
 - O valor `"10.500"`, enviado como texto, é aceito como 10,50 €.
 - Quando houver HTTPS, `mesmoSite` deve comparar também o esquema, e não só o endereço.
+
+## Conserto do PR 1
+
+### `scripts/servicos.sh` voltou ao da `main`
+O commit do login com as cores do painel (`a5a725f`) mudou esse arquivo, que só o dono muda, e o GitHub barrou. Desfiz só essa mudança. O tema continua em `keycloak/tema/`, mas ninguém o instala: a tela de login segue em português, com as cores do Keycloak. Para as cores valerem, o dono leva para a `main` as 4 linhas de `git diff a5a725f~ a5a725f -- scripts/servicos.sh`. Fácil de desfazer: sim.
+
+### Dois roteiros sem navegador: `negar` e `desbloquear`
+No GitHub não há navegador, e os roteiros de tela são pulados. Negar, bloquear e desbloquear só eram usados por eles, e a conferência de permissões não sabia o que mandar. Escrevi roteiros em vez de pôr "corpo" em `permissoes.json`, porque assim o GitHub também prova que a função funciona. Os de tela continuam. Fácil de desfazer: sim.
