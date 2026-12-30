@@ -37,6 +37,7 @@ export function tempoQueResta({ criadaEm, venceEm }: Solicitacao, agora: number)
 }
 
 const FINS: Record<string, { nome: string; cor: string }> = {
+  aprovada: { nome: "Aprovada", cor: "" },
   concluida: { nome: "Concluída", cor: "sim" },
   negada: { nome: "Negada", cor: "nao" },
   vencida: { nome: "Vencida", cor: "" },
@@ -46,6 +47,7 @@ const FINS: Record<string, { nome: string; cor: string }> = {
 function porQuem({ situacao, resolvidaPor, nomeDeQuemResolveu }: Solicitacao, eu: string) {
   const quem = resolvidaPor === eu ? "Você" : nomeDeQuemResolveu;
   if (situacao === "concluida") return quem ? `${quem} aprovou.` : "";
+  if (situacao === "aprovada") return `${quem} aprovou. O pagamento ainda não foi confirmado.`;
   if (situacao !== "negada") return "Nada foi pago.";
   return `${quem ? `${quem} negou` : "As regras não deixaram aprovar"}. Nada foi pago.`;
 }
