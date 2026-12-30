@@ -48,8 +48,12 @@ final class Entrada {
         return new PedidoDeReembolso(pedido(campos), valor(campos), motivo(campos), idChamada(campos));
     }
 
+    static boolean ehSolicitacao(String id) {
+        return SOLICITACAO.matcher(id).matches();
+    }
+
     static UUID solicitacao(Map<String, Object> campos) {
-        if (campos.get("solicitacao") instanceof String id && SOLICITACAO.matcher(id).matches()) {
+        if (campos.get("solicitacao") instanceof String id && ehSolicitacao(id)) {
             return UUID.fromString(id);
         }
         throw new EntradaInvalida("o número da solicitação é o que veio na resposta do reembolso, como 0b0e7a52-1c5d-4c3e-9a55-6a1f0c8b7d21");
@@ -112,8 +116,8 @@ final class Entrada {
     private static String simples(Object valor) {
         return switch (valor) {
             case String s -> s;
-            // 1e400000 cabe em 8 letras, e escrito por extenso ocuparia a memória.
-            case BigDecimal d -> Math.abs(d.precision() - d.scale()) > 20 || d.scale() > 20 ? "" : d.toPlainString();
+            // 1e400000 cabe em 8 letras, e escrito por extenso ocuparia a memória. A conta é em long: com 1e2147483647, em int, ela dá a volta.
+            case BigDecimal d -> Math.abs((long) d.precision() - d.scale()) > 20 || d.scale() > 20 ? "" : d.toPlainString();
             case Integer _, Long _ -> valor.toString();
             case BigInteger b -> b.bitLength() > 100 ? "" : b.toString();
             case Double d -> simples(BigDecimal.valueOf(d));

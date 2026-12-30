@@ -178,7 +178,8 @@ class HistoricoTests extends PorteiroTeste {
             }
         }
         assertThat(reembolsosPagos(bruno)).isZero();
-        assertThat(eventosDe(bruno)).isEmpty();
+        // Nenhuma decisão ficou pela metade. Na segunda volta o histórico aceitava "falhou", e as duas tentativas deixaram esse rastro.
+        assertThat(eventosDe(bruno)).containsExactly("falhou", "falhou");
         assertThat(resultado(reembolsa(gerente(bruno), pedido, "50.00"))).isEqualTo("concluído");
     }
 

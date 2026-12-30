@@ -8,7 +8,6 @@ import com.exemplo.app.model.Pedido;
 import com.exemplo.app.model.Quem;
 import com.exemplo.app.model.Regras;
 import com.exemplo.app.model.Resposta;
-import com.exemplo.app.repository.PessoaRepository;
 import com.exemplo.app.repository.TravaRepository;
 import java.util.List;
 import java.util.Map;
@@ -22,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ChamadaService {
 
-    private static final int NOME_MAXIMO = 60;
+    static final int NOME_MAXIMO = 60;
 
     private final TravaRepository travas;
     private final AcessoService acesso;
@@ -30,23 +29,26 @@ public class ChamadaService {
     private final LojaService loja;
     private final ReembolsoService reembolsos;
     private final HistoricoService historico;
-    private final PessoaRepository pessoas;
+    private final FalhaService falhas;
 
     ChamadaService(TravaRepository travas, AcessoService acesso, Regras regras, LojaService loja, ReembolsoService reembolsos,
-            HistoricoService historico, PessoaRepository pessoas) {
+            HistoricoService historico, FalhaService falhas) {
         this.travas = travas;
         this.acesso = acesso;
         this.regras = regras;
         this.loja = loja;
         this.reembolsos = reembolsos;
         this.historico = historico;
-        this.pessoas = pessoas;
+        this.falhas = falhas;
     }
 
-    @Transactional
     public Resposta chama(Quem quem, String nome, Map<String, Object> campos) {
+        return falhas.vigia(quem, nome, campos, () -> decide(quem, nome, campos));
+    }
+
+    private Resposta decide(Quem quem, String nome, Map<String, Object> campos) {
         travas.acao();
-        pessoas.lembra(quem);
+        historico.lembra(quem);
         Chamada chamada = new Chamada(UUID.randomUUID(), quem, Texto.curto(nome, NOME_MAXIMO), Entrada.paraHistorico(campos));
         Optional<Ferramenta> ferramenta = Ferramenta.de(nome);
         Optional<String> recusa = acesso.bloqueio(quem, chamada.ferramenta())

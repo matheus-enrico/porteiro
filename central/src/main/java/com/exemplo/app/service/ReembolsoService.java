@@ -75,7 +75,7 @@ class ReembolsoService {
     }
 
     private Resposta repetePago(Chamada chamada, PedidoDeReembolso pedido) {
-        if (historico.temResultado(chamada.id())) {
+        if (historico.terminouConcluida(chamada.id())) {
             historico.registra(chamada.etapa(Evento.PERMITIDO, "Chamada repetida: já estava pago, e nada foi pago de novo"));
         } else {
             historico.registra(chamada.etapa(Evento.CONCLUIDO, "Já estava pago: a repetição esclareceu o resultado"));

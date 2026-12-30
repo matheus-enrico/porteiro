@@ -10,6 +10,7 @@ import com.exemplo.app.model.Regras;
 import com.exemplo.app.service.AcessoService;
 import com.exemplo.app.service.AlvoService;
 import com.exemplo.app.service.BloqueioService;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -59,7 +60,8 @@ class BloqueioController {
     }
 
     @PostMapping
-    Bloqueada bloqueia(@AuthenticationPrincipal Jwt cracha, @RequestBody PedidoDeBloqueio pedido) {
+    Bloqueada bloqueia(@AuthenticationPrincipal Jwt cracha, @RequestBody PedidoDeBloqueio pedido, HttpServletRequest http) {
+        http.setAttribute(ErrosController.BLOQUEIO, pedido);
         return resposta(bloqueios.bloqueia(Cracha.quem(cracha), pedido.tipo(), pedido.alvo(), pedido.motivo()));
     }
 

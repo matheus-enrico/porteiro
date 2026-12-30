@@ -115,6 +115,9 @@ Com ele parado, valem até 11 minutos: os 5, os 5 do crachá e 1 de folga. Um cr
 A revisão mostrou que cada crachá inventado, com uma chave que ninguém conhece, fazia a `central` perguntar ao Keycloak. Agora são no máximo 2 buscas a cada 30 segundos (um décimo do tempo guardado), e o resto é recusado com 401. Uma troca de chave continua valendo na primeira chamada.
 O conserto sugerido, `Math.min(30_000, guardadas)`, não serve: a biblioteca não aceita um intervalo igual ao tempo guardado (o 1 s de `FalhasTests`), e um crachá falso acima do limite receberia "login fora do ar" em vez de 401. Fácil de desfazer: sim.
 
+### Ação que falha deixa uma linha "falhou"
+A revisão mostrou que o evento existia e ninguém o gravava. Agora toda chamada de IA e as ações do painel (aprovar, negar, bloquear e desbloquear) que o banco desfaz deixam essa linha, gravada em outra transação e à parte da resposta. Se o banco respondeu com um erro, a resposta espera a linha por até 1 segundo; se a conexão caiu, não espera, para caber nos 5 segundos. Com o banco parado fica só o log. O motivo não diz que nada aconteceu: se a conexão caiu na hora de gravar, ninguém sabe. Por isso, um "falhou" depois de um "concluído" faz a repetição gravar "concluído" de novo. No painel, a linha fica fora do caminho da solicitação, como a tentativa sem permissão, porque a falha pode vir antes de se saber se a pessoa podia. Fácil de desfazer: sim.
+
 ### Só dá para bloquear o que existe
 Uma pessoa que já apareceu no Porteiro, uma IA que está nas regras ou uma ferramenta. Motivo: com um nome errado, quem bloqueia acharia que está seguro. Por isso quem só abre o painel também passou a ser guardado em `pessoas`. Cuidado: quem nunca apareceu só pode ser impedido no Keycloak. Fácil de desfazer: sim.
 
@@ -135,6 +138,7 @@ Aquele arquivo repete um pedido com um crachá só, e a 61ª chamada do minuto s
 
 ### Testes antigos que mudaram
 - `telas.test.tsx` e o roteiro `historico`: o Diego agora entra em bloqueios. A mensagem "A sua tela ainda não está pronta" deixou de existir.
+- `semHistoricoNaoHaAcao` (`HistoricoTests`): exigia o histórico vazio depois das falhas. Agora exige exatamente duas linhas "falhou", as da volta em que o histórico ainda as aceitava. Continua exigindo que nada seja pago e que nenhuma decisão fique pela metade.
 - `CrachaTests`: o Keycloak de mentira foi para um arquivo próprio, com os mesmos casos.
 
 ### Ordem dos testes no painel
@@ -143,6 +147,7 @@ Os testes da tela de bloqueios foram escritos antes do código, mas só rodaram 
 ### Limites conhecidos da parte 3
 - O bloqueio cancela as solicitações abertas uma a uma, com as outras chamadas esperando. Com milhares delas, alguma chamada pode receber "tente de novo".
 - A lista de bloqueios não se atualiza sozinha: só ao abrir a tela ou depois de bloquear e desbloquear.
+- Reembolso que falha usando o id de outro, com outros dados, aparece no caminho daquele outro: com o banco falhando, não dá para comparar os dados antes.
 - Logo depois de o banco voltar, a primeira chamada ainda pode receber "tente de novo".
 - Duas pessoas com o mesmo nome e a mesma equipe aparecem iguais nas sugestões.
 - A mensagem de sucesso mostra a IA pelo identificador (`codex`), e a lista, pelo nome (Codex).

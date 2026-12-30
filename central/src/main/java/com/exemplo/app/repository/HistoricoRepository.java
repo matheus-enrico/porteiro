@@ -64,9 +64,12 @@ public class HistoricoRepository {
                 .update();
     }
 
-    public boolean temResultado(UUID chamadaId) {
-        return banco.sql("select exists (select 1 from historico where chamada_id = :id and evento in ('concluido', 'falhou'))")
-                .param("id", chamadaId).query(Boolean.class).single();
+    /** O último resultado é "concluído". Um "falhou" depois dele deixa a dúvida de volta: a conexão pode ter caído com a ação já gravada. */
+    public boolean terminouConcluida(UUID chamadaId) {
+        return banco.sql("""
+                select evento = 'concluido' from historico where chamada_id = :id and evento in ('concluido', 'falhou')
+                order by quando desc, id desc limit 1""")
+                .param("id", chamadaId).query(Boolean.class).optional().orElse(false);
     }
 
     /** Sempre da mais nova para a mais antiga, também quando se volta uma página. */

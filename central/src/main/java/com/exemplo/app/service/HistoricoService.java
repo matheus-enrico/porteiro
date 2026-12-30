@@ -52,6 +52,12 @@ public class HistoricoService {
         historico.grava(etapa, relogio.instant(), regras.versao(), quantidade);
     }
 
+    /** A ação já foi desfeita: aqui só fica o rastro, com a hora em que ela falhou. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void registraFalha(Etapa etapa, Instant quando) {
+        historico.grava(etapa, quando, regras.versao(), 1);
+    }
+
     /** Guarda o nome de quem apareceu, para as telas não mostrarem só o login. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void lembra(Quem quem) {
@@ -59,8 +65,8 @@ public class HistoricoService {
     }
 
     @Transactional(readOnly = true)
-    public boolean temResultado(UUID chamadaId) {
-        return historico.temResultado(chamadaId);
+    public boolean terminouConcluida(UUID chamadaId) {
+        return historico.terminouConcluida(chamadaId);
     }
 
     @Transactional(readOnly = true)
