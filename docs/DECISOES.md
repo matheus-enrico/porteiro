@@ -180,3 +180,44 @@ O commit do login com as cores do painel (`a5a725f`) mudou esse arquivo, que só
 
 ### Dois roteiros sem navegador: `negar` e `desbloquear`
 No GitHub não há navegador, e os roteiros de tela são pulados. Negar, bloquear e desbloquear só eram usados por eles, e a conferência de permissões não sabia o que mandar. Escrevi roteiros em vez de pôr "corpo" em `permissoes.json`, porque assim o GitHub também prova que a função funciona. Os de tela continuam. Fácil de desfazer: sim.
+
+# Entrega 2
+
+## Parte 1: as duas salas
+
+### Dependência nova: `spring-security-oauth2-jose`, na `sala-reembolsos`
+Confere a prova da `central` (assinatura, prazo, emissor e destino) com a mesma biblioteca que a `central` já usa. Conferir assinatura à mão seria pior. A `sala-pedidos` usa só a biblioteca padrão do Go. Fácil de desfazer: sim.
+
+### A chave da prova nasce com a `central` e nunca é guardada
+Assim não existe senha entre os programas. As salas a buscam em `GET /interno/chaves`, no máximo 2 vezes a cada 30 segundos. Fácil de desfazer: sim.
+
+### A trava do bloqueio dura enquanto a sala paga
+Bloquear espera os pagamentos que já saíram, até 1,5 segundo. É o que garante que, depois de "bloqueado", nada mais sai. No máximo 20 pagamentos falam com a sala de cada vez, para sobrarem conexões do banco para o resto. Fácil de desfazer: não, porque a garantia do SPEC depende disto.
+
+### Aprovar pergunta o valor do pedido de novo
+Com a `sala-pedidos` parada, Elisa lê "tente de novo", e a solicitação continua aguardando. Fácil de desfazer: sim.
+
+### Consulta de pedido que não existe tem duas linhas
+"Permitido" e depois "negado: pedido não encontrado": a decisão é gravada antes de se perguntar à sala. Fácil de desfazer: sim.
+
+### Quem repete rápido espera, e às vezes ouve "tente de novo"
+Se a primeira chamada acabou sem pagar, a repetição que esperava não decide sozinha: recebe "nada foi pago, tente de novo". Fácil de desfazer: sim.
+
+### Os dados de teste antigos foram levados
+Os reembolsos da entrega 1 viraram pagamentos na `central`, para continuarem contando nos limites. A `sala-reembolsos` começa vazia. Fácil de desfazer: não, porque as tabelas antigas foram apagadas.
+
+### Testes antigos que mudaram
+- As tabelas `pedidos` e `reembolsos` saíram da `central`. Os testes contam agora o que uma sala de mentira de fato pagou, com os mesmos números esperados.
+- `semHistoricoNaoHaAcao` e `semHistoricoAAprovacaoNaoPaga`: antes, se o resultado não pudesse ser gravado, o pagamento era desfeito. Com outro programa pagando, isso não existe. Agora exigem que, sem a decisão gravada, a sala não receba nada; e que, só sem o resultado, o pagamento seja um só e se esclareça depois.
+- `seARespostaSePerde...`: a resposta se perde de verdade, em vez de o teste apagar a linha do histórico. A repetição ganhou a sua própria linha.
+- `duas-abas.sh` aceita "já foi aprovada": a segunda aba pode chegar enquanto a sala ainda paga.
+
+### Caminhos cruzados sem roteiro
+Um roteiro só fala de fora, e não consegue parar uma sala. "Dois de 150 €", "bloqueado com pagamento sem resposta" e "resposta perdida na aprovação" estão em `SalasTests`. Parar e religar a `sala-reembolsos`, e matar a `central` no meio de uma aprovação, foram provados à mão com os programas de verdade.
+
+### Limites conhecidos da parte 1
+- Depois que a `central` reinicia, provas inventadas em massa contra uma sala podem atrasar em até 30 segundos a chave nova.
+- Com a `sala-reembolsos` parada, cada reembolso tentado conta no limite do dia até ela voltar.
+- Com mais de 20 pagamentos ao mesmo tempo e a sala lenta, os que sobram recebem "nada foi pago, tente de novo".
+- Com 100 ou mais pagamentos sem resposta, esclarecer todos pode levar mais de 20 segundos: são 100 por vez.
+- `scripts/produto.sh ataques` avisa que não pôde atacar as rotas das salas: nenhum pedido de fora entra nelas. Entrada estranha está nos testes de cada sala.
