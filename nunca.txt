@@ -4,3 +4,5 @@ uma ação acontecer sem a decisão gravada no histórico => semHistoricoNaoHaAc
 uma IA conseguir aprovar uma solicitação => iaNuncaAprovaSolicitacao
 alguém bloqueado conseguir executar uma ação => bloqueadoNaoExecutaNada
 uma linha do histórico ser alterada ou apagada pela central => historicoNaoMudaNemSome
+uma sala executar algo que não veio da central => salaSoObedeceACentral
+um pagamento dado como não pago ser pago depois => encerradoNuncaEPago

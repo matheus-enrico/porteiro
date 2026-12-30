@@ -1,21 +1,21 @@
-# Plano
+# Plano da entrega 2
 
-Uma entrega, em três partes. As três mexem com login, permissão ou dinheiro.
+Uma entrega, em três partes. As três mexem com permissão ou dinheiro. Nenhuma tem tela nova.
 
-## [x] 1. Pedir, decidir e registrar
-Critérios: 4.1, 4.2, 4.3, 4.4, 4.6 e, de 4.8, login, sessão e tela de histórico. De 4.7, só a tabela de bloqueios e a conferência em cada chamada, provadas com um bloqueio gravado pelo teste. O histórico já nasce rápido com 3,6 milhões de linhas, e as somas, certas com 20 chamadas juntas: refazer isso depois sai caro. Caminho cruzado: resposta que se perde.
+## [ ] 1. As duas salas
+Critérios: 4.10 inteiro, o critério novo de 4.4 (pagamento sem resposta conta) e o de 4.5 (aprovado sem confirmação), o de 4.6 sobre "resultado desconhecido", o de 4.7 sobre bloqueio e chamada no mesmo instante, e os três caminhos cruzados novos. Tudo o que já funcionava continua, inclusive a meta de 100 pessoas. As IAs ainda chamam a `central` direto. A mensagem nova no painel usa o lugar e o estilo das que já existem.
 Risco: sim
 
-Prova combinada: pelo Claude Code, Ana consulta o pedido 120 e é barrada no reembolso. Bruno reembolsa 50 €, os 300 € ficam aguardando e os 1.500 € são negados. Carla vê as cinco decisões no painel. Mudar o limite no arquivo muda a decisão.
+Prova combinada: Bruno reembolsa 50 € e consulta o pedido 120. Com a `sala-reembolsos` parada, consultar funciona, e reembolsar diz "tente de novo". Ela volta, e em até 20 segundos o histórico diz se foi pago. Chamar a sala com o crachá da Elisa dá 401.
 
-## [x] 2. Aprovar
-Critérios: 4.5 e, de 4.8, a tela de aprovações e a proteção contra CSRF. Caminhos cruzados: duas abas, soma que passa do limite e regra que muda no meio.
+## [ ] 2. A entrada
+Critérios: 4.9 inteiro, 4.1 pelo novo endereço, e os 24 ataques. A meta de 100 pessoas é medida de novo, com o caminho completo.
 Risco: sim
 
-Prova combinada: Elisa aprova os 300 € no painel, e a IA do Bruno vê "concluída". O histórico mostra um pagamento só. Uma solicitação vencida não pode ser aprovada.
+Prova combinada: o Claude Code entra e trabalha pelo endereço da `entrada`. `/mcp` da `central`, chamado direto, dá 403. A 61ª chamada do minuto recebe 429, e a Carla vê a recusa no histórico.
 
-## [x] 3. Bloquear e aguentar
-Critérios: o resto de 4.7, a tela de bloqueios, as falhas da seção 5, as metas e os 20 ataques da seção 8. Caminho cruzado: bloqueio com solicitação aberta.
+## [ ] 3. Tudo com um comando
+Critérios: 4.11 e 4.12.
 Risco: sim
 
-Prova combinada: Diego bloqueia Bruno, a chamada seguinte falha e a solicitação aberta é cancelada. Com o banco parado, nada é pago. O relatório mostra 100 pessoas ao mesmo tempo dentro da meta e 20 ataques sem ação proibida.
+Prova combinada: numa pasta nova, clonada do repositório, `docker compose up` sobe tudo, e `provas/compose.sh` termina sem falha. Ele também faz o caminho do Bruno e da Elisa por ali.

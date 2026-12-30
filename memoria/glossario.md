@@ -10,3 +10,7 @@ Use estes nomes no código, nos testes, no plano e no PR.
 - **Regras**: o conteúdo de `politicas.yaml`.
 - **Equipe**: o grupo da pessoa no Keycloak. Uma só por pessoa. Não usar: perfil, papel.
 - **Bloqueio**: corta na hora uma pessoa, uma IA ou uma ferramenta. Não usar: revogação.
+- **Sala**: programa que só executa uma ferramenta, a mando da `central`, e não decide nada.
+- **Pagamento**: a ordem que a `central` manda à `sala-reembolsos`, com id próprio. Não usar para a compra.
+- **Encerrar**: fechar um pagamento sem resposta. A sala diz que já pagou, ou nunca mais paga aquele id.
+- **Prova**: o token curto com que um programa mostra a outro quem é. Não usar: crachá, que é da pessoa.
