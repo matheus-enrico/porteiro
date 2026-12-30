@@ -7,16 +7,32 @@ import (
 	"fmt"
 	"math/big"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
 
-type relogio struct{ agora time.Time }
+// relogio só anda quando o teste manda. Tem trava porque o chaveiro também o lê à parte, enquanto renova as chaves.
+type relogio struct {
+	trava sync.Mutex
+	agora time.Time
+}
 
-func (r *relogio) Agora() time.Time      { return r.agora }
-func (r *relogio) passa(d time.Duration) { r.agora = r.agora.Add(d) }
+func (r *relogio) Agora() time.Time {
+	r.trava.Lock()
+	defer r.trava.Unlock()
+	return r.agora
+}
 
-func novoRelogio() *relogio { return &relogio{time.Date(2026, 12, 30, 10, 0, 5, 0, time.UTC)} }
+func (r *relogio) passa(d time.Duration) {
+	r.trava.Lock()
+	defer r.trava.Unlock()
+	r.agora = r.agora.Add(d)
+}
+
+func novoRelogio() *relogio {
+	return &relogio{agora: time.Date(2026, 12, 30, 10, 0, 5, 0, time.UTC)}
+}
 
 func TestAFrequenciaAndaComOTempo(t *testing.T) {
 	r, f, ana := novoRelogio(), NovaFrequencia(), Quem{"ana", "codex"}
