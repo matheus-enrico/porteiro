@@ -73,6 +73,8 @@ As medidas estão em `docs/RELATORIO.md`.
 - **Mudar alguém de equipe leva até 5 minutos para valer.** Para cortar na hora, use o bloqueio.
 - **Só dá para bloquear quem já apareceu no Porteiro.** Quem nunca entrou se impede no Keycloak.
 - **O Safari pode recusar o cookie em `http://localhost`.** Use Chrome ou Firefox.
+- **A tela de login aparece com as cores do Keycloak**, em português. O tema está em `keycloak/tema/`, mas falta o script que o instala (`docs/DECISOES.md`, Conserto do PR 1).
+- **Com um ano de histórico, filtrar por IA e ferramenta juntas pode passar de 1 segundo** se o computador estiver ocupado.
 - **O Codex só foi testado com chamadas imitadas**, e não com o programa de verdade.
 
 A lista completa está em `docs/DECISOES.md`, e o que vem depois, em `docs/PROXIMAS.md`.

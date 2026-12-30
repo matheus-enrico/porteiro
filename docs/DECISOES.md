@@ -162,12 +162,16 @@ Os testes da tela de bloqueios foram escritos antes do código, mas só rodaram 
 ### Sugestões da última revisão que ficaram para depois
 Nenhuma reprovou a entrega, e o código já estava aprovado.
 - No histórico do painel, um bloqueio que falhou não mostra o alvo. A `central` guarda o tipo e o alvo, menos quando a falha vem antes de ela ler o corpo.
-- Com 3,6 milhões de linhas, o filtro de IA com ferramenta levou 0,83 s na primeira vez, perto do limite de 1 s. Um índice por `(ia, ferramenta, quando, id)` resolveria.
+- **A primeira a fazer:** com 3,6 milhões de linhas, o filtro de IA com ferramenta fica perto do limite de 1 s. Com o computador livre, a mediana foi de 0,5 s e a pior resposta, 1,21 s; com ele ocupado, de 1,0 a 1,4 s, e 2,35 s na primeira vez. Uma migração com um índice por `(ia, ferramenta, quando DESC, id DESC)` baixou para cerca de 0,01 s no teste de quem revisou.
 - A linha que resume recusas repetidas no minuto não guarda a equipe.
 - A tela "Acesso bloqueado" não tem botão para entrar com outra conta: é preciso recarregar a página.
 - As respostas 405 e 415 da `central` trazem a frase do Spring, em inglês.
 - O valor `"10.500"`, enviado como texto, é aceito como 10,50 €.
 - Quando houver HTTPS, `mesmoSite` deve comparar também o esquema, e não só o endereço.
+- `chamadas_por_minuto: 60.9` em `politicas.yaml` vira 60 sem aviso. Seria melhor recusar, como os outros valores errados.
+- Quem é da segurança e bloqueia a si mesmo pela API, sem nunca ter aberto o painel, recebe 400 em vez de 409, e a tentativa não vai para o histórico. O bloqueio não acontece.
+- `GET /api/historico` com um `de` que não é data usa o período padrão, em vez de responder 400.
+- No painel: sem sessão, as ações respondem 401 com a frase "Sistema fora do ar" (a tela não a mostra); o campo de sugestões não volta ao início quando a sessão acaba; no detalhe do histórico, "Chamada" fica vazio nas recusas de crachá; e, na tabela, "Nenhum" fica apertado na coluna Pedido.
 
 ## Conserto do PR 1
 
