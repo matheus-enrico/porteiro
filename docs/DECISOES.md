@@ -98,7 +98,7 @@ Antes de a `central` ler o que ela mandou. Dentro de cada rota, um dado malforma
 - Quem tem mais de uma tela entra na primeira (aprovações, depois histórico) e abre a outra pelo endereço.
 - A IA fica sabendo que a solicitação foi negada, mas não o motivo: nenhum texto livre volta para ela.
 - `scripts/produto.sh telas` não entra com login. A tela de aprovações foi olhada à mão, nos dois temas, no computador e no celular.
-- `scripts/produto.sh ataques` avisa que não pôde atacar as rotas de aprovar e negar do painel: a solicitação só se resolve uma vez, e o pedido certo não entra de novo. Os testes cobrem ali id estranho, corpo grande ou malformado, outro site e pessoa errada.
+- `scripts/produto.sh ataques` avisa que não pôde atacar as rotas de aprovar e negar do painel. A causa é da ferramenta: ela repete o pedido do navegador com dois cabeçalhos `Origin` (o gravado e o de `roteiros/_entrar.sh`), e o painel recusa com 403. Os testes cobrem ali id estranho, corpo grande ou malformado, outro site e pessoa errada.
 
 ## Parte 3
 
@@ -155,4 +155,16 @@ Os testes da tela de bloqueios foram escritos antes do código, mas só rodaram 
 - Se a `central` ligar com o Keycloak travado, cada crachá ainda espera a vez de procurá-lo, até alguém conseguir. Nessa hora ninguém entraria de qualquer jeito.
 - O Keycloak parado foi provado com um de mentira, e não parando o da esteira, que outros usam.
 - `scripts/produto.sh telas` não entra com login. A tela de bloqueios foi olhada à mão, nos dois temas, no computador e no celular.
-- `scripts/produto.sh ataques` avisa que não pôde atacar as rotas do painel de bloquear e desbloquear: cada uma só vale uma vez. Os testes cobrem ali id estranho, corpo grande ou malformado e outro site.
+- `scripts/produto.sh ataques` avisa que não pôde atacar as rotas do painel de bloquear e desbloquear, pela mesma causa da parte 2: o `Origin` repetido. Os testes cobrem ali id estranho, corpo grande ou malformado e outro site.
+
+## Fechamento
+
+### Sugestões da última revisão que ficaram para depois
+Nenhuma reprovou a entrega, e o código já estava aprovado.
+- No histórico do painel, um bloqueio que falhou não mostra o alvo. A `central` guarda o tipo e o alvo, menos quando a falha vem antes de ela ler o corpo.
+- Com 3,6 milhões de linhas, o filtro de IA com ferramenta levou 0,83 s na primeira vez, perto do limite de 1 s. Um índice por `(ia, ferramenta, quando, id)` resolveria.
+- A linha que resume recusas repetidas no minuto não guarda a equipe.
+- A tela "Acesso bloqueado" não tem botão para entrar com outra conta: é preciso recarregar a página.
+- As respostas 405 e 415 da `central` trazem a frase do Spring, em inglês.
+- O valor `"10.500"`, enviado como texto, é aceito como 10,50 €.
+- Quando houver HTTPS, `mesmoSite` deve comparar também o esquema, e não só o endereço.

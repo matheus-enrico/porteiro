@@ -8,6 +8,13 @@ O Keycloak da esteira é de teste. Sobe vazio, e a cada conferência o realm é 
 
 No `realm.json`, escreva `${URL_<PASTA>}` no lugar de um endereço: a esteira troca pelo certo, que muda de uma conferência para outra.
 
+## Neste projeto é diferente
+O que vem abaixo é o geral. Aqui, por decisão (`docs/DECISOES.md`, parte 1):
+- A chave da pessoa é o `preferred_username`, e não o `sub`.
+- O `aud` vale pelo endereço ou pelo `clientId` (`central-mcp`, `central-painel`), e o `azp` também é conferido.
+- Nenhum cliente aceita senha direto: o crachá para roteiro sai de `roteiros/_cracha.sh`.
+- `bia` não tem equipe. Para provar que uma pessoa não vê o que é da outra, use `bruno` e `marta`.
+
 ## Regras
 - Só existe ali usuário inventado. `ana` e `bia` (a senha é o nome) servem para provar que uma não vê o que é da outra.
 - Quem confere o token é cada servidor: assinatura, `iss`, validade, `aud` e escopo. Sem conferir o `aud`, vale ali um token feito para outro sistema.
