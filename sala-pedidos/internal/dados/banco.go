@@ -16,24 +16,35 @@ import (
 //go:embed all:migracoes
 var arquivos embed.FS
 
-// Abrir liga no banco e aplica as migrações que faltam.
+// Abrir aplica as migrações que faltam, como dono das tabelas, e entra no banco com o papel que só lê.
 func Abrir(ctx context.Context, endereco string) (*sql.DB, error) {
-	banco, err := sql.Open(driver, endereco)
+	if err := migrarComoDono(ctx, endereco); err != nil {
+		return nil, err
+	}
+	banco, err := abrirSoParaLer(endereco)
 	if err != nil {
-		return nil, fmt.Errorf("abrir o banco: %w", err)
+		return nil, err
 	}
 	// O padrão do Go guarda só 2 conexões e não tem limite: com gente ao mesmo tempo, ele abre e fecha uma a cada consulta.
 	banco.SetMaxOpenConns(20)
 	banco.SetMaxIdleConns(20)
 	banco.SetConnMaxIdleTime(5 * time.Minute)
+	return banco, nil
+}
+
+func migrarComoDono(ctx context.Context, endereco string) error {
+	dono, err := sql.Open(driver, endereco)
+	if err != nil {
+		return fmt.Errorf("abrir o banco: %w", err)
+	}
 	pasta, err := fs.Sub(arquivos, "migracoes")
 	if err == nil {
-		err = Migrar(ctx, banco, pasta)
+		err = Migrar(ctx, dono, pasta)
 	}
 	if err != nil {
-		return nil, errors.Join(fmt.Errorf("aplicar as migrações: %w", err), banco.Close())
+		return errors.Join(fmt.Errorf("aplicar as migrações: %w", err), dono.Close())
 	}
-	return banco, nil
+	return dono.Close()
 }
 
 // Migrar aplica os arquivos da pasta que ainda não foram aplicados, em ordem.
