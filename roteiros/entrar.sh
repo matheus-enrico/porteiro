@@ -4,16 +4,16 @@ aqui=$(dirname "$0")
 codigo() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
 
 # Sem crachá, a IA descobre sozinha onde entrar.
-recusa=$(curl -s -D - -o /dev/null -X POST "$URL_CENTRAL/mcp")
+recusa=$(curl -s -D - -o /dev/null -X POST "$URL_ENTRADA/mcp")
 grep -q '^HTTP/1.1 401' <<< "$recusa"
 aviso=$(grep -i '^WWW-Authenticate:' <<< "$recusa" | grep -oE 'https?://[^",]+')
-[ "$aviso" = "$URL_CENTRAL/.well-known/oauth-protected-resource" ]
-[ "$(curl -s "$aviso" | jq -r .resource)" = "$URL_CENTRAL/mcp" ]
+[ "$aviso" = "$URL_ENTRADA/.well-known/oauth-protected-resource" ]
+[ "$(curl -s "$aviso" | jq -r .resource)" = "$URL_ENTRADA/mcp" ]
 
 ia="Authorization: Bearer $("$aqui/_cracha.sh" elisa claude-code)"
 painel="Authorization: Bearer $("$aqui/_cracha.sh" elisa painel)"
 [ "$(codigo "$URL_CENTRAL/api/eu" -H "$ia")" = 403 ]
-[ "$(codigo -X POST "$URL_CENTRAL/mcp" -H "$painel" -H 'Content-Type: application/json' -d '{}')" = 403 ]
+[ "$(codigo -X POST "$URL_ENTRADA/mcp" -H "$painel" -H 'Content-Type: application/json' -d '{}')" = 403 ]
 [ "$(codigo "$URL_CENTRAL/api/eu" -H "${painel}x")" = 401 ]
 [ "$(curl -s "$URL_CENTRAL/api/eu" -H "$painel" | jq -r .nome)" = 'Elisa Duarte' ]
 

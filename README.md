@@ -6,7 +6,8 @@ Esta primeira versão funciona numa loja inventada: IAs consultam pedidos e pede
 
 | Parte | O que faz | Endereço |
 |---|---|---|
-| `central` (Java) | Regras, reembolsos e histórico. As IAs a chamam por MCP | `http://localhost:8080/mcp` |
+| `entrada` (Go) | A porta das IAs, por MCP: confere o crachá e a frequência | `http://localhost:8089/mcp` |
+| `central` (Java) | Regras, reembolsos e histórico | `http://localhost:8080` |
 | `painel` (Next.js) | Telas de aprovações, histórico e bloqueios | `http://localhost:3000` |
 | Keycloak | Login | `http://localhost:8180` |
 
@@ -17,7 +18,7 @@ Esta primeira versão funciona numa loja inventada: IAs consultam pedidos e pede
     scripts/aplicacao.sh parar
 
 Precisa de Docker, Java 25, Maven, Node.js e `jq`. O script liga também o PostgreSQL e o Keycloak de teste, e cada `subir` começa com o banco vazio.
-Se tudo roda numa sandbox, publique as portas 3000, 8080 e 8180 para abrir o painel no seu computador.
+Se tudo roda numa sandbox, publique as portas 3000, 8089 e 8180 para abrir o painel no seu computador.
 
 Fora da esteira, as variáveis de cada parte estão em `.env.example`.
 
@@ -35,7 +36,7 @@ Todas as pessoas são inventadas, e a senha é o próprio nome.
 
 ### Pelo Claude Code
 
-    claude mcp add --transport http --client-id claude-code --callback-port 33418 porteiro http://localhost:8080/mcp
+    claude mcp add --transport http --client-id claude-code --callback-port 33418 porteiro http://localhost:8089/mcp
 
 Depois, use `/mcp` dentro do Claude Code para entrar como `bruno`, e peça: "reembolse 300 € do pedido 120, produto com defeito".
 
@@ -43,7 +44,7 @@ Depois, use `/mcp` dentro do Claude Code para entrar como `bruno`, e peça: "ree
 
 `roteiros/_chama.sh` faz a mesma chamada que a IA faria:
 
-    export URL_CENTRAL=http://localhost:8080 URL_PAINEL=http://localhost:3000
+    export URL_ENTRADA=http://localhost:8089 URL_PAINEL=http://localhost:3000
     roteiros/_chama.sh bruno reembolsar_pedido '{"pedido":"120","valor":"50.00","motivo":"Produto com defeito","id":"leia-1"}'
     roteiros/_chama.sh bruno reembolsar_pedido '{"pedido":"120","valor":"300.00","motivo":"Produto com defeito","id":"leia-2"}'
 

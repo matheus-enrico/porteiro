@@ -8,8 +8,8 @@ pessoa, cliente = sys.argv[1:]
 abre = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 if "KEYCLOAK_ISSUER" in os.environ:
     emissor = os.environ["KEYCLOAK_ISSUER"]
-else:  # quem diz onde entrar é a própria central, como para uma IA
-    emissor = json.load(abre.open(os.environ["URL_CENTRAL"] + "/.well-known/oauth-protected-resource", timeout=10))["authorization_servers"][0]
+else:  # quem diz onde entrar é a própria entrada, como para uma IA
+    emissor = json.load(abre.open(os.environ["URL_ENTRADA"] + "/.well-known/oauth-protected-resource", timeout=10))["authorization_servers"][0]
 base = emissor + "/protocol/openid-connect"
 volta = os.environ["URL_PAINEL"] + "/entrar/volta" if cliente == "painel" else "http://localhost:33418/callback"
 prova = secrets.token_urlsafe(48)
@@ -24,7 +24,7 @@ navega = urllib.request.build_opener(urllib.request.ProxyHandler({}), NaoSegue, 
     http.cookiejar.CookieJar(http.cookiejar.DefaultCookiePolicy(secure_protocols=("http", "https")))))
 pergunta = {"client_id": cliente, "response_type": "code", "scope": "openid", "redirect_uri": volta,
             "code_challenge": desafio, "code_challenge_method": "S256", "state": "x"}
-if cliente != "painel" and "URL_CENTRAL" in os.environ: pergunta["resource"] = os.environ["URL_CENTRAL"] + "/mcp"
+if cliente != "painel" and "URL_ENTRADA" in os.environ: pergunta["resource"] = os.environ["URL_ENTRADA"] + "/mcp"
 pagina = navega.open(base + "/auth?" + urllib.parse.urlencode(pergunta), timeout=20).read().decode()
 formulario = html.unescape(re.search(r'action="([^"]+)"', pagina)[1])
 try: navega.open(formulario, urllib.parse.urlencode({"username": pessoa, "password": pessoa}).encode(), timeout=20); sys.exit("o login não voltou")

@@ -1,12 +1,16 @@
 {
   "pessoas": ["ana-ia", "bruno-ia", "elisa-ia", "ana", "carla", "diego", "elisa"],
   "rotas": {
-    "central POST /mcp": ["bruno-ia", "ana-ia", "elisa-ia"],
+    "entrada POST /mcp": ["bruno-ia", "ana-ia", "elisa-ia"],
+    "entrada GET /.well-known/oauth-protected-resource": "todos",
+    "entrada GET /interno/chaves": "todos",
+    "central POST /mcp": [],
+    "central GET /interno/regras": [],
+    "central POST /interno/recusas": [],
     "central GET /api/eu": ["elisa", "carla", "diego", "ana"],
     "central GET /api/historico": {"pode": ["carla"], "cria": "roteiros/_linha.sh"},
     "central GET /api/historico/{id}": {"pode": ["carla"], "cria": "roteiros/_linha.sh"},
     "central GET /api/historico/pessoas": ["carla"],
-    "central GET /.well-known/oauth-protected-resource": "todos",
     "central GET /saude": "todos",
     "central GET /interno/chaves": "todos",
     "entrada GET /saude": "todos",

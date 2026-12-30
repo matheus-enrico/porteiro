@@ -90,7 +90,7 @@
       "bearerOnly": true,
       "standardFlowEnabled": false,
       "attributes": {
-        "resource_url": "${URL_CENTRAL}/mcp"
+        "resource_url": "${URL_ENTRADA}/mcp"
       }
     },
     {
