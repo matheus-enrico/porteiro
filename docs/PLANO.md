@@ -8,7 +8,7 @@ Risco: sim
 
 Prova combinada: Bruno reembolsa 50 € e consulta o pedido 120. Com a `sala-reembolsos` parada, consultar funciona, e reembolsar diz "tente de novo". Ela volta, e em até 20 segundos o histórico diz se foi pago. Chamar a sala com o crachá da Elisa dá 401.
 
-## [ ] 2. A entrada
+## [x] 2. A entrada
 Critérios: 4.9 inteiro, 4.1 pelo novo endereço, e os 24 ataques. A meta de 100 pessoas é medida de novo, com o caminho completo.
 Risco: sim
 
