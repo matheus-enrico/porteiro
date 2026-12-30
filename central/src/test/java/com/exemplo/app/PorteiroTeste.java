@@ -33,6 +33,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -43,6 +44,7 @@ import tools.jackson.databind.json.JsonMapper;
 public abstract class PorteiroTeste {
 
     protected static final SalasDeMentira SALAS = new SalasDeMentira();
+    protected static final EntradaDeMentira ENTRADA = new EntradaDeMentira();
     private static final AtomicLong PROXIMO_PEDIDO = new AtomicLong(1_000_000);
 
     @Autowired
@@ -57,7 +59,8 @@ public abstract class PorteiroTeste {
     private String dono;
 
     @DynamicPropertySource
-    static void salas(DynamicPropertyRegistry propriedades) {
+    static void osOutros(DynamicPropertyRegistry propriedades) {
+        propriedades.add("porteiro.entrada", ENTRADA::endereco);
         propriedades.add("porteiro.sala-pedidos", SALAS::endereco);
         propriedades.add("porteiro.sala-reembolsos", SALAS::endereco);
     }
@@ -94,8 +97,13 @@ public abstract class PorteiroTeste {
         return cracha(pessoa, "claude-code", "gerencia");
     }
 
+    /** Um pedido a /mcp como a entrada manda, com a prova dela. */
+    protected static MockHttpServletRequestBuilder porMcp() {
+        return post("/mcp").header("X-Prova", ENTRADA.prova());
+    }
+
     protected MockHttpServletResponse mcp(RequestPostProcessor cracha, String corpo) throws Exception {
-        MockHttpServletResponse resposta = mvc.perform(post("/mcp").with(cracha).contentType("application/json").content(corpo)).andReturn().getResponse();
+        MockHttpServletResponse resposta = mvc.perform(porMcp().with(cracha).contentType("application/json").content(corpo)).andReturn().getResponse();
         resposta.setCharacterEncoding("UTF-8");
         return resposta;
     }

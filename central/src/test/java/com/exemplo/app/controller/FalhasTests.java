@@ -1,7 +1,6 @@
 package com.exemplo.app.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.exemplo.app.BancoNoMeio;
 import com.exemplo.app.KeycloakDeMentira;
@@ -87,7 +86,7 @@ class FalhasTests extends PorteiroTeste {
         tarefas.add(mede("bloquear", () -> codigo(envia("/api/bloqueios", "{\"tipo\":\"pessoa\",\"alvo\":\"" + bruno + "\",\"motivo\":\"x\"}", "diego", "seguranca"))));
         tarefas.add(mede("histórico", () -> codigo(painel("/api/historico", "carla", "auditoria"))));
         tarefas.add(mede("quem sou", () -> codigo(painel("/api/eu", "carla", "auditoria"))));
-        tarefas.add(mede("sem crachá", () -> codigo(mvc.perform(post("/mcp").content(CONSULTA)).andReturn().getResponse())));
+        tarefas.add(mede("sem crachá", () -> codigo(mvc.perform(porMcp().content(CONSULTA)).andReturn().getResponse())));
         tarefas.add(mede("listar ferramentas", () -> codigo(mcp(gerente(bruno), LISTA))));
         falha.run();
         List<Medida> medidas = juntas(tarefas);
@@ -154,7 +153,7 @@ class FalhasTests extends PorteiroTeste {
     }
 
     private int entra(String cracha) throws Exception {
-        return mvc.perform(post("/mcp").header("Authorization", "Bearer " + cracha).content(CONSULTA)).andReturn().getResponse().getStatus();
+        return mvc.perform(porMcp().header("Authorization", "Bearer " + cracha).content(CONSULTA)).andReturn().getResponse().getStatus();
     }
 
     /** As chaves guardadas (aqui, por 1 segundo) vencem com o Keycloak parado, e o crachá que ainda vale continua entrando. */

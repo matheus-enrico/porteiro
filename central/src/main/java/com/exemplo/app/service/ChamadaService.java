@@ -24,8 +24,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class ChamadaService {
 
     static final int NOME_MAXIMO = 60;
-    /** A resposta sai em até 5 segundos. A sobra é para o banco e para a rede. */
-    static final Duration PRAZO = Duration.ofMillis(4300);
+    /** A entrada espera 4,5 segundos, e a resposta sai antes disso. Cabe esclarecer e pagar; a sobra é para o banco e para a rede. */
+    static final Duration PRAZO = Duration.ofMillis(4000);
 
     private final PortaService porta;
     private final SalaDePedidos pedidos;

@@ -217,7 +217,7 @@ class HistoricoTests extends PorteiroTeste {
     void recusasRepetidasNoMinutoViramUmaLinhaSo() throws Exception {
         String origem = pessoaNova("origem");
         for (int i = 0; i < 30; i++) {
-            mvc.perform(post("/mcp").with(p -> {
+            mvc.perform(porMcp().with(p -> {
                 p.setRemoteAddr(origem);
                 return p;
             }));

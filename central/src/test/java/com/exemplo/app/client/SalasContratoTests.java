@@ -20,7 +20,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Fala com as salas de verdade. Elas só obedecem à central que está no ar: a assinatura deste teste tem de ser recusada, e o que elas
- * respondem à ordem certa se vê pela própria central.
+ * respondem à ordem certa se vê como a IA vê: pela entrada, que passa à central.
  */
 class SalasContratoTests {
 
@@ -60,7 +60,7 @@ class SalasContratoTests {
     private static JsonNode chama(String ferramenta, Map<String, Object> campos) throws Exception {
         String cracha = LoginNoKeycloak.cracha(System.getenv("KEYCLOAK_ISSUER"), "bruno", "claude-code");
         String corpo = JSON.writeValueAsString(Map.of("jsonrpc", "2.0", "id", 1, "method", "tools/call", "params", Map.of("name", ferramenta, "arguments", campos)));
-        HttpResponse<String> resposta = REDE.send(HttpRequest.newBuilder(URI.create(System.getenv("URL_CENTRAL") + "/mcp"))
+        HttpResponse<String> resposta = REDE.send(HttpRequest.newBuilder(URI.create(System.getenv("URL_ENTRADA") + "/mcp"))
                 .header("Authorization", "Bearer " + cracha).header("Content-Type", "application/json").header("Accept", "application/json, text/event-stream")
                 .POST(HttpRequest.BodyPublishers.ofString(corpo)).build(), HttpResponse.BodyHandlers.ofString());
         assertThat(resposta.statusCode()).as(resposta.body()).isEqualTo(200);

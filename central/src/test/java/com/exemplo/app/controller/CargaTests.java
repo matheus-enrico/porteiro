@@ -88,7 +88,7 @@ class CargaTests extends PorteiroTeste {
                 String corpo = json.writeValueAsString(Map.of("jsonrpc", "2.0", "id", i, "method", "tools/call",
                         "params", Map.of("name", i % 2 == 0 ? "consultar_pedido" : "reembolsar_pedido", "arguments", campos)));
                 HttpRequest chamada = HttpRequest.newBuilder(URI.create("http://localhost:" + porta + "/mcp")).header("Authorization", "Bearer " + cracha)
-                        .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(corpo)).build();
+                        .header("X-Prova", ENTRADA.prova()).header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(corpo)).build();
                 long inicio = System.nanoTime();
                 HttpResponse<String> resposta = rede.send(chamada, HttpResponse.BodyHandlers.ofString());
                 tempos.add((System.nanoTime() - inicio) / 1_000_000);

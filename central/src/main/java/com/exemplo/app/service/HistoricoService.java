@@ -44,12 +44,12 @@ public class HistoricoService {
     /** Sempre dentro da transação da ação: se a linha não puder ser gravada, a ação também não acontece. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void registra(Etapa etapa) {
-        registra(etapa, 1);
+        historico.grava(etapa, relogio.instant(), regras.versao(), 1);
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
-    public void registra(Etapa etapa, int quantidade) {
-        historico.grava(etapa, relogio.instant(), regras.versao(), quantidade);
+    public void registraRecusa(Etapa etapa, Instant quando, int quantidade) {
+        historico.grava(etapa, quando, regras.versao(), quantidade);
     }
 
     /** A ação já foi desfeita: aqui só fica o rastro, com a hora em que ela falhou. */

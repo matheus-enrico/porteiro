@@ -55,6 +55,8 @@ class LeitorDeRegrasTests {
         "ver_solicitacao:          | ver_solicitacoes:           | campo equipes.gerencia.ver_solicitacoes: campo desconhecido",
         "fuso: Europe/Lisbon       | fuso: Lisboa                | campo fuso: não conheço Lisboa",
         "chamadas_por_minuto: 60   | chamadas_por_minuto: 0      | campo chamadas_por_minuto: precisa ser maior que zero",
+        "chamadas_por_minuto: 60   | chamadas_por_minuto: 60.9   | linha 6, campo chamadas_por_minuto: valor ou formato errado",
+        "prazo_da_solicitacao_minutos: 30 | prazo_da_solicitacao_minutos: 30.0 | campo prazo_da_solicitacao_minutos: valor ou formato errado",
         "reembolso_direto_por_dia: | reembolso_direto_por_mes:   | campo reembolso_direto_por_mes: campo desconhecido",
         "'  auditoria: {}'         | '  suporte: {}'             | linha 31",
         "telas:                    | 'telas: ['                  | linha"})

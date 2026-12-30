@@ -145,6 +145,7 @@ public final class SalasDeMentira {
         String prova = troca.getRequestHeaders().getFirst("X-Prova");
         if (!serve(prova, sala)) {
             responde(troca, new Dito(401, "{}"));
+            troca.close();
             return;
         }
         ultimaProva = prova;

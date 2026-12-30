@@ -35,9 +35,9 @@ class Crachas {
     private final List<String> destinosIa;
     private final List<String> destinosPainel;
 
-    /** Com "resource" no pedido de login, o destino do crachá é o endereço. Sem ele, é o nome do servidor no Keycloak. */
-    Crachas(@Value("${porteiro.url}") String url) {
-        destinosIa = List.of("central-mcp", url + "/mcp");
+    /** A IA entra pela entrada, e o painel fala com a central. Com "resource" no pedido de login, o destino do crachá é o endereço. Sem ele, é o nome do servidor no Keycloak. */
+    Crachas(@Value("${porteiro.entrada}") String entrada, @Value("${porteiro.url}") String url) {
+        destinosIa = List.of("central-mcp", entrada + "/mcp");
         destinosPainel = List.of("central-painel", url + "/api");
     }
 
