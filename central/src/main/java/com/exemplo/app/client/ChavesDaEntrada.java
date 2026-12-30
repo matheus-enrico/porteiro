@@ -19,7 +19,7 @@ public class ChavesDaEntrada {
     private final URL endereco;
     private final DefaultResourceRetriever rede = new DefaultResourceRetriever(ESPERA_MS, ESPERA_MS, TAMANHO_MAXIMO);
 
-    ChavesDaEntrada(@Value("${porteiro.entrada}") String entrada) throws IOException {
+    ChavesDaEntrada(@Value("${porteiro.entrada-por-dentro}") String entrada) throws IOException {
         this.endereco = URI.create(entrada + "/interno/chaves").toURL();
     }
 

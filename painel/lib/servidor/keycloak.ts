@@ -10,12 +10,14 @@ export class LoginForaDoAr extends Error {}
 export class LoginRecusado extends Error {}
 
 const emissor = () => process.env.KEYCLOAK_ISSUER ?? "";
+/** Por onde o servidor o acha. No Docker, não é o endereço que o navegador usa. */
+const porDentro = () => process.env.KEYCLOAK_POR_DENTRO || emissor();
 const volta = () => `${process.env.URL_PAINEL}/entrar/volta`;
 
 async function chama(caminho: string, corpo?: Record<string, string>) {
   let resposta: Response;
   try {
-    resposta = await fetch(`${emissor()}${caminho}`, {
+    resposta = await fetch(`${porDentro()}${caminho}`, {
       cache: "no-store",
       signal: AbortSignal.timeout(ESPERA),
       ...(corpo && { method: "POST", body: new URLSearchParams({ client_id: "painel", ...corpo }) }),

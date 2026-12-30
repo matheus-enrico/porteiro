@@ -1,0 +1,206 @@
+# O projeto inteiro com um comando: docker compose up. Só precisa de Docker (28 ou mais novo).
+# Porta ocupada? PORTA_ENTRADA, PORTA_PAINEL e PORTA_KEYCLOAK trocam a de fora, e os endereços acompanham.
+# Quem alcança quem está em networks, no fim. As senhas nascem no passo "segredos" e chegam por arquivo.
+
+x-endurecido: &endurecido
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 300
+  restart: on-failure
+  logging: {driver: json-file, options: {max-size: 10m, max-file: "3"}}
+
+x-java: &java
+  <<: *endurecido
+  tmpfs: ["/tmp:mode=1777,size=64m"]
+  mem_limit: 768m
+
+x-emissor: &emissor http://localhost:${PORTA_KEYCLOAK:-8180}/realms/porteiro
+x-keycloak-por-dentro: &keycloak-por-dentro http://keycloak:8080/realms/porteiro
+x-url-entrada: &url-entrada http://localhost:${PORTA_ENTRADA:-8090}
+x-url-painel: &url-painel http://localhost:${PORTA_PAINEL:-3000}
+x-url-central: &url-central http://central:8080
+
+x-saude: &saude {interval: 10s, timeout: 5s, retries: 6, start_period: 180s, start_interval: 1s}
+
+services:
+  segredos:
+    <<: *endurecido
+    image: &postgres postgres:18.7@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+    entrypoint: [/bin/sh, /segredos.sh]
+    user: root
+    # Só para entregar cada arquivo ao dono certo, e reler os que já entregou.
+    cap_add: [CHOWN, DAC_READ_SEARCH]
+    network_mode: none
+    mem_limit: 64m
+    cpus: 0.5
+    volumes:
+      - ./compose/segredos.sh:/segredos.sh:ro
+      - segredos-banco:/segredos/banco
+      - segredos-keycloak:/segredos/keycloak
+      - segredos-central:/segredos/central
+      - segredos-sala-pedidos:/segredos/sala-pedidos
+      - segredos-sala-reembolsos:/segredos/sala-reembolsos
+
+  postgres:
+    <<: *endurecido
+    image: *postgres
+    user: "999:999"
+    # A soma das conexões dos três programas (50, 25 e 20), com folga para as migrações.
+    command: [-c, max_connections=120]
+    environment:
+      POSTGRES_PASSWORD_FILE: /segredos/administrador
+    tmpfs: ["/tmp:mode=1777,size=64m", "/var/run/postgresql:uid=999,gid=999,size=1m"]
+    shm_size: 256m
+    mem_limit: 768m
+    cpus: 2
+    volumes:
+      - dados-postgres:/var/lib/postgresql
+      - segredos-banco:/segredos:ro
+      - ./compose/bancos.sh:/docker-entrypoint-initdb.d/bancos.sh:ro
+    networks: [banco-central, banco-sala-pedidos, banco-sala-reembolsos]
+    depends_on: {segredos: {condition: service_completed_successfully}}
+    healthcheck:
+      <<: *saude
+      # Pela rede: enquanto se prepara, ele só responde por dentro.
+      test: [CMD, pg_isready, -q, -h, 127.0.0.1, -U, postgres]
+
+  keycloak:
+    <<: *endurecido
+    build: keycloak
+    # Ele não sabe ler a senha de um arquivo. Ela existe só neste processo, e não na definição do contêiner.
+    entrypoint: [/bin/bash, -c]
+    command: ['KC_BOOTSTRAP_ADMIN_PASSWORD=$$(< /segredos/administrador) exec /opt/keycloak/bin/kc.sh start --optimized --import-realm']
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: administrador
+      KC_HTTP_ENABLED: "true"
+      # O navegador o vê por este endereço. Os programas o chamam por dentro, e ele responde com o endereço por onde foi chamado.
+      KC_HOSTNAME: http://localhost:${PORTA_KEYCLOAK:-8180}
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      JAVA_OPTS_KC_HEAP: -Xms128m -Xmx512m
+      # Entram no lugar de ${URL_...} em keycloak/realm.json.
+      URL_ENTRADA: *url-entrada
+      URL_PAINEL: *url-painel
+      URL_CENTRAL: *url-central
+    tmpfs: ["/tmp:mode=1777,size=64m", "/opt/keycloak/data/tmp:uid=1000,size=64m"]
+    mem_limit: 1g
+    cpus: 2
+    ports: ["127.0.0.1:${PORTA_KEYCLOAK:-8180}:8080"]
+    volumes:
+      - dados-keycloak:/opt/keycloak/data/h2
+      - segredos-keycloak:/segredos:ro
+    networks: [fora, frente]
+    depends_on: {segredos: {condition: service_completed_successfully}}
+    healthcheck:
+      <<: *saude
+      test: [CMD, bash, -c, 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf "GET /realms/porteiro HTTP/1.0\r\nHost: localhost\r\n\r\n" >&3 && read -r linha <&3 && [[ $$linha == *" 200 "* ]]']
+
+  central:
+    <<: *java
+    build: central
+    environment:
+      SPRING_CONFIG_IMPORT: "configtree:/segredos/"
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/central
+      SPRING_DATASOURCE_USERNAME: central
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: *emissor
+      KEYCLOAK_POR_DENTRO: *keycloak-por-dentro
+      URL_ENTRADA: *url-entrada
+      URL_ENTRADA_POR_DENTRO: http://entrada:8089
+      URL_CENTRAL: *url-central
+      URL_SALA_PEDIDOS: http://sala-pedidos:8081
+      URL_SALA_REEMBOLSOS: http://sala-reembolsos:8082
+      POLITICAS: /app/politicas.yaml
+    cpus: 2
+    volumes:
+      - segredos-central:/segredos:ro
+      - ./central/politicas.yaml:/app/politicas.yaml:ro
+    networks: [frente, banco-central, so-pedidos, so-reembolsos]
+    depends_on: {postgres: {condition: service_healthy}}
+    healthcheck:
+      <<: *saude
+      test: [CMD, bash, -c, 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf "GET /saude HTTP/1.0\r\n\r\n" >&3 && read -r linha <&3 && [[ $$linha == *" 200"* ]]']
+
+  sala-pedidos:
+    <<: *endurecido
+    build: sala-pedidos
+    environment:
+      DATABASE_URL: postgres://sala_pedidos@postgres:5432/sala_pedidos?passfile=/segredos/pgpass
+      URL_CENTRAL: *url-central
+    mem_limit: 128m
+    cpus: 1
+    volumes: ["segredos-sala-pedidos:/segredos:ro"]
+    networks: [so-pedidos, banco-sala-pedidos]
+    depends_on: {postgres: {condition: service_healthy}}
+
+  sala-reembolsos:
+    <<: *java
+    build: sala-reembolsos
+    environment:
+      SPRING_CONFIG_IMPORT: "configtree:/segredos/"
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/sala_reembolsos
+      SPRING_DATASOURCE_USERNAME: sala_reembolsos
+      URL_CENTRAL: *url-central
+    cpus: 2
+    volumes: ["segredos-sala-reembolsos:/segredos:ro"]
+    networks: [so-reembolsos, banco-sala-reembolsos]
+    depends_on: {postgres: {condition: service_healthy}}
+    healthcheck:
+      <<: *saude
+      test: [CMD, bash, -c, 'exec 3<>/dev/tcp/127.0.0.1/8082 && printf "GET /saude HTTP/1.0\r\n\r\n" >&3 && read -r linha <&3 && [[ $$linha == *" 200"* ]]']
+
+  entrada:
+    <<: *endurecido
+    build: entrada
+    environment:
+      KEYCLOAK_ISSUER: *emissor
+      KEYCLOAK_POR_DENTRO: *keycloak-por-dentro
+      URL_ENTRADA: *url-entrada
+      URL_CENTRAL: *url-central
+    mem_limit: 128m
+    cpus: 1
+    ports: ["127.0.0.1:${PORTA_ENTRADA:-8090}:8089"]
+    networks: [fora, frente]
+    # Ela sobe sem os dois. Esperar só evita que a primeira chamada ouça "tente de novo".
+    depends_on: {central: {condition: service_healthy}, keycloak: {condition: service_healthy}}
+
+  painel:
+    <<: *endurecido
+    build: painel
+    environment:
+      KEYCLOAK_ISSUER: *emissor
+      KEYCLOAK_POR_DENTRO: *keycloak-por-dentro
+      URL_CENTRAL: *url-central
+      URL_PAINEL: *url-painel
+    tmpfs: ["/tmp:mode=1777,size=64m", "/app/.next/cache:uid=1000,gid=1000,size=64m"]
+    mem_limit: 512m
+    cpus: 1
+    ports: ["127.0.0.1:${PORTA_PAINEL:-3000}:3000"]
+    networks: [fora, frente]
+    depends_on: {central: {condition: service_healthy}, keycloak: {condition: service_healthy}}
+    healthcheck:
+      <<: *saude
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:3000/"]
+
+# Só "fora" sai do Docker. Nas outras não há caminho nem para a internet, nem para este computador (isolated).
+# Cada sala tem uma rede com a central e outra com o banco: não há onde ela encontre a outra sala.
+x-fechada: &fechada
+  internal: true
+  driver_opts: {com.docker.network.bridge.gateway_mode_ipv4: isolated}
+
+networks:
+  fora: {}
+  frente: *fechada
+  so-pedidos: *fechada
+  so-reembolsos: *fechada
+  banco-central: *fechada
+  banco-sala-pedidos: *fechada
+  banco-sala-reembolsos: *fechada
+
+volumes:
+  dados-postgres:
+  dados-keycloak:
+  segredos-banco:
+  segredos-keycloak:
+  segredos-central:
+  segredos-sala-pedidos:
+  segredos-sala-reembolsos:

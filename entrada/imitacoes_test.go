@@ -36,10 +36,11 @@ func novaChave(t *testing.T) *rsa.PrivateKey {
 // keycloak responde só o que a entrada pergunta ao de verdade, e assina o que ele nunca assinaria.
 type keycloak struct {
 	*httptest.Server
-	chave  *rsa.PrivateKey
-	nome   atomic.Value
-	buscas atomic.Int32
-	modo   atomic.Int32 // 0 responde, 1 está fora, 2 aceita e não responde
+	emissor string // o nome que ele dá a si mesmo: de fora, pode não ser o endereço por onde a entrada o acha
+	chave   *rsa.PrivateKey
+	nome    atomic.Value
+	buscas  atomic.Int32
+	modo    atomic.Int32 // 0 responde, 1 está fora, 2 aceita e não responde
 }
 
 func novoKeycloak(t *testing.T) *keycloak {
@@ -55,7 +56,7 @@ func novoKeycloak(t *testing.T) *keycloak {
 		case 2:
 			<-r.Context().Done()
 		default:
-			_ = json.NewEncoder(w).Encode(map[string]string{"issuer": k.URL, "jwks_uri": k.URL + "/chaves"})
+			_ = json.NewEncoder(w).Encode(map[string]string{"issuer": k.emissor, "jwks_uri": k.URL + "/chaves"})
 		}
 	})
 	mux.HandleFunc("GET /chaves", func(w http.ResponseWriter, _ *http.Request) {
@@ -65,12 +66,13 @@ func novoKeycloak(t *testing.T) *keycloak {
 		_ = json.NewEncoder(w).Encode(map[string]any{"keys": []any{map[string]string{"kty": "EC", "kid": "outra"}, cifrar, publica}})
 	})
 	k.Server = httptest.NewServer(mux)
+	k.emissor = k.URL
 	t.Cleanup(k.Close)
 	return k
 }
 
 func (k *keycloak) certo(pessoa string) map[string]any {
-	return map[string]any{"iss": k.URL, "aud": "central-mcp", "azp": "claude-code", "preferred_username": pessoa, "exp": time.Now().Add(5 * time.Minute).Unix()}
+	return map[string]any{"iss": k.emissor, "aud": "central-mcp", "azp": "claude-code", "preferred_username": pessoa, "exp": time.Now().Add(5 * time.Minute).Unix()}
 }
 
 func assina(t *testing.T, chave *rsa.PrivateKey, topo, dados map[string]any) string {
@@ -191,9 +193,14 @@ type cena struct {
 
 func novaCena(t *testing.T) *cena {
 	t.Helper()
-	c := &cena{t: t, keycloak: novoKeycloak(t), central: novaCentral(t)}
+	return novaCenaCom(t, novoKeycloak(t))
+}
+
+func novaCenaCom(t *testing.T, k *keycloak) *cena {
+	t.Helper()
+	c := &cena{t: t, keycloak: k, central: novaCentral(t)}
 	var err error
-	c.entrada, err = monta(enderecos{entrada: "http://entrada.exemplo", central: c.central.URL, emissor: c.keycloak.URL})
+	c.entrada, err = monta(enderecos{entrada: "http://entrada.exemplo", central: c.central.URL, emissor: c.keycloak.emissor, keycloak: c.keycloak.URL})
 	if err != nil {
 		t.Fatal(err)
 	}

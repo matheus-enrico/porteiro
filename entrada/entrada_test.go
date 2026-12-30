@@ -447,3 +447,16 @@ func TestAFilaNaoEsperaPeloKeycloakTravado(t *testing.T) {
 		t.Fatalf("a fila esperou %s", demora)
 	}
 }
+
+// No Docker Compose, o navegador e a entrada acham o Keycloak por endereços diferentes, e o crachá traz o do navegador.
+func TestAchaOKeycloakPorDentroEContinuaExigindoOEmissorDeFora(t *testing.T) {
+	k := novoKeycloak(t)
+	k.emissor = "http://login.exemplo/realms/loja"
+	c := novaCenaCom(t, k)
+
+	confereCodigo(t, c.usa(k.cracha(t, "ana", nil), consulta), 200)
+	confereCodigo(t, c.usa(k.cracha(t, "ana", map[string]any{"iss": k.URL}), consulta), 401)
+	if r := c.manda(http.MethodGet, "/.well-known/oauth-protected-resource", nil, nil); !strings.Contains(r.corpo, `["http://login.exemplo/realms/loja"]`) || strings.Contains(r.corpo, k.URL) {
+		t.Fatalf("a IA tem de ver só o endereço de fora: %s", r.corpo)
+	}
+}

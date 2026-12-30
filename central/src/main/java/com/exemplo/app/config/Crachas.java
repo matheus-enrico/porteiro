@@ -44,9 +44,10 @@ class Crachas {
     /** Só procura o Keycloak no primeiro crachá: a central inicia mesmo com ele parado. */
     @Bean
     JwtDecoder leitorDeCracha(@Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}") String emissor,
+            @Value("${porteiro.keycloak-por-dentro}") String endereco,
             @Value("${porteiro.chaves-guardadas}") Duration guardadas) {
         SupplierJwtDecoder preguicoso = new SupplierJwtDecoder(() -> {
-            NimbusJwtDecoder leitor = NimbusJwtDecoder.withJwkSource(chaves(emissor, guardadas)).build();
+            NimbusJwtDecoder leitor = NimbusJwtDecoder.withJwkSource(chaves(emissor, endereco, guardadas)).build();
             leitor.setJwtValidator(conferencias(emissor));
             return leitor;
         });
@@ -60,9 +61,9 @@ class Crachas {
         };
     }
 
-    private static JWKSource<SecurityContext> chaves(String emissor, Duration guardadas) {
+    private static JWKSource<SecurityContext> chaves(String emissor, String endereco, Duration guardadas) {
         try {
-            return ChavesDoKeycloak.de(emissor, guardadas);
+            return ChavesDoKeycloak.de(emissor, endereco, guardadas);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

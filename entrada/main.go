@@ -14,7 +14,12 @@ func main() {
 	if porta == "" {
 		porta = "8080"
 	}
-	a, err := monta(enderecos{entrada: exige("URL_ENTRADA"), central: exige("URL_CENTRAL"), emissor: exige("KEYCLOAK_ISSUER")})
+	emissor := exige("KEYCLOAK_ISSUER")
+	porDentro := os.Getenv("KEYCLOAK_POR_DENTRO")
+	if porDentro == "" {
+		porDentro = emissor
+	}
+	a, err := monta(enderecos{entrada: exige("URL_ENTRADA"), central: exige("URL_CENTRAL"), emissor: emissor, keycloak: porDentro})
 	if err != nil {
 		log.Fatal(err)
 	}

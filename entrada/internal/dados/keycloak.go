@@ -21,14 +21,15 @@ const (
 
 // Keycloak responde com as chaves públicas que conferem a assinatura dos crachás.
 type Keycloak struct {
-	emissor string
-	rede    *http.Client
+	emissor  string
+	endereco string
+	rede     *http.Client
 }
 
-// NovoKeycloak recebe o emissor configurado. É o único lugar de onde uma chave de crachá é aceita.
-func NovoKeycloak(emissor string) Keycloak {
+// NovoKeycloak recebe o emissor esperado e o endereço onde perguntar. É o único lugar de onde uma chave de crachá é aceita.
+func NovoKeycloak(emissor, endereco string) Keycloak {
 	// Sem proxy: é conversa entre programas da casa.
-	return Keycloak{emissor: emissor, rede: &http.Client{Transport: &http.Transport{}}}
+	return Keycloak{emissor: emissor, endereco: endereco, rede: &http.Client{Transport: &http.Transport{}}}
 }
 
 type chaveRSA struct {
@@ -47,7 +48,7 @@ func (k Keycloak) Busca(ctx context.Context) (map[string]*rsa.PublicKey, error) 
 		Emissor string `json:"issuer"`
 		Chaves  string `json:"jwks_uri"`
 	}
-	if err := k.le(ctx, k.emissor+"/.well-known/openid-configuration", &anuncio); err != nil {
+	if err := k.le(ctx, k.endereco+"/.well-known/openid-configuration", &anuncio); err != nil {
 		return nil, err
 	}
 	if anuncio.Emissor != k.emissor {

@@ -1,4 +1,7 @@
 {
+  "realm": "porteiro",
+  "enabled": true,
+  "loginTheme": "porteiro",
   "displayName": "Porteiro",
   "internationalizationEnabled": true,
   "supportedLocales": ["pt-BR"],

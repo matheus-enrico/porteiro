@@ -30,14 +30,22 @@ public final class KeycloakDeMentira {
     private volatile boolean fora;
     private volatile boolean travado;
 
+    private final String nome;
+
     public KeycloakDeMentira() {
+        this(null);
+    }
+
+    /** O nome que ele dá a si mesmo, quando não é o endereço por onde a central o acha. */
+    public KeycloakDeMentira(String nome) {
+        this.nome = nome;
         try {
             servidor = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
         } catch (IOException e) {
             throw new IllegalStateException(e);
         }
         servidor.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
-        responde("/.well-known/openid-configuration", () -> "{\"issuer\":\"" + emissor() + "\",\"jwks_uri\":\"" + emissor() + "/chaves\"}");
+        responde("/.well-known/openid-configuration", () -> "{\"issuer\":\"" + emissor() + "\",\"jwks_uri\":\"" + endereco() + "/chaves\"}");
         responde("/chaves", () -> {
             buscasDeChaves.incrementAndGet();
             return new JWKSet(chave.toPublicJWK()).toString();
@@ -58,6 +66,10 @@ public final class KeycloakDeMentira {
     }
 
     public String emissor() {
+        return nome == null ? endereco() : nome;
+    }
+
+    public String endereco() {
         return "http://localhost:" + servidor.getAddress().getPort();
     }
 

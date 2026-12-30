@@ -37,11 +37,11 @@ final class ChavesDoKeycloak {
     private ChavesDoKeycloak() {
     }
 
-    /** Pergunta ao Keycloak onde estão as chaves, e confere que quem respondeu é o emissor esperado. */
-    static JWKSource<SecurityContext> de(String emissor, Duration guardadas) throws IOException {
+    /** Pergunta ao Keycloak onde estão as chaves, e confere que quem respondeu é o emissor esperado. O endereço é por onde a central o acha. */
+    static JWKSource<SecurityContext> de(String emissor, String endereco, Duration guardadas) throws IOException {
         DefaultResourceRetriever rede = new DefaultResourceRetriever(ESPERA_MS, ESPERA_MS, TAMANHO_MAXIMO);
         Map<?, ?> anuncio = JsonMapper.shared().readValue(
-                rede.retrieveResource(URI.create(emissor + "/.well-known/openid-configuration").toURL()).getContent(), Map.class);
+                rede.retrieveResource(URI.create(endereco + "/.well-known/openid-configuration").toURL()).getContent(), Map.class);
         if (!emissor.equals(anuncio.get("issuer")) || !(anuncio.get("jwks_uri") instanceof String chaves)) {
             throw new IOException("o anúncio do Keycloak não é o de " + emissor);
         }
