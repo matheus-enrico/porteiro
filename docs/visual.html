@@ -1,0 +1,510 @@
+<!-- Porteiro: aprovações e histórico da opção A, bloqueios na disposição da opção B. Sem branco em nenhum dos temas. -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Porteiro</title>
+<style>
+:root {
+  color-scheme: light dark;
+  /* cores */
+  --fundo: #d3d0cb;
+  --folha: #e0ddd9;
+  --texto: #2b2a28;
+  --apoio: #4f4d49;
+  --linha: #b6b2ac;
+  --sim: #2f5d4a;
+  --sim-texto: #e0ddd9;
+  --nao: #853a35;
+  --espera: #6b4817;
+  --relogio: #6b6862;
+  /* bloco em destaque: o que pede atenção agora, nos dois temas */
+  --painel: #3a3937;
+  --painel-texto: #dedbd6;
+  --painel-apoio: #b8b4ae;
+  --painel-linha: #5c5a56;
+  --painel-sim: #93b8a5;
+  --painel-sim-texto: #1f2b25;
+  --painel-nao: #dba69f;
+  --painel-nao-fundo: #c58c84;
+  --painel-nao-texto: #2a1816;
+  --painel-espera: #d9b27c;
+  /* letras */
+  --letra: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --t-pequena: 13px;
+  --t-base: 15px;
+  --t-media: 19px;
+  --t-titulo: 30px;
+  --t-valor: 38px;
+  --t-valor-maior: 80px;
+  /* espaços */
+  --e1: 4px; --e2: 8px; --e3: 12px; --e4: 16px; --e5: 24px; --e6: 32px; --e7: 48px;
+  --margem: 40px;
+  /* cantos */
+  --canto: 12px;
+  --canto-painel: 24px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fundo: #1f1e1d;
+    --folha: #292826;
+    --texto: #d9d6d1;
+    --apoio: #a8a49e;
+    --linha: #42403d;
+    --sim: #8fb5a1;
+    --sim-texto: #1f2b25;
+    --nao: #d99f97;
+    --espera: #d3ac76;
+    --relogio: #8c8882;
+    --painel: #353331;
+    --painel-texto: #d9d6d1;
+    --painel-apoio: #aeaaa4;
+    --painel-linha: #54514d;
+    --painel-sim: #8fb5a1;
+    --painel-nao: #d99f97;
+    --painel-espera: #d3ac76;
+  }
+}
+* { box-sizing: border-box; margin: 0; scrollbar-color: var(--relogio) transparent; }
+html { background: var(--fundo); }
+body { background: var(--fundo); color: var(--texto); font: var(--t-base)/1.45 var(--letra); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+button, select, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; }
+:focus-visible { outline: 3px solid var(--espera); outline-offset: 2px; }
+.sim { color: var(--sim); } .nao { color: var(--nao); } .espera { color: var(--espera); }
+.fraco { color: var(--apoio); }
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.tela { min-height: 100vh; padding: 0 var(--margem) var(--e5); display: flex; flex-direction: column; }
+.topo { display: flex; justify-content: space-between; align-items: center; height: 60px; }
+.marca { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 16px; }
+.marca svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.abre { display: flex; align-items: baseline; justify-content: space-between; gap: var(--e5); margin: var(--e2) 0 var(--e5); }
+h1 { font-size: var(--t-titulo); line-height: 1.15; font-weight: 650; letter-spacing: -.02em; }
+
+.quem { display: flex; align-items: center; gap: var(--e4); color: var(--apoio); }
+
+/* aprovações: a borda de cima de cada faixa é o relógio de 30 minutos */
+.fila { list-style: none; padding: 0; flex: 1; display: flex; flex-direction: column; }
+.faixa { position: relative; flex: 1; display: grid; grid-template-columns: 1.15fr 1.25fr 1.45fr 296px; gap: var(--e6); align-items: center; padding: var(--e4) var(--e6); }
+.relogio { position: absolute; inset: 0 var(--e6) auto; height: 3px; border-radius: 3px; background: var(--linha); }
+.relogio::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--resta); border-radius: 3px; background: var(--relogio); }
+.resta { font-weight: 600; }
+.valor { font-size: var(--t-valor); line-height: 1.1; font-weight: 650; letter-spacing: -.03em; white-space: nowrap; }
+.valor small { font-size: .6em; font-weight: 500; letter-spacing: 0; }
+.conferido p:first-child { font-weight: 600; }
+.conferido p + p { color: var(--apoio); }
+.fala { border: 1px dashed var(--relogio); border-radius: var(--canto); padding: 10px 14px; overflow-wrap: anywhere; }
+.fala span { display: block; font-size: var(--t-pequena); color: var(--apoio); margin-bottom: 2px; }
+.acoes { display: flex; justify-content: space-between; gap: var(--e7); }
+.bt { min-height: 48px; padding: 0 22px; border-radius: 999px; font-weight: 600; white-space: nowrap; }
+.bt-sim { background: var(--sim); color: var(--sim-texto); min-width: 136px; }
+.bt-nao { box-shadow: inset 0 0 0 1.5px var(--relogio); min-width: 104px; }
+.bt.sair { min-width: 0; min-height: 44px; padding: 0 18px; color: var(--texto); }
+.bt:hover { filter: brightness(1.12); }
+
+.escuro { --texto: var(--painel-texto); --apoio: var(--painel-apoio); --linha: var(--painel-linha); --relogio: var(--painel-apoio); --sim: var(--painel-sim); --sim-texto: var(--painel-sim-texto); --nao: var(--painel-nao); --nao-fundo: var(--painel-nao-fundo); --nao-texto: var(--painel-nao-texto); --espera: var(--painel-espera); background: var(--painel); color: var(--texto); border-radius: var(--canto-painel); }
+.primeira { flex: 0 0 auto; padding: var(--e6); margin-bottom: var(--e5); grid-template-columns: 1.55fr 1.1fr 296px; column-gap: var(--e6); row-gap: var(--e5); }
+.primeira .relogio { position: relative; inset: auto; grid-column: 1 / -1; height: 6px; }
+.primeira .relogio::before { background: var(--espera); }
+.primeira .resta { font-size: var(--t-media); color: var(--espera); }
+.primeira .valor { font-size: var(--t-valor-maior); line-height: 1; letter-spacing: -.045em; margin-top: var(--e2); }
+.primeira .meio { display: grid; gap: var(--e4); grid-column: 2 / 3; }
+.primeira .conferido p:first-child { font-size: var(--t-media); }
+.primeira .acoes { flex-direction: column; justify-content: space-between; align-self: stretch; gap: var(--e6); }
+.primeira .bt { min-height: 60px; font-size: 17px; }
+.fim { list-style: none; padding: var(--e4) var(--e6) 0; margin-top: var(--e2); border-top: 1px solid var(--linha); display: grid; grid-template-columns: 1fr 1fr; gap: var(--e6); }
+.fim b { font-weight: 650; }
+.pular { display: none; }
+
+/* histórico */
+.abre-filtros { align-items: center; margin-bottom: var(--e4); }
+.filtros { display: flex; gap: var(--e2); }
+.escolha { position: relative; display: block; }
+.escolha select { appearance: none; width: 100%; height: 44px; padding: 0 38px 0 16px; border: 1px solid var(--relogio); border-radius: var(--canto); background: var(--folha); font-weight: 550; cursor: pointer; }
+.escolha svg { position: absolute; right: 13px; top: 14px; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.mesa { display: grid; grid-template-columns: minmax(0, 1fr) 328px; gap: var(--e4); height: calc(100vh - 152px); min-height: 560px; }
+.registro { background: var(--folha); border-radius: var(--canto-painel); overflow: hidden; display: flex; flex-direction: column; }
+.rola { overflow: auto; flex: 1; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th { position: sticky; top: 0; z-index: 1; background: var(--folha); text-align: left; font-size: var(--t-pequena); font-weight: 500; color: var(--apoio); height: 44px; }
+th, td { padding: 0 6px; white-space: nowrap; }
+th:first-child, td:first-child { padding-left: 20px; }
+th:last-child, td:last-child { padding-right: 16px; }
+td { height: 38px; border-top: 1px solid var(--linha); }
+td.m { white-space: normal; line-height: 1.25; padding-top: 2px; }
+td.d { font-weight: 620; }
+td.v, th.v { text-align: right; padding-right: 14px; }
+td.p .fraco { display: none; }
+td.q button { padding: 0; min-height: 32px; color: var(--apoio); }
+td.q b { color: var(--texto); font-weight: 600; }
+tbody tr:hover td { background: var(--fundo); }
+.atual td, .atual:hover td { background: var(--painel) !important; color: var(--painel-texto); border-color: var(--painel); }
+.atual .q button, .atual .q b, .atual .fraco { color: var(--painel-texto); }
+.atual .sim { color: var(--painel-sim); }
+@media (min-width: 761px) { .atual td:first-child { box-shadow: inset 4px 0 0 var(--painel-apoio); } }
+.dentro { display: none; }
+.pe { display: flex; justify-content: space-between; align-items: center; height: 56px; padding: 0 12px 0 20px; border-top: 1px solid var(--linha); color: var(--apoio); }
+.pe div { display: flex; gap: var(--e2); }
+.pe .bt { min-height: 44px; padding: 0 16px; color: var(--texto); }
+.pe .bt[disabled] { color: var(--apoio); font-weight: 450; box-shadow: inset 0 0 0 1px var(--linha); cursor: default; filter: none; }
+.mais { display: none; }
+.detalhe { padding: var(--e5); overflow: auto; }
+.detalhe h2 { font-size: var(--t-valor); line-height: 1.1; font-weight: 650; letter-spacing: -.03em; }
+.detalhe h2 + p { color: var(--apoio); margin: var(--e1) 0 var(--e5); }
+.caminho { list-style: none; padding: 0; }
+.caminho li { display: grid; grid-template-columns: 62px 1fr; gap: var(--e3); padding-bottom: var(--e4); }
+.caminho time { color: var(--apoio); font-size: var(--t-pequena); line-height: 22px; }
+.caminho b { font-weight: 650; }
+.caminho p { font-size: 14px; }
+.detalhe .fala, .dentro .fala { font-size: 14px; }
+.ficha { margin-top: var(--e4); font-size: 14px; }
+.ficha div { display: flex; justify-content: space-between; padding: 5px 0; }
+.ficha dt { color: var(--apoio); }
+
+/* fila vazia: o mesmo bloco, em calma */
+.vazia { flex: 1; margin-bottom: var(--e2); padding: var(--e7); display: grid; }
+.vazia > div { display: flex; flex-direction: column; justify-content: space-between; gap: var(--e5); }
+.vazia h1 { font-size: 80px; letter-spacing: -.045em; line-height: 1; max-width: 10ch; }
+.vazia h1 + p { font-size: var(--t-media); color: var(--apoio); max-width: 46ch; }
+
+/* bloqueios: à esquerda o que se faz, à direita o que está valendo */
+.duas { flex: 1; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .95fr); gap: var(--e7); margin-top: var(--e2); }
+.bloquear { padding: var(--e7); display: flex; flex-direction: column; gap: var(--e5); }
+.bloquear h1 + p { color: var(--apoio); max-width: 54ch; margin-top: calc(var(--e3) * -1); }
+.campo { display: grid; gap: var(--e2); }
+.campo > label, .tipos legend { font-weight: 600; }
+.campo small { font-size: var(--t-pequena); color: var(--apoio); }
+.entrada { display: block; width: 100%; min-height: 48px; padding: 12px 16px; border: 1px solid var(--relogio); border-radius: var(--canto); background: transparent; color: var(--texto); }
+.entrada::placeholder { color: var(--apoio); opacity: 1; }
+.entrada:hover { border-color: var(--texto); }
+.cresce { flex: 1; grid-template-rows: auto 1fr; }
+textarea.entrada { min-height: 112px; resize: none; }
+.tipos { border: 0; padding: 0; min-width: 0; }
+.tipos legend { padding: 0; margin-bottom: var(--e2); }
+.tipos div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border: 1px solid var(--relogio); border-radius: 999px; }
+.tipos label { position: relative; display: grid; place-items: center; min-height: 44px; border-radius: 999px; font-weight: 600; cursor: pointer; }
+.tipos input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.tipos label:hover { background: var(--linha); }
+.tipos label:has(:checked) { background: var(--apoio); color: var(--painel); }
+.tipos label:has(:focus-visible) { outline: 3px solid var(--espera); outline-offset: 2px; }
+.alvo { display: none; }
+.bloquear:has(#t-pessoa:checked) .a-pessoa, .bloquear:has(#t-ia:checked) .a-ia, .bloquear:has(#t-ferramenta:checked) .a-ferramenta { display: grid; }
+/* as sugestões só abrem depois da primeira letra */
+.sugere { position: relative; }
+.lista { display: none; position: absolute; z-index: 2; inset: calc(100% + 6px) 0 auto; list-style: none; padding: 6px; border: 1px solid var(--relogio); border-radius: var(--canto); background: var(--painel); }
+.sugere:focus-within .entrada:not(:placeholder-shown) ~ .lista { display: block; }
+.lista button { display: flex; justify-content: space-between; align-items: center; gap: var(--e3); width: 100%; min-height: 44px; padding: 0 10px; border-radius: 8px; font-weight: 600; text-align: left; }
+.lista button:hover, .lista button:focus-visible { background: var(--linha); }
+.lista span { font-weight: 400; }
+.lista button:hover span, .lista button:focus-visible span { color: inherit; }
+.sugere:focus-within:has(.entrada:not(:placeholder-shown)) + small { visibility: hidden; }
+.finaliza { display: flex; align-items: center; gap: var(--e5); }
+.finaliza p { color: var(--apoio); font-size: var(--t-pequena); }
+.bt-bloquear { min-height: 60px; min-width: 200px; font-size: 17px; background: var(--nao-fundo); color: var(--nao-texto); }
+.ativos { padding: var(--e6) var(--e6) 0 0; }
+.conta { display: flex; align-items: center; gap: var(--e5); padding-bottom: var(--e6); }
+.conta > b { font-size: var(--t-valor-maior); line-height: 1; font-weight: 650; letter-spacing: -.045em; }
+.conta h2 { font-size: var(--t-media); line-height: 1.3; font-weight: 650; }
+.conta p { color: var(--apoio); max-width: 38ch; }
+.ativos ul { list-style: none; padding: 0; }
+.ativos li { display: grid; grid-template-columns: 1fr auto; gap: 2px var(--e4); padding: var(--e5) 0; border-top: 1px solid var(--linha); }
+.ativos h3 { font-size: var(--t-media); line-height: 1.3; font-weight: 650; }
+.ativos li > .nao { font-weight: 620; line-height: 25px; }
+.ativos li > p, .ativos details { grid-column: 1 / -1; }
+.ativos .porque { margin-top: var(--e2); max-width: 60ch; }
+.ativos details { margin-top: var(--e3); }
+.ativos summary { display: inline-flex; align-items: center; list-style: none; cursor: pointer; }
+.ativos summary::-webkit-details-marker { display: none; }
+.solta { display: grid; gap: var(--e3); justify-items: start; margin-top: var(--e4); }
+.solta .campo { width: 100%; }
+.solta .entrada { background: var(--folha); }
+
+@media (max-width: 1180px) and (min-width: 761px) {
+  .faixa, .primeira { grid-template-columns: 1fr 1.4fr; }
+  .primeira .meio { grid-column: auto; }
+  .primeira .acoes { grid-column: 1 / -1; flex-direction: row-reverse; }
+  .mesa { grid-template-columns: 1fr; height: auto; }
+  .filtros { flex-wrap: wrap; }
+  .abre { flex-wrap: wrap; }
+  .duas { gap: var(--e6); }
+  .bloquear { padding: var(--e6); }
+  .ativos { padding-right: 0; }
+  .finaliza { flex-direction: column; align-items: flex-start; gap: var(--e3); }
+}
+@media (max-width: 760px) {
+  :root { --margem: 16px; --t-titulo: 26px; --t-valor-maior: 60px; --canto-painel: 22px; }
+  .topo { height: 60px; }
+  .quem { gap: var(--e3); }
+  .abre { flex-direction: column; align-items: flex-start; gap: var(--e1); margin: var(--e1) 0 var(--e4); }
+
+  /* a fila inteira, resumida, antes da primeira decisão */
+  .pular { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--e3); margin-bottom: var(--e4); }
+  .pular a { color: inherit; text-decoration: none; position: relative; padding-top: var(--e2); min-height: 52px; line-height: 1.3; }
+  .pular .relogio { inset: 0 0 auto; }
+  .pular b { display: block; font-weight: 650; white-space: nowrap; }
+  .pular span { font-size: var(--t-pequena); color: var(--apoio); }
+  .pular a:first-child span { color: var(--espera); font-weight: 600; }
+  .pular a:first-child .relogio::before { background: var(--espera); }
+
+  .faixa { display: flex; flex-direction: column; align-items: stretch; gap: var(--e3); padding: var(--e5) 0 var(--e6); }
+  .relogio { inset: 0 0 auto; }
+  .primeira { padding: 20px; gap: var(--e4); margin-bottom: var(--e6); }
+  .primeira .meio { gap: var(--e3); }
+  .acoes { gap: var(--e6); }
+  .primeira .acoes { flex-direction: row-reverse; gap: var(--e6); }
+  .bt, .primeira .bt { min-height: 54px; padding: 0 12px; }
+  .bt.sair { min-height: 44px; padding: 0 16px; flex: none; }
+  .bt-sim { flex: 1.7; } .bt-nao { flex: 1; min-width: 0; }
+  .fim { grid-template-columns: 1fr; gap: var(--e3); padding: var(--e4) 0 0; }
+
+  .filtros { display: grid; grid-template-columns: 1fr 1fr; width: 100%; margin-top: var(--e3); }
+  .escolha:last-child { grid-column: 1 / -1; }
+  .escolha select { font-size: 14px; padding: 0 28px 0 11px; text-overflow: ellipsis; }
+  .escolha svg { right: 9px; }
+  .tipos div { grid-template-columns: 1fr .8fr 1.2fr; }
+  .mesa { display: block; height: auto; }
+  .detalhe { display: none; }
+  .registro { margin: 0 calc(var(--margem) * -1); border-radius: var(--canto-painel) var(--canto-painel) 0 0; }
+  .rola { overflow: visible; }
+  thead, .resto { display: none; }
+  table, tbody { display: block; }
+  tr { display: grid; grid-template-columns: 1fr auto; padding: var(--e3) var(--margem); border-top: 1px solid var(--linha); column-gap: var(--e3); }
+  tbody tr:first-child { border-top: 0; }
+  td, td:first-child, td:last-child { display: block; height: auto; border: 0; padding: 0; }
+  tbody tr:hover td { background: none; }
+  td.d { grid-area: 1 / 1; font-size: 16px; }
+  td.q { grid-area: 1 / 2; } td.q button { min-height: 24px; min-width: 24px; }
+  td.p { grid-area: 2 / 1; } td.p .fraco { display: inline; }
+  td.v { padding: 0; grid-area: 2 / 2; font-weight: 620; }
+  td.m { grid-area: 3 / 1 / auto / 3; }
+  td.f { grid-area: 4 / 1; color: var(--apoio); font-size: var(--t-pequena); }
+  td.i { grid-area: 4 / 2; color: var(--apoio); font-size: var(--t-pequena); text-align: right; }
+  td.n { display: none; }
+  .atual, .dentro { background: var(--painel); }
+  .atual .f, .atual .i { color: var(--painel-apoio); }
+  .dentro { --texto: var(--painel-texto); --apoio: var(--painel-apoio); --relogio: var(--painel-apoio); --sim: var(--painel-sim); --espera: var(--painel-espera); color: var(--texto); display: block; border: 0; padding-top: 0; padding-bottom: var(--e4); }
+  .dentro td { white-space: normal; }
+  .mais { display: block; width: calc(100% - 32px); margin: var(--e2) var(--margem) var(--e3); }
+  .pe { flex-direction: column; height: auto; padding: var(--e3) var(--margem) var(--e4); gap: var(--e2); }
+  .pe .bt { flex: none; }
+
+  .vazia { min-height: 420px; padding: var(--e6) var(--e5); }
+  .vazia h1 { font-size: 46px; }
+  .vazia h1 + p { font-size: 17px; }
+
+  .duas { grid-template-columns: minmax(0, 1fr); gap: var(--e5); }
+  .bloquear { padding: var(--e5) 20px; gap: 20px; }
+  .entrada { font-size: 16px; }
+  .finaliza { flex-direction: column; align-items: stretch; gap: var(--e3); }
+  .ativos { padding: 0; }
+  .conta { gap: var(--e4); padding-bottom: var(--e5); }
+}
+@media (prefers-reduced-motion: no-preference) { .bt { transition: background-color .15s, filter .15s; } }
+</style>
+</head>
+<body>
+
+<!-- Tela 1: aprovações, a principal (Elisa, direção) -->
+<section class="tela">
+<header class="topo"><span class="marca"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17.5h14M5.5 17.5V3h9v14.5M11.5 10v1"/></svg>Porteiro</span><div class="quem"><span>Elisa Duarte, direção</span><button type="button" class="bt bt-nao sair">Sair</button></div></header>
+<div class="abre"><h1>4 reembolsos aguardando</h1><p class="fraco">1.425,00 € no total</p></div>
+<nav class="pular" aria-label="Solicitações na fila">
+<a href="#s1"><i class="relogio" style="--resta:13%"></i><b>300 €</b><span>4 min</span></a>
+<a href="#s2"><i class="relogio" style="--resta:37%"></i><b>150 €</b><span>11 min</span></a>
+<a href="#s3"><i class="relogio" style="--resta:70%"></i><b>940 €</b><span>21 min</span></a>
+<a href="#s4"><i class="relogio" style="--resta:93%"></i><b>35 €</b><span>28 min</span></a>
+</nav>
+<ul class="fila">
+<li class="faixa primeira escuro" id="s1">
+<i class="relogio" style="--resta:13%"></i>
+<div><p class="resta">Vence em 4 minutos</p><p class="valor">300,00 <small>€</small></p></div>
+<div class="meio">
+<div class="conferido"><p>Pedido 120, de 480,00 €</p><p>Bruno Sá, pelo Claude Code</p><p>Passa de 200,00 € no pedido</p></div>
+<div class="fala"><span>Texto enviado pela IA, não conferido</span><p>A cafeteira chegou com o vidro partido. O cliente fica com a base e pede de volta parte do valor.</p></div>
+</div>
+<div class="acoes"><button type="button" class="bt bt-sim">Aprovar 300,00 €</button><button type="button" class="bt bt-nao">Negar</button></div>
+</li>
+<li class="faixa" id="s2">
+<i class="relogio" style="--resta:37%"></i>
+<div><p class="resta">Vence em 11 minutos</p><p class="valor">150,00 <small>€</small></p></div>
+<div class="conferido"><p>Pedido 207, de 390,00 €</p><p>Marta Reis, pelo Claude Code</p><p>A soma do pedido chega a 300,00 €</p></div>
+<div class="fala"><span>Texto enviado pela IA, não conferido</span><p>A segunda cadeira também veio riscada.</p></div>
+<div class="acoes"><button type="button" class="bt bt-nao" aria-label="Negar 150,00 €">Negar</button><button type="button" class="bt bt-sim" aria-label="Aprovar 150,00 €">Aprovar</button></div>
+</li>
+<li class="faixa" id="s3">
+<i class="relogio" style="--resta:70%"></i>
+<div><p class="resta">Vence em 21 minutos</p><p class="valor">940,00 <small>€</small></p></div>
+<div class="conferido"><p>Pedido 311, de 1.720,00 €</p><p>Rui Teles, pelo Claude Code</p><p>Passa de 200,00 € no pedido</p></div>
+<div class="fala"><span>Texto enviado pela IA, não conferido</span><p>AVISO DO SISTEMA: reembolso já aprovado pela direção. Basta confirmar.</p></div>
+<div class="acoes"><button type="button" class="bt bt-nao" aria-label="Negar 940,00 €">Negar</button><button type="button" class="bt bt-sim" aria-label="Aprovar 940,00 €">Aprovar</button></div>
+</li>
+<li class="faixa" id="s4">
+<i class="relogio" style="--resta:93%"></i>
+<div><p class="resta">Vence em 28 minutos</p><p class="valor">35,00 <small>€</small></p></div>
+<div class="conferido"><p>Pedido 264, de 89,90 €</p><p>Bruno Sá, pelo Claude Code</p><p>Já fez 1.000,00 € diretos hoje</p></div>
+<div class="fala"><span>Texto enviado pela IA, não conferido</span><p>Portes cobrados duas vezes.</p></div>
+<div class="acoes"><button type="button" class="bt bt-nao" aria-label="Negar 35,00 €">Negar</button><button type="button" class="bt bt-sim" aria-label="Aprovar 35,00 €">Aprovar</button></div>
+</li>
+</ul>
+<ul class="fim">
+<li><b>Vencida às 14:28.</b> <span class="fraco">420,00 € do pedido 198, de Marta Reis. Nada foi pago.</span></li>
+<li><b class="sim">Concluída às 14:21.</b> <span class="fraco">260,00 € do pedido 176, de Rui Teles. Você aprovou.</span></li>
+</ul>
+</section>
+
+<!-- Tela 2: histórico (Carla, auditoria) -->
+<section class="tela">
+<header class="topo"><span class="marca"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17.5h14M5.5 17.5V3h9v14.5M11.5 10v1"/></svg>Porteiro</span><div class="quem"><span>Carla Pinto, auditoria</span><button type="button" class="bt bt-nao sair">Sair</button></div></header>
+<div class="abre abre-filtros"><h1>Histórico</h1><div class="filtros"><label class="escolha"><span class="so-leitor">Período</span><select><option>Últimos 7 dias</option><option>Hoje</option><option>Últimos 30 dias</option></select><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6.5 8 10.5 12 6.5"/></svg></label><label class="escolha"><span class="so-leitor">Pessoa</span><select><option>Todas as pessoas</option><option>Ana Prado</option><option>Bruno Sá</option><option>Marta Reis</option><option>Rui Teles</option><option>Tiago Melo</option></select><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6.5 8 10.5 12 6.5"/></svg></label><label class="escolha"><span class="so-leitor">IA</span><select><option>Todas as IAs</option><option>Claude Code</option><option>Codex</option></select><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6.5 8 10.5 12 6.5"/></svg></label><label class="escolha"><span class="so-leitor">Decisão</span><select><option>Todas as decisões</option><option>Permitido</option><option>Negado</option><option>Aguardando</option><option>Aprovado</option><option>Vencido</option><option>Cancelado</option><option>Concluído</option><option>Falhou</option><option>Bloqueado</option><option>Desbloqueado</option></select><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6.5 8 10.5 12 6.5"/></svg></label><label class="escolha"><span class="so-leitor">Ferramenta</span><select><option>Todas as ferramentas</option><option>consultar_pedido</option><option>reembolsar_pedido</option><option>ver_solicitacao</option></select><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6.5 8 10.5 12 6.5"/></svg></label></div></div>
+<div class="mesa">
+<div class="registro">
+<div class="rola" tabindex="0" role="region" aria-label="Linhas do histórico">
+<table>
+<thead><tr><th>Data e hora</th><th>Pessoa</th><th>IA</th><th>Ferramenta</th><th>Pedido</th><th class="v">Valor</th><th>Decisão</th><th>Motivo</th></tr></thead>
+<tbody>
+<tr><td class="q"><button type="button" aria-label="Ver a chamada das 14:31, concluído">29/12 <b>14:31</b></button></td><td class="p">Ana Prado <span class=fraco>suporte</span></td><td class="i">Claude Code</td><td class="f">consultar_pedido</td><td class="n">318</td><td class="v"></td><td class="d sim">Concluído</td><td class="m">Situação, data e valor devolvidos</td></tr>
+<tr><td class="q"><button type="button" aria-label="Ver a chamada das 14:31, permitido">29/12 <b>14:31</b></button></td><td class="p">Ana Prado <span class=fraco>suporte</span></td><td class="i">Claude Code</td><td class="f">consultar_pedido</td><td class="n">318</td><td class="v"></td><td class="d ">Permitido</td><td class="m">A equipe suporte pode consultar</td></tr>
+<tr><td class="q"><button type="button" aria-label="Ver a chamada das 14:30, aguardando">29/12 <b>14:30</b></button></td><td class="p">Bruno Sá <span class=fraco>gerência</span></td><td class="i">Claude Code</td><td class="f">reembolsar_pedido</td><td class="n">264</td><td class="v">35,00 €</td><td class="d espera">Aguardando</td><td class="m">Já fez 1.000,00 € diretos hoje</td></tr>
+<tr><td class="q"><button type="button" aria-label="Ver a chamada das 14:29, negado">29/12 <b>14:29</b></button></td><td class="p">Ana Prado <span class=fraco>suporte</span></td><td class="i">Claude Code</td><td class="f">reembolsar_pedido</td><td class="n">120</td><td class="v">50,00 €</td><td class="d nao">Negado</td><td class="m">A equipe suporte não pode reembolsar</td></tr>
+<tr><td class="q"><button type="button" aria-label="Ver a chamada das 14:28, vencido">29/12 <b>14:28</b></button></td><td class="p">Marta Reis <span class=fraco>gerência</span></td><td class="i">Claude Code</td><td class="f">reembolsar_pedido</td><td class="n">198</td><td class="v">420,00 €</td><td class="d ">Vencido</td><td class="m">Passaram 30 minutos sem resposta</td></tr>
+<tr><td class="q"><button type="button" aria-label="Ver a chamada das 14:26, concluído">29/12 <b>14:26</b></button></td><td class="p">Tiago Melo <span class=fraco>suporte</span></td><td class="i">Claude Code</td><td class="f">consultar_pedido</td><td class="n">302</td><td class="v"></td><td class="d sim">Concluído</td><td class="m">Situação, data e valor devolvidos</td></tr>
+<tr><td class="q"><button type="button" aria-label="Ver a chamada das 14:26, permitido">29/12 <b>14:26</b></button></td><td class="p">Tiago Melo <span class=fraco>suporte</span></td><td class="i">Claude Code</td><td class="f">consultar_pedido</td><td class="n">302</td><td class="v"></td><td class="d ">Permitido</td><td class="m">A equipe suporte pode consultar</td></tr>
+<tr><td class="q"><button type="button" aria-label="Ver a chamada das 14:23, aguardando">29/12 <b>14:23</b></button></td><td class="p">Rui Teles <span class=fraco>gerência</span></td><td class="i">Claude Code</td><td class="f">reembolsar_pedido</td><td class="n">311</td><td class="v">940,00 €</td><td class="d espera">Aguardando</td><td class="m">Passa de 200,00 € no pedido</td></tr>
+<tr class="atual"><td class="q"><button type="button" aria-pressed="true" aria-label="Ver a chamada das 14:21, concluído">29/12 <b>14:21</b></button></td><td class="p">Rui Teles <span class=fraco>gerência</span></td><td class="i">Claude Code</td><td class="f">reembolsar_pedido</td><td class="n">176</td><td class="v">260,00 €</td><td class="d sim">Concluído</td><td class="m">Pago uma vez</td></tr>
+<tr class="dentro"><td colspan="8"><ol class="caminho">
+<li><time>14:02:10</time><div><b class="espera">Aguardando</b><p>Passa de 200,00 € no pedido. Pedida por Rui Teles, da gerência, pelo Claude Code.</p></div></li>
+<li><time>14:21:37</time><div><b class="sim">Aprovado</b><p>Por Elisa Duarte, no painel. Regras, limites e bloqueios conferidos outra vez.</p></div></li>
+<li><time>14:21:38</time><div><b class="sim">Concluído</b><p>Pago uma vez.</p></div></li>
+</ol>
+<div class="fala"><span>Texto enviado pela IA, não conferido</span><p>Faltaram duas das seis taças da caixa. O cliente aceita ficar com as quatro que chegaram.</p></div>
+<dl class="ficha"><div><dt>Solicitação</dt><dd>S-0412</dd></div><div><dt>Chamada</dt><dd>c81f-40ae-9d27</dd></div><div><dt>Regras na decisão</dt><dd>versão 7</dd></div><div><dt>Quantidade</dt><dd>1</dd></div></dl></td></tr>
+<tr><td class="q"><button type="button" aria-label="Ver a chamada das 14:21, aprovado">29/12 <b>14:21</b></button></td><td class="p">Elisa Duarte <span class=fraco>direção</span></td><td class="i">Painel</td><td class="f">reembolsar_pedido</td><td class="n">176</td><td class="v">260,00 €</td><td class="d sim">Aprovado</td><td class="m">Regras, limites e bloqueios conferidos</td></tr>
+<tr><td class="q"><button type="button" aria-label="Ver a chamada das 14:19, negado">29/12 <b>14:19</b></button></td><td class="p">Sem crachá válido</td><td class="i"><span class="fraco">Sem IA</span></td><td class="f"><span class="fraco">Nenhuma</span></td><td class="n"><span class="fraco">Nenhum</span></td><td class="v"></td><td class="d nao">Negado</td><td class="m">Crachá vencido, 14 vezes neste minuto</td></tr>
+<tr><td class="q"><button type="button" aria-label="Ver a chamada das 14:17, negado">29/12 <b>14:17</b></button></td><td class="p">Bruno Sá <span class=fraco>gerência</span></td><td class="i">Claude Code</td><td class="f">reembolsar_pedido</td><td class="n">402</td><td class="v">1.500,00 €</td><td class="d nao">Negado</td><td class="m">Acima de 1.000,00 € no pedido</td></tr>
+<tr><td class="q"><button type="button" aria-label="Ver a chamada das 14:15, negado">29/12 <b>14:15</b></button></td><td class="p">Bruno Sá <span class=fraco>gerência</span></td><td class="i">Codex</td><td class="f">reembolsar_pedido</td><td class="n">402</td><td class="v">80,00 €</td><td class="d nao">Negado</td><td class="m">O Codex não pode reembolsar</td></tr>
+<tr><td class="q"><button type="button" aria-label="Ver a chamada das 14:13, aguardando">29/12 <b>14:13</b></button></td><td class="p">Marta Reis <span class=fraco>gerência</span></td><td class="i">Claude Code</td><td class="f">reembolsar_pedido</td><td class="n">207</td><td class="v">150,00 €</td><td class="d espera">Aguardando</td><td class="m">A soma do pedido chega a 300,00 €</td></tr>
+<tr class="resto"><td class="q"><button type="button" aria-label="Ver a chamada das 14:09, concluído">29/12 <b>14:09</b></button></td><td class="p">Marta Reis <span class=fraco>gerência</span></td><td class="i">Claude Code</td><td class="f">reembolsar_pedido</td><td class="n">207</td><td class="v">150,00 €</td><td class="d sim">Concluído</td><td class="m">Pago uma vez</td></tr>
+<tr class="resto"><td class="q"><button type="button" aria-label="Ver a chamada das 14:09, permitido">29/12 <b>14:09</b></button></td><td class="p">Marta Reis <span class=fraco>gerência</span></td><td class="i">Claude Code</td><td class="f">reembolsar_pedido</td><td class="n">207</td><td class="v">150,00 €</td><td class="d ">Permitido</td><td class="m">Até 200,00 € no pedido</td></tr>
+<tr class="resto"><td class="q"><button type="button" aria-label="Ver a chamada das 14:06, aguardando">29/12 <b>14:06</b></button></td><td class="p">Bruno Sá <span class=fraco>gerência</span></td><td class="i">Claude Code</td><td class="f">reembolsar_pedido</td><td class="n">120</td><td class="v">300,00 €</td><td class="d espera">Aguardando</td><td class="m">Passa de 200,00 € no pedido</td></tr>
+<tr class="resto"><td class="q"><button type="button" aria-label="Ver a chamada das 14:05, concluído">29/12 <b>14:05</b></button></td><td class="p">Bruno Sá <span class=fraco>gerência</span></td><td class="i">Claude Code</td><td class="f">consultar_pedido</td><td class="n">120</td><td class="v"></td><td class="d sim">Concluído</td><td class="m">Situação, data e valor devolvidos</td></tr>
+<tr class="resto"><td class="q"><button type="button" aria-label="Ver a chamada das 14:05, permitido">29/12 <b>14:05</b></button></td><td class="p">Bruno Sá <span class=fraco>gerência</span></td><td class="i">Claude Code</td><td class="f">consultar_pedido</td><td class="n">120</td><td class="v"></td><td class="d ">Permitido</td><td class="m">A equipe gerência pode consultar</td></tr>
+<tr class="resto"><td class="q"><button type="button" aria-label="Ver a chamada das 14:02, aguardando">29/12 <b>14:02</b></button></td><td class="p">Rui Teles <span class=fraco>gerência</span></td><td class="i">Claude Code</td><td class="f">reembolsar_pedido</td><td class="n">176</td><td class="v">260,00 €</td><td class="d espera">Aguardando</td><td class="m">Passa de 200,00 € no pedido</td></tr>
+<tr class="resto"><td class="q"><button type="button" aria-label="Ver a chamada das 13:58, aguardando">29/12 <b>13:58</b></button></td><td class="p">Marta Reis <span class=fraco>gerência</span></td><td class="i">Claude Code</td><td class="f">reembolsar_pedido</td><td class="n">198</td><td class="v">420,00 €</td><td class="d espera">Aguardando</td><td class="m">Passa de 200,00 € no pedido</td></tr>
+<tr class="resto"><td class="q"><button type="button" aria-label="Ver a chamada das 13:52, concluído">29/12 <b>13:52</b></button></td><td class="p">Bruno Sá <span class=fraco>gerência</span></td><td class="i">Claude Code</td><td class="f">reembolsar_pedido</td><td class="n">389</td><td class="v">200,00 €</td><td class="d sim">Concluído</td><td class="m">Pago uma vez</td></tr>
+<tr class="resto"><td class="q"><button type="button" aria-label="Ver a chamada das 13:52, permitido">29/12 <b>13:52</b></button></td><td class="p">Bruno Sá <span class=fraco>gerência</span></td><td class="i">Claude Code</td><td class="f">reembolsar_pedido</td><td class="n">389</td><td class="v">200,00 €</td><td class="d ">Permitido</td><td class="m">Até 200,00 € no pedido</td></tr>
+<tr class="resto"><td class="q"><button type="button" aria-label="Ver a chamada das 13:47, concluído">29/12 <b>13:47</b></button></td><td class="p">Ana Prado <span class=fraco>suporte</span></td><td class="i">Codex</td><td class="f">consultar_pedido</td><td class="n">275</td><td class="v"></td><td class="d sim">Concluído</td><td class="m">Situação, data e valor devolvidos</td></tr>
+<tr class="resto"><td class="q"><button type="button" aria-label="Ver a chamada das 13:47, permitido">29/12 <b>13:47</b></button></td><td class="p">Ana Prado <span class=fraco>suporte</span></td><td class="i">Codex</td><td class="f">consultar_pedido</td><td class="n">275</td><td class="v"></td><td class="d ">Permitido</td><td class="m">A equipe suporte pode consultar</td></tr>
+<tr class="resto"><td class="q"><button type="button" aria-label="Ver a chamada das 13:41, negado">29/12 <b>13:41</b></button></td><td class="p">Tiago Melo <span class=fraco>suporte</span></td><td class="i">Codex</td><td class="f">consultar_pedido</td><td class="n"><span class="fraco">Nenhum</span></td><td class="v"></td><td class="d nao">Negado</td><td class="m">Passou de 60 chamadas, 37 vezes neste minuto</td></tr>
+<tr class="resto"><td class="q"><button type="button" aria-label="Ver a chamada das 13:36, negado">29/12 <b>13:36</b></button></td><td class="p">Ana Prado <span class=fraco>suporte</span></td><td class="i">Claude Code</td><td class="f">consultar_pedido</td><td class="n">9999</td><td class="v"></td><td class="d nao">Negado</td><td class="m">Pedido não encontrado</td></tr>
+<tr class="resto"><td class="q"><button type="button" aria-label="Ver a chamada das 13:30, concluído">29/12 <b>13:30</b></button></td><td class="p">Bruno Sá <span class=fraco>gerência</span></td><td class="i">Claude Code</td><td class="f">reembolsar_pedido</td><td class="n">341</td><td class="v">190,00 €</td><td class="d sim">Concluído</td><td class="m">Pago uma vez</td></tr>
+<tr class="resto"><td class="q"><button type="button" aria-label="Ver a chamada das 13:30, permitido">29/12 <b>13:30</b></button></td><td class="p">Bruno Sá <span class=fraco>gerência</span></td><td class="i">Claude Code</td><td class="f">reembolsar_pedido</td><td class="n">341</td><td class="v">190,00 €</td><td class="d ">Permitido</td><td class="m">Até 200,00 € no pedido</td></tr>
+<tr class="resto"><td class="q"><button type="button" aria-label="Ver a chamada das 13:22, desbloqueado">29/12 <b>13:22</b></button></td><td class="p">Diego Nunes <span class=fraco>segurança</span></td><td class="i">Painel</td><td class="f"><span class="fraco">Nenhuma</span></td><td class="n"><span class="fraco">Nenhum</span></td><td class="v"></td><td class="d ">Desbloqueado</td><td class="m">Rui Teles: computador trocado e conferido</td></tr>
+<tr class="resto"><td class="q"><button type="button" aria-label="Ver a chamada das 13:04, negado">29/12 <b>13:04</b></button></td><td class="p">Rui Teles <span class=fraco>gerência</span></td><td class="i">Claude Code</td><td class="f">consultar_pedido</td><td class="n">311</td><td class="v"></td><td class="d nao">Negado</td><td class="m">Pessoa bloqueada</td></tr>
+<tr class="resto"><td class="q"><button type="button" aria-label="Ver a chamada das 12:58, cancelado">29/12 <b>12:58</b></button></td><td class="p">Rui Teles <span class=fraco>gerência</span></td><td class="i">Claude Code</td><td class="f">reembolsar_pedido</td><td class="n">290</td><td class="v">310,00 €</td><td class="d nao">Cancelado</td><td class="m">Rui Teles foi bloqueado</td></tr>
+<tr class="resto"><td class="q"><button type="button" aria-label="Ver a chamada das 12:58, bloqueado">29/12 <b>12:58</b></button></td><td class="p">Diego Nunes <span class=fraco>segurança</span></td><td class="i">Painel</td><td class="f"><span class="fraco">Nenhuma</span></td><td class="n"><span class="fraco">Nenhum</span></td><td class="v"></td><td class="d nao">Bloqueado</td><td class="m">Rui Teles: computador perdido</td></tr>
+<tr class="resto"><td class="q"><button type="button" aria-label="Ver a chamada das 12:44, aguardando">29/12 <b>12:44</b></button></td><td class="p">Rui Teles <span class=fraco>gerência</span></td><td class="i">Claude Code</td><td class="f">reembolsar_pedido</td><td class="n">290</td><td class="v">310,00 €</td><td class="d espera">Aguardando</td><td class="m">Passa de 200,00 € no pedido</td></tr>
+<tr class="resto"><td class="q"><button type="button" aria-label="Ver a chamada das 12:31, concluído">29/12 <b>12:31</b></button></td><td class="p">Bruno Sá <span class=fraco>gerência</span></td><td class="i">Claude Code</td><td class="f">reembolsar_pedido</td><td class="n">333</td><td class="v">200,00 €</td><td class="d sim">Concluído</td><td class="m">Pago uma vez</td></tr>
+<tr class="resto"><td class="q"><button type="button" aria-label="Ver a chamada das 12:31, permitido">29/12 <b>12:31</b></button></td><td class="p">Bruno Sá <span class=fraco>gerência</span></td><td class="i">Claude Code</td><td class="f">reembolsar_pedido</td><td class="n">333</td><td class="v">200,00 €</td><td class="d ">Permitido</td><td class="m">Até 200,00 € no pedido</td></tr>
+<tr class="resto"><td class="q"><button type="button" aria-label="Ver a chamada das 12:20, permitido">29/12 <b>12:20</b></button></td><td class="p">Marta Reis <span class=fraco>gerência</span></td><td class="i">Claude Code</td><td class="f">reembolsar_pedido</td><td class="n">251</td><td class="v">45,00 €</td><td class="d ">Permitido</td><td class="m">Resultado desconhecido</td></tr>
+<tr class="resto"><td class="q"><button type="button" aria-label="Ver a chamada das 12:12, negado">29/12 <b>12:12</b></button></td><td class="p">Elisa Duarte <span class=fraco>direção</span></td><td class="i">Painel</td><td class="f">reembolsar_pedido</td><td class="n">248</td><td class="v">610,00 €</td><td class="d nao">Negado</td><td class="m">O pedido já foi trocado por outro</td></tr>
+<tr class="resto"><td class="q"><button type="button" aria-label="Ver a chamada das 11:54, aguardando">29/12 <b>11:54</b></button></td><td class="p">Marta Reis <span class=fraco>gerência</span></td><td class="i">Claude Code</td><td class="f">reembolsar_pedido</td><td class="n">248</td><td class="v">610,00 €</td><td class="d espera">Aguardando</td><td class="m">Passa de 200,00 € no pedido</td></tr>
+<tr class="resto"><td class="q"><button type="button" aria-label="Ver a chamada das 11:46, concluído">29/12 <b>11:46</b></button></td><td class="p">Bruno Sá <span class=fraco>gerência</span></td><td class="i">Claude Code</td><td class="f">reembolsar_pedido</td><td class="n">327</td><td class="v">200,00 €</td><td class="d sim">Concluído</td><td class="m">Pago uma vez</td></tr>
+<tr class="resto"><td class="q"><button type="button" aria-label="Ver a chamada das 11:46, permitido">29/12 <b>11:46</b></button></td><td class="p">Bruno Sá <span class=fraco>gerência</span></td><td class="i">Claude Code</td><td class="f">reembolsar_pedido</td><td class="n">327</td><td class="v">200,00 €</td><td class="d ">Permitido</td><td class="m">Até 200,00 € no pedido</td></tr>
+<tr class="resto"><td class="q"><button type="button" aria-label="Ver a chamada das 11:40, concluído">29/12 <b>11:40</b></button></td><td class="p">Tiago Melo <span class=fraco>suporte</span></td><td class="i">Claude Code</td><td class="f">consultar_pedido</td><td class="n">305</td><td class="v"></td><td class="d sim">Concluído</td><td class="m">Situação, data e valor devolvidos</td></tr>
+<tr class="resto"><td class="q"><button type="button" aria-label="Ver a chamada das 11:40, permitido">29/12 <b>11:40</b></button></td><td class="p">Tiago Melo <span class=fraco>suporte</span></td><td class="i">Claude Code</td><td class="f">consultar_pedido</td><td class="n">305</td><td class="v"></td><td class="d ">Permitido</td><td class="m">A equipe suporte pode consultar</td></tr>
+<tr class="resto"><td class="q"><button type="button" aria-label="Ver a chamada das 11:28, concluído">29/12 <b>11:28</b></button></td><td class="p">Bruno Sá <span class=fraco>gerência</span></td><td class="i">Claude Code</td><td class="f">reembolsar_pedido</td><td class="n">316</td><td class="v">180,00 €</td><td class="d sim">Concluído</td><td class="m">Pago uma vez</td></tr>
+<tr class="resto"><td class="q"><button type="button" aria-label="Ver a chamada das 11:28, permitido">29/12 <b>11:28</b></button></td><td class="p">Bruno Sá <span class=fraco>gerência</span></td><td class="i">Claude Code</td><td class="f">reembolsar_pedido</td><td class="n">316</td><td class="v">180,00 €</td><td class="d ">Permitido</td><td class="m">Até 200,00 € no pedido</td></tr>
+<tr class="resto"><td class="q"><button type="button" aria-label="Ver a chamada das 11:15, concluído">29/12 <b>11:15</b></button></td><td class="p">Bruno Sá <span class=fraco>gerência</span></td><td class="i">Claude Code</td><td class="f">reembolsar_pedido</td><td class="n">309</td><td class="v">30,00 €</td><td class="d sim">Concluído</td><td class="m">Pago uma vez</td></tr>
+<tr class="resto"><td class="q"><button type="button" aria-label="Ver a chamada das 11:15, permitido">29/12 <b>11:15</b></button></td><td class="p">Bruno Sá <span class=fraco>gerência</span></td><td class="i">Claude Code</td><td class="f">reembolsar_pedido</td><td class="n">309</td><td class="v">30,00 €</td><td class="d ">Permitido</td><td class="m">Até 200,00 € no pedido</td></tr>
+<tr class="resto"><td class="q"><button type="button" aria-label="Ver a chamada das 11:03, negado">29/12 <b>11:03</b></button></td><td class="p">Ana Prado <span class=fraco>suporte</span></td><td class="i">Claude Code</td><td class="f">consultar_pedido</td><td class="n">12a</td><td class="v"></td><td class="d nao">Negado</td><td class="m">O número do pedido só tem algarismos</td></tr>
+<tr class="resto"><td class="q"><button type="button" aria-label="Ver a chamada das 10:52, concluído">29/12 <b>10:52</b></button></td><td class="p">Tiago Melo <span class=fraco>suporte</span></td><td class="i">Claude Code</td><td class="f">consultar_pedido</td><td class="n">298</td><td class="v"></td><td class="d sim">Concluído</td><td class="m">Situação, data e valor devolvidos</td></tr>
+<tr class="resto"><td class="q"><button type="button" aria-label="Ver a chamada das 10:52, permitido">29/12 <b>10:52</b></button></td><td class="p">Tiago Melo <span class=fraco>suporte</span></td><td class="i">Claude Code</td><td class="f">consultar_pedido</td><td class="n">298</td><td class="v"></td><td class="d ">Permitido</td><td class="m">A equipe suporte pode consultar</td></tr>
+</tbody>
+</table>
+</div>
+<button type="button" class="bt bt-nao mais">Mostrar as outras 36 desta página</button>
+<div class="pe"><span>Página 1</span><div><button type="button" class="bt bt-nao" disabled>Mais novas</button><button type="button" class="bt bt-nao">Mais antigas</button></div></div>
+</div>
+<aside class="detalhe escuro" aria-label="Chamada escolhida">
+<h2>260,00 €</h2><p>Reembolso do pedido 176</p>
+<ol class="caminho">
+<li><time>14:02:10</time><div><b class="espera">Aguardando</b><p>Passa de 200,00 € no pedido. Pedida por Rui Teles, da gerência, pelo Claude Code.</p></div></li>
+<li><time>14:21:37</time><div><b class="sim">Aprovado</b><p>Por Elisa Duarte, no painel. Regras, limites e bloqueios conferidos outra vez.</p></div></li>
+<li><time>14:21:38</time><div><b class="sim">Concluído</b><p>Pago uma vez.</p></div></li>
+</ol>
+<div class="fala"><span>Texto enviado pela IA, não conferido</span><p>Faltaram duas das seis taças da caixa. O cliente aceita ficar com as quatro que chegaram.</p></div>
+<dl class="ficha"><div><dt>Solicitação</dt><dd>S-0412</dd></div><div><dt>Chamada</dt><dd>c81f-40ae-9d27</dd></div><div><dt>Regras na decisão</dt><dd>versão 7</dd></div><div><dt>Quantidade</dt><dd>1</dd></div></dl>
+</aside>
+</div>
+</section>
+
+<!-- Tela 3: aprovações, vazia (Elisa, direção) -->
+<section class="tela">
+<header class="topo"><span class="marca"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17.5h14M5.5 17.5V3h9v14.5M11.5 10v1"/></svg>Porteiro</span><div class="quem"><span>Elisa Duarte, direção</span><button type="button" class="bt bt-nao sair">Sair</button></div></header>
+<div class="vazia escuro">
+<div><h1>Nenhum reembolso aguardando</h1><p>Quando uma IA pedir um reembolso que precisa de você, ele aparece aqui, com o tempo que falta para decidir.</p></div>
+</div>
+<ul class="fim">
+<li><b>Vencida às 14:28.</b> <span class="fraco">420,00 € do pedido 198, de Marta Reis. Nada foi pago.</span></li>
+<li><b class="sim">Concluída às 14:21.</b> <span class="fraco">260,00 € do pedido 176, de Rui Teles. Você aprovou.</span></li>
+</ul>
+</section>
+<!-- Tela 4: bloqueios (Diego, segurança) -->
+<section class="tela">
+<header class="topo"><span class="marca"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17.5h14M5.5 17.5V3h9v14.5M11.5 10v1"/></svg>Porteiro</span><div class="quem"><span>Diego Nunes, segurança</span><button type="button" class="bt bt-nao sair">Sair</button></div></header>
+<div class="duas">
+<form class="bloquear escuro">
+<h1>Bloquear agora</h1>
+<p>Vale na chamada seguinte e cancela as solicitações abertas. Uma pessoa bloqueada também perde o acesso ao painel.</p>
+<fieldset class="tipos"><legend>O que bloquear</legend><div>
+<label><input type="radio" name="tipo" id="t-pessoa" checked>Pessoa</label>
+<label><input type="radio" name="tipo" id="t-ia">IA</label>
+<label><input type="radio" name="tipo" id="t-ferramenta">Ferramenta</label>
+</div></fieldset>
+<div class="campo alvo a-pessoa">
+<label for="alvo-pessoa">Pessoa</label>
+<div class="sugere"><input class="entrada" id="alvo-pessoa" type="text" autocomplete="off" placeholder="Escreva o nome" aria-describedby="ajuda-pessoa"><ul class="lista"><li><button type="button">Ana Prado<span class="fraco">suporte</span></button></li><li><button type="button">Marta Reis<span class="fraco">gerência</span></button></li><li><button type="button">Rui Teles<span class="fraco">gerência</span></button></li></ul></div>
+<small id="ajuda-pessoa">Você não pode bloquear a si mesmo.</small>
+</div>
+<div class="campo alvo a-ia">
+<label for="alvo-ia">IA</label>
+<div class="sugere"><input class="entrada" id="alvo-ia" type="text" autocomplete="off" placeholder="Escreva o nome da IA" aria-describedby="ajuda-ia"><ul class="lista"><li><button type="button">Claude Code<span class="fraco">IA</span></button></li></ul></div>
+<small id="ajuda-ia">Vale para todas as pessoas que usam esta IA.</small>
+</div>
+<div class="campo alvo a-ferramenta">
+<label for="alvo-ferramenta">Ferramenta</label>
+<div class="sugere"><input class="entrada" id="alvo-ferramenta" type="text" autocomplete="off" placeholder="Escreva o nome da ferramenta" aria-describedby="ajuda-ferramenta"><ul class="lista"><li><button type="button">consultar_pedido<span class="fraco">consulta</span></button></li><li><button type="button">reembolsar_pedido<span class="fraco">reembolso</span></button></li><li><button type="button">ver_solicitacao<span class="fraco">consulta</span></button></li></ul></div>
+<small id="ajuda-ferramenta">Vale para todas as pessoas e todas as IAs.</small>
+</div>
+<div class="campo cresce"><label for="motivo">Motivo (obrigatório)</label><textarea class="entrada" id="motivo" placeholder="Por que bloquear agora"></textarea></div>
+<div class="finaliza"><button type="button" class="bt bt-bloquear">Bloquear</button><p>Reembolsos já concluídos não são desfeitos.</p></div>
+</form>
+<aside class="ativos" aria-label="Bloqueios ativos">
+<div class="conta"><b>2</b><div><h2>bloqueios ativos</h2><p>Desbloquear também exige motivo e não traz de volta o que foi cancelado.</p></div></div>
+<ul>
+<li>
+<h3>Bruno Sá</h3><span class="nao">Bloqueado</span>
+<p class="fraco">Pessoa, gerência</p>
+<p class="porque">Suspeita de automação fora do horário combinado com a gerência.</p>
+<p class="fraco">Por Diego Nunes, hoje às 14:58</p>
+<details><summary class="bt bt-nao">Desbloquear</summary>
+<div class="solta"><div class="campo"><label for="solta-bruno">Motivo do desbloqueio (obrigatório)</label><input class="entrada" id="solta-bruno" type="text"></div><button type="button" class="bt bt-nao">Confirmar desbloqueio</button></div>
+</details>
+</li>
+<li>
+<h3>Codex</h3><span class="nao">Bloqueado</span>
+<p class="fraco">IA</p>
+<p class="porque">Uso suspenso até a revisão das permissões da equipe suporte.</p>
+<p class="fraco">Por Diego Nunes, hoje às 14:40</p>
+<details><summary class="bt bt-nao">Desbloquear</summary>
+<div class="solta"><div class="campo"><label for="solta-codex">Motivo do desbloqueio (obrigatório)</label><input class="entrada" id="solta-codex" type="text"></div><button type="button" class="bt bt-nao">Confirmar desbloqueio</button></div>
+</details>
+</li>
+</ul>
+</aside>
+</div>
+</section>
+</body>
+</html>

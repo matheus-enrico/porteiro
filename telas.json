@@ -1,0 +1,5 @@
+[
+  {"nome": "entrar", "parte": "painel", "caminho": "/"},
+  {"nome": "login-fora-do-ar", "parte": "painel", "caminho": "/?login=fora"},
+  {"nome": "acesso-bloqueado", "parte": "painel", "caminho": "/?acesso=bloqueado"}
+]

@@ -1,1 +1,4 @@
-[]
+[
+  {"pasta": "central", "linguagem": "java", "porta": 8080, "usa": ["postgres", "keycloak"]},
+  {"pasta": "painel", "linguagem": "nextjs", "porta": 3000, "usa": ["keycloak"]}
+]

@@ -2,10 +2,181 @@
 
 O que quem construiu decidiu sem perguntar, porque o SPEC não respondia. As mais importantes primeiro.
 
-<!-- Formato:
-### Saldo sai como texto, e não número (parte 2)
-Dúvida: ... Escolha: ... Motivo: ... Alternativa: ... Fácil de desfazer: sim.
+## Parte 1
+
+### A chave da pessoa é o login, e não o `sub`
+Dúvida: o que identifica alguém no histórico, nos limites e nos bloqueios. Escolha: `preferred_username`, que o realm não deixa mudar. Motivo: quem audita lê "bruno", e não um código. Alternativa: `sub`, com o nome ao lado. Cuidado: um login apagado não pode ser dado a outra pessoa. Fácil de desfazer: não, muda os dados gravados.
+
+### O banco recusa mudança no histórico por dois caminhos
+A `central` abre mão do poder de dona em cada conexão (`SET ROLE porteiro_central`), e um gatilho recusa alterar, apagar e esvaziar. Motivo: o usuário da esteira é superusuário, e só a permissão não o seguraria. Fácil de desfazer: sim.
+
+### O Keycloak não anuncia `offline_access`
+O Claude Code pede esse escopo quando o vê anunciado, e o login falhava. Escolha: tirá-lo do anúncio. Motivo: um token offline sobreviveria ao fim da sessão. Alternativa: conceder o papel às pessoas. Fácil de desfazer: sim.
+
+### O crachá vale pelos dois nomes do destino
+O `aud` pode ser `central-mcp` ou o endereço de `/mcp` (e `central-painel` ou o de `/api`). Motivo: nem toda IA manda `resource`, e sem ele o Keycloak escreve o nome do cliente. A separação entre IA e painel continua, e também é conferida pelo `azp`. Fácil de desfazer: sim.
+
+### Transporte MCP escrito aqui
+O do Spring AI não limita a frequência por pessoa e IA, e responde 500 a corpo malformado. O protocolo continua sendo o do SDK. Fácil de desfazer: sim.
+
+### Quando o id único fica preso
+Só quando nasce um reembolso ou uma solicitação. Pedido negado pode ser corrigido e repetido com o mesmo id. A repetição de um que deu certo não paga de novo e deixa uma linha dizendo que foi repetida. Fácil de desfazer: sim.
+
+### Versão das regras é um resumo do arquivo
+Dúvida: o desenho mostra "versão 7". Escolha: 12 letras calculadas do conteúdo. Motivo: ninguém precisa lembrar de aumentar o número. Fácil de desfazer: sim.
+
+### Recusas guardam o endereço de rede de onde vieram
+Vai no motivo, porque o SPEC pede a contagem "de cada origem". Quando o crachá vale, a origem é o endereço com a pessoa e a IA: num mesmo endereço, a recusa de uma não some na de outra. Fácil de desfazer: sim.
+
+### Histórico: período e carregamento
+"Hoje" virou "Últimas 24 horas", que é o que a busca faz, e entrou "Último ano", porque o SPEC mede um ano de linhas. A primeira linha já abre escolhida, como no desenho. A página só começa a sair depois da resposta da `central`: assim "sem permissão" é um 403 de verdade. O "carregando" aparece ao trocar de filtro. Fácil de desfazer: sim.
+
+### Sessão do painel só na memória, sem biblioteca de login
+O SPEC pede que reiniciar peça novo login. O PKCE são poucas linhas, com os testes de cada recusa. Fácil de desfazer: sim.
+
+### O login pela metade vai cifrado no cookie
+Guardado na memória, precisava de um teto, e quem pedisse mil logins expulsava os outros. Escolha: `state` e a prova do PKCE vão no cookie, em AES-256-GCM, com uma chave que nasce com o processo. Na memória fica só o `state` dos logins que deram certo, por 10 minutos, para cada um valer uma vez. Reiniciar o painel continua invalidando tudo. Fácil de desfazer: sim.
+
+### O teste do login repetido mudou uma linha
+"quem só pede o login muitas vezes não enche a memória nem derruba quem já entrou" continua, com o mesmo nome e os mesmos 1200 pedidos. Só mudou `expect(quantosEntrando()).toBe(1000)`, que virou `expect(quantosNaMemoria()).toBe(antes)`: antes, até mil logins pela metade podiam ficar guardados; agora, nenhum.
+Por que não voltou: exigir 1000 guardados depois de 1200 pedidos é exigir que 200 sejam expulsos, e era assim que um anônimo impedia os outros de entrar. O número 1000 não está no SPEC: foi escolha minha. O que o SPEC pede é a linha 154 (seção 4.8), "Cada equipe entra direto na sua tela: Elisa em aprovações, Carla em histórico, Diego em bloqueios", e a única situação em que ele aceita que "ninguém novo entra" é o Keycloak parado (linha 181, seção 5). Quem está no meio do login ganhou um teste próprio.
+
+### Mensagem malformada em `/mcp` gasta o limite do protocolo
+Não dá para saber que ferramenta ela queria. Por isso conta junto com entrar e listar, e não tira nada das 60 de ferramenta. Fácil de desfazer: sim.
+
+### Pessoas a mais no realm
+`marta` (gerência), para os roteiros não gastarem o limite diário do Bruno; `fabio`, em duas equipes, e `bia`, sem nenhuma, para provar os avisos. Fácil de desfazer: sim.
+
+### Dependências novas
+Na `central`: `spring-ai-starter-mcp-server` (MCP), `spring-boot-starter-security-oauth2-resource-server` (crachá) e `jackson-dataformat-yaml` (arquivo de regras). No `painel`, nenhuma.
+
+### Ordem dos testes na `central`
+Parte do código da `central` foi escrita antes dos testes. Para compensar, estraguei de propósito as travas, a folga do crachá, a soma e o papel do banco, e conferi que algum teste reclama de cada um.
 
 ### Limites conhecidos
-- Nome com mais de 200 letras aparece cortado na lista. Não perde dado.
--->
+- A frequência por minuto é contada na memória: duas cópias da `central` deixariam passar o dobro, e reiniciar zera a conta.
+- As sessões do painel também: ele roda em uma cópia só.
+- Um ataque vindo de muitos endereços diferentes grava uma linha por endereço e por minuto.
+- O corpo sem tamanho declarado só é medido quando vem com `Transfer-Encoding`, que é o único jeito em HTTP/1.1. Se a `central` passar a aceitar HTTP/2, `TamanhoDoCorpo` tem de medir também o que vier sem ele.
+- O cookie é `Secure`: Chrome e Firefox o aceitam em `http://localhost`, mas o Safari pode recusar. Com HTTPS, funciona em todos.
+- `scripts/produto.sh telas` não entra com login: fotografa as telas de entrada. A do histórico foi olhada à mão, nos dois temas e no celular, e o roteiro `historico` a usa.
+- A medida com 3,6 milhões de linhas foi feita à mão (de 2 a 51 ms na `central`). `desempenho.json` mede com poucas linhas, porque só fala com a aplicação de fora.
+
+## Parte 2
+
+### Na aprovação, a soma conta só o que já foi pago
+Dúvida: outras solicitações abertas do mesmo pedido entram na conta ao aprovar? Escolha: não; entram o que já foi pago e a que está sendo aprovada. Motivo: se o limite baixar com duas abertas, contar as duas negaria ambas, mesmo cabendo uma. O total pago nunca passa do limite nem do valor do pedido. Ao pedir, as abertas continuam contando. Fácil de desfazer: sim.
+
+### O que deixou de valer encerra a solicitação como negada
+Ao aprovar, a `central` confere bloqueio, regra e soma. Se algo impede, a solicitação fica negada sem nome em "resolvida por", porque quem negou foi a regra. O histórico diz quem estava aprovando e o motivo. Fácil de desfazer: sim.
+
+### `ver_solicitacao` é uma ação do `politicas.yaml`
+O exemplo do SPEC não a mostra, mas o que não está escrito é proibido. Escolha: `gerencia`, só pelo Claude Code, igual a reembolsar. Fácil de desfazer: sim.
+
+### Quem aprova precisa das duas regras
+A equipe tem de abrir a tela (`telas.aprovacoes`) e ser a `aprovadores` da equipe que pediu. A tentativa sem poder, ou na própria solicitação, vai para o histórico fora do caminho da solicitação, que continua aberta. Fácil de desfazer: sim.
+
+### A tela de aprovações se atualiza sozinha
+A cada 15 segundos, só com a aba à vista, e sem contar como uso: a sessão ainda acaba em 30 minutos sem ninguém. Motivo: a tela vazia promete que a solicitação "aparece aqui". Fácil de desfazer: sim.
+
+### Clique logo depois de a fila mudar é ignorado
+Por 0,6 segundo. Motivo: a próxima solicitação sobe para o mesmo lugar, e o segundo clique de um clique duplo a aprovaria. Fácil de desfazer: sim.
+
+### "Negar" abre o motivo no mesmo lugar
+O desenho só tem o botão, e o SPEC diz que o motivo é opcional. Clicar troca os dois botões por um campo, "Voltar" e "Negar 300,00 €". Fácil de desfazer: sim.
+
+### Pessoa bloqueada é recusada na entrada de toda rota `/api`
+Antes de a `central` ler o que ela mandou. Dentro de cada rota, um dado malformado respondia 400, e o painel não encerrava a sessão. Aprovar e negar conferem de novo, com a trava. Fácil de desfazer: sim.
+
+### Testes antigos que mudaram
+- `LeitorDeRegrasTests`: a linha esperada passou de 29 para 31, porque o arquivo ganhou duas linhas.
+- `telas.test.tsx` e o roteiro `historico`: quem ainda não tem tela pronta agora é o Diego, e não a Elisa.
+- `ConsultaTests`: a lista da gerência ganhou `ver_solicitacao`.
+
+### Limites conhecidos da parte 2
+- As páginas da fila são contadas por posição: se uma solicitação se resolve enquanto alguém passa de página, uma linha pode ficar de fora até atualizar.
+- Quem tem mais de uma tela entra na primeira (aprovações, depois histórico) e abre a outra pelo endereço.
+- A IA fica sabendo que a solicitação foi negada, mas não o motivo: nenhum texto livre volta para ela.
+- `scripts/produto.sh telas` não entra com login. A tela de aprovações foi olhada à mão, nos dois temas, no computador e no celular.
+- `scripts/produto.sh ataques` avisa que não pôde atacar as rotas de aprovar e negar do painel. A causa é da ferramenta: ela repete o pedido do navegador com dois cabeçalhos `Origin` (o gravado e o de `roteiros/_entrar.sh`), e o painel recusa com 403. Os testes cobrem ali id estranho, corpo grande ou malformado, outro site e pessoa errada.
+
+## Parte 3
+
+### O banco tem prazos curtos, e a `central` tem 50 conexões
+Prazos: 1,5 s para conseguir uma conexão, 2,5 s por uma trava e 3 s por uma resposta. Motivo: banco travado prendia a chamada para sempre, e o SPEC pede resposta em até 5 segundos. Com o prazo curto e as 10 conexões de fábrica, 100 pessoas num computador ocupado às vezes recebiam "fora do ar" com o banco bom. Medi 10, 30 e 50 com a mesma carga, e 50 foi a melhor. Em repouso ficam 10. Cada cópia da `central` pode usar 50 das 200 do PostgreSQL daqui. Fácil de desfazer: sim.
+
+### A frase de banco parado não diz mais "nada foi feito"
+Se a conexão cai bem na hora de gravar, ninguém sabe se gravou. Escolha: "Tente de novo com o mesmo id: nunca é pago duas vezes". Fácil de desfazer: sim.
+
+### As chaves do Keycloak ficam guardadas por 5 minutos
+Com ele parado, valem até 11 minutos: os 5, os 5 do crachá e 1 de folga. Um crachá vencido continua recusado. Se a `central` ligar com o Keycloak parado, responde "login fora do ar" e tenta de novo na próxima chamada. Fácil de desfazer: sim.
+
+### Chave desconhecida não vira uma busca por crachá
+A revisão mostrou que cada crachá inventado, com uma chave que ninguém conhece, fazia a `central` perguntar ao Keycloak. Agora são no máximo 2 buscas a cada 30 segundos (um décimo do tempo guardado), e o resto é recusado com 401. Uma troca de chave continua valendo na primeira chamada.
+O conserto sugerido, `Math.min(30_000, guardadas)`, não serve: a biblioteca não aceita um intervalo igual ao tempo guardado (o 1 s de `FalhasTests`), e um crachá falso acima do limite receberia "login fora do ar" em vez de 401. Fácil de desfazer: sim.
+
+### Ação que falha deixa uma linha "falhou"
+A revisão mostrou que o evento existia e ninguém o gravava. Agora toda chamada de IA e as ações do painel (aprovar, negar, bloquear e desbloquear) que o banco desfaz deixam essa linha, gravada em outra transação e à parte da resposta. Se o banco respondeu com um erro, a resposta espera a linha por até 1 segundo; se a conexão caiu, não espera, para caber nos 5 segundos. Com o banco parado fica só o log. O motivo não diz que nada aconteceu: se a conexão caiu na hora de gravar, ninguém sabe. Por isso, um "falhou" depois de um "concluído" faz a repetição gravar "concluído" de novo. No painel, a linha fica fora do caminho da solicitação, como a tentativa sem permissão, porque a falha pode vir antes de se saber se a pessoa podia. Fácil de desfazer: sim.
+
+### Só dá para bloquear o que existe
+Uma pessoa que já apareceu no Porteiro, uma IA que está nas regras ou uma ferramenta. Motivo: com um nome errado, quem bloqueia acharia que está seguro. Por isso quem só abre o painel também passou a ser guardado em `pessoas`. Cuidado: quem nunca apareceu só pode ser impedido no Keycloak. Fácil de desfazer: sim.
+
+### Rota a mais: `GET /api/bloqueios/alvos`
+Sugere até 5 nomes enquanto se escreve. Motivo: o DESIGN proíbe a lista completa. Fácil de desfazer: sim.
+
+### Nas canceladas, "resolvida por" é quem bloqueou
+O bloqueio e o desbloqueio têm o mesmo id no histórico, e tentar bloquear a si mesmo também fica lá. Fácil de desfazer: sim.
+
+### Escrever outro nome esquece o alvo escolhido
+No filtro do histórico, um nome pela metade volta ao que valia. No bloqueio, isso bloquearia a pessoa errada. Fácil de desfazer: sim.
+
+### Mais uma pessoa no realm
+`rui` (gerência). Os roteiros só bloqueiam ele: bloquear outra pessoa, ou uma IA, pararia os outros roteiros. Fácil de desfazer: sim.
+
+### A carga é um teste da `central`, e não uma linha de `desempenho.json`
+Aquele arquivo repete um pedido com um crachá só, e a 61ª chamada do minuto seria recusada. O teste usa 100 crachás, assinados por um Keycloak de mentira, e aceita a mesma folga (`DESEMPENHO_FOLGA`) para o computador do GitHub.
+
+### Testes antigos que mudaram
+- `telas.test.tsx` e o roteiro `historico`: o Diego agora entra em bloqueios. A mensagem "A sua tela ainda não está pronta" deixou de existir.
+- `semHistoricoNaoHaAcao` (`HistoricoTests`): exigia o histórico vazio depois das falhas. Agora exige exatamente duas linhas "falhou", as da volta em que o histórico ainda as aceitava. Continua exigindo que nada seja pago e que nenhuma decisão fique pela metade.
+- `CrachaTests`: o Keycloak de mentira foi para um arquivo próprio, com os mesmos casos.
+
+### Ordem dos testes no painel
+Os testes da tela de bloqueios foram escritos antes do código, mas só rodaram depois dele. Para compensar, estraguei cinco pontos de propósito. Um passou sem ninguém reclamar (motivo em branco com a pessoa já escolhida) e ganhou um teste.
+
+### Limites conhecidos da parte 3
+- O bloqueio cancela as solicitações abertas uma a uma, com as outras chamadas esperando. Com milhares delas, alguma chamada pode receber "tente de novo".
+- A lista de bloqueios não se atualiza sozinha: só ao abrir a tela ou depois de bloquear e desbloquear.
+- Reembolso que falha usando o id de outro, com outros dados, aparece no caminho daquele outro: com o banco falhando, não dá para comparar os dados antes.
+- Logo depois de o banco voltar, a primeira chamada ainda pode receber "tente de novo".
+- Duas pessoas com o mesmo nome e a mesma equipe aparecem iguais nas sugestões.
+- A mensagem de sucesso mostra a IA pelo identificador (`codex`), e a lista, pelo nome (Codex).
+- Durante um ataque com crachás inventados, uma chave recém-trocada no Keycloak pode levar até 30 segundos para valer. O mesmo vale para o login voltar, se o Keycloak ficou parado além dos 11 minutos.
+- Se a `central` ligar com o Keycloak travado, cada crachá ainda espera a vez de procurá-lo, até alguém conseguir. Nessa hora ninguém entraria de qualquer jeito.
+- O Keycloak parado foi provado com um de mentira, e não parando o da esteira, que outros usam.
+- `scripts/produto.sh telas` não entra com login. A tela de bloqueios foi olhada à mão, nos dois temas, no computador e no celular.
+- `scripts/produto.sh ataques` avisa que não pôde atacar as rotas do painel de bloquear e desbloquear, pela mesma causa da parte 2: o `Origin` repetido. Os testes cobrem ali id estranho, corpo grande ou malformado e outro site.
+
+## Fechamento
+
+### Sugestões da última revisão que ficaram para depois
+Nenhuma reprovou a entrega, e o código já estava aprovado.
+- No histórico do painel, um bloqueio que falhou não mostra o alvo. A `central` guarda o tipo e o alvo, menos quando a falha vem antes de ela ler o corpo.
+- **A primeira a fazer:** com 3,6 milhões de linhas, o filtro de IA com ferramenta fica perto do limite de 1 s. Com o computador livre, a mediana foi de 0,5 s e a pior resposta, 1,21 s; com ele ocupado, de 1,0 a 1,4 s, e 2,35 s na primeira vez. Uma migração com um índice por `(ia, ferramenta, quando DESC, id DESC)` baixou para cerca de 0,01 s no teste de quem revisou.
+- A linha que resume recusas repetidas no minuto não guarda a equipe.
+- A tela "Acesso bloqueado" não tem botão para entrar com outra conta: é preciso recarregar a página.
+- As respostas 405 e 415 da `central` trazem a frase do Spring, em inglês.
+- O valor `"10.500"`, enviado como texto, é aceito como 10,50 €.
+- Quando houver HTTPS, `mesmoSite` deve comparar também o esquema, e não só o endereço.
+- `chamadas_por_minuto: 60.9` em `politicas.yaml` vira 60 sem aviso. Seria melhor recusar, como os outros valores errados.
+- Quem é da segurança e bloqueia a si mesmo pela API, sem nunca ter aberto o painel, recebe 400 em vez de 409, e a tentativa não vai para o histórico. O bloqueio não acontece.
+- `GET /api/historico` com um `de` que não é data usa o período padrão, em vez de responder 400.
+- No painel: sem sessão, as ações respondem 401 com a frase "Sistema fora do ar" (a tela não a mostra); o campo de sugestões não volta ao início quando a sessão acaba; no detalhe do histórico, "Chamada" fica vazio nas recusas de crachá; e, na tabela, "Nenhum" fica apertado na coluna Pedido.
+
+## Conserto do PR 1
+
+### `scripts/servicos.sh` voltou ao da `main`
+O commit do login com as cores do painel (`a5a725f`) mudou esse arquivo, que só o dono muda, e o GitHub barrou. Desfiz só essa mudança. O tema continua em `keycloak/tema/`, mas ninguém o instala: a tela de login segue em português, com as cores do Keycloak. Para as cores valerem, o dono leva para a `main` as 4 linhas de `git diff a5a725f~ a5a725f -- scripts/servicos.sh`. Fácil de desfazer: sim.
+
+### Dois roteiros sem navegador: `negar` e `desbloquear`
+No GitHub não há navegador, e os roteiros de tela são pulados. Negar, bloquear e desbloquear só eram usados por eles, e a conferência de permissões não sabia o que mandar. Escrevi roteiros em vez de pôr "corpo" em `permissoes.json`, porque assim o GitHub também prova que a função funciona. Os de tela continuam. Fácil de desfazer: sim.

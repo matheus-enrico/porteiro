@@ -1,0 +1,6 @@
+# O que nunca pode acontecer => o teste que garante (docs/SPEC.md, seção 7)
+o mesmo reembolso ser pago duas vezes => reembolsoNuncaPagoDuasVezes
+uma ação acontecer sem a decisão gravada no histórico => semHistoricoNaoHaAcao
+uma IA conseguir aprovar uma solicitação => iaNuncaAprovaSolicitacao
+alguém bloqueado conseguir executar uma ação => bloqueadoNaoExecutaNada
+uma linha do histórico ser alterada ou apagada pela central => historicoNaoMudaNemSome
