@@ -4,12 +4,14 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"html"
 	"io"
 	"net/http"
 	"net/url"
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -37,9 +39,10 @@ func TestContratoACentralRecusaQuemNaoEAEntrada(t *testing.T) {
 }
 
 func TestContratoACentralAtendeAEntradaEGuardaAsRecusas(t *testing.T) {
-	entrada, central := os.Getenv("URL_ENTRADA"), os.Getenv("URL_CENTRAL")
-	ana := entra(t, "ana", "claude-code", "http://localhost:45454/callback")
-	carla := entra(t, "carla", "painel", os.Getenv("URL_PAINEL")+"/entrar/volta")
+	entrada, central := nestaMaquina(t, "URL_ENTRADA"), nestaMaquina(t, "URL_CENTRAL")
+	emissor := ondeEntrar(t, entrada)
+	ana := entra(t, emissor, "ana", "claude-code", "http://localhost:45454/callback")
+	carla := entra(t, emissor, "carla", "painel", nestaMaquina(t, "URL_PAINEL")+"/entrar/volta")
 
 	// Só passa quem já soube o limite pela central, e com a prova que ela aceitou.
 	codigo, corpo := pede(t, http.MethodPost, entrada+"/mcp", ana, consulta)
@@ -56,6 +59,33 @@ func TestContratoACentralAtendeAEntradaEGuardaAsRecusas(t *testing.T) {
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
+}
+
+// nestaMaquina só tira a porta do ambiente: este teste nunca fala com outro computador.
+func nestaMaquina(t *testing.T, nome string) string {
+	t.Helper()
+	endereco, err := url.Parse(os.Getenv(nome))
+	if err != nil {
+		t.Fatal(err)
+	}
+	porta, err := strconv.Atoi(endereco.Port())
+	if err != nil {
+		t.Fatalf("%s não tem porta: %v", nome, err)
+	}
+	return fmt.Sprintf("http://localhost:%d", porta)
+}
+
+// ondeEntrar descobre o login como uma IA: pela entrada.
+func ondeEntrar(t *testing.T, entrada string) string {
+	t.Helper()
+	var lido struct {
+		Entradas []string `json:"authorization_servers"`
+	}
+	r := vai(t, http.MethodGet, entrada+"/.well-known/oauth-protected-resource", nil, "")
+	if err := json.Unmarshal([]byte(r.corpo), &lido); err != nil || len(lido.Entradas) != 1 {
+		t.Fatalf("a entrada não disse onde entrar: %d %s", r.codigo, r.corpo)
+	}
+	return lido.Entradas[0]
 }
 
 func historico(t *testing.T, central, cracha string) string {
@@ -96,9 +126,9 @@ func vai(t *testing.T, metodo, endereco string, cabecalhos map[string]string, co
 }
 
 // entra passa pela tela do Keycloak, com PKCE, como o Claude Code faz. Nenhum cliente aceita senha direto.
-func entra(t *testing.T, pessoa, cliente, volta string) string {
+func entra(t *testing.T, emissor, pessoa, cliente, volta string) string {
 	t.Helper()
-	base := os.Getenv("KEYCLOAK_ISSUER") + "/protocol/openid-connect"
+	base := emissor + "/protocol/openid-connect"
 	segredo := strings.Repeat("prova-de-teste-", 4)
 	resumo := sha256.Sum256([]byte(segredo))
 	tela := vai(t, http.MethodGet, base+"/auth?"+url.Values{"client_id": {cliente}, "response_type": {"code"}, "scope": {"openid"}, "redirect_uri": {volta},
