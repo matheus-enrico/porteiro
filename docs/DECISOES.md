@@ -212,6 +212,9 @@ Os reembolsos da entrega 1 viraram pagamentos na `central`, para continuarem con
 - `seARespostaSePerde...`: a resposta se perde de verdade, em vez de o teste apagar a linha do histórico. A repetição ganhou a sua própria linha.
 - `duas-abas.sh` aceita "já foi aprovada": a segunda aba pode chegar enquanto a sala ainda paga.
 
+### Ordem dos testes na `central`
+Nas duas salas e no painel, os testes falharam antes do código. Na `central`, os de `SalasTests` foram escritos depois dele. Para compensar, estraguei oito defesas de propósito, uma por vez, e os testes pegaram as oito.
+
 ### Caminhos cruzados sem roteiro
 Um roteiro só fala de fora, e não consegue parar uma sala. "Dois de 150 €", "bloqueado com pagamento sem resposta" e "resposta perdida na aprovação" estão em `SalasTests`. Parar e religar a `sala-reembolsos`, e matar a `central` no meio de uma aprovação, foram provados à mão com os programas de verdade.
 
