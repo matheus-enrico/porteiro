@@ -44,6 +44,7 @@ public final class SalasDeMentira {
     private volatile Modo encerrar = Modo.NORMAL;
     private volatile Runnable antesDePagar = () -> { };
     private volatile Runnable antesDeConsultar = () -> { };
+    private volatile Runnable antesDeEncerrar = () -> { };
     private volatile String ultimaProva;
 
     public SalasDeMentira() {
@@ -91,12 +92,17 @@ public final class SalasDeMentira {
         antesDeConsultar = acao;
     }
 
+    public void antesDeEncerrar(Runnable acao) {
+        antesDeEncerrar = acao;
+    }
+
     public void tudoNormal() {
         consulta = Modo.NORMAL;
         pagar = Modo.NORMAL;
         encerrar = Modo.NORMAL;
         antesDePagar = () -> { };
         antesDeConsultar = () -> { };
+        antesDeEncerrar = () -> { };
     }
 
     public void pedido(long numero, String valor) {
@@ -194,6 +200,7 @@ public final class SalasDeMentira {
     }
 
     private Dito encerra(UUID id) {
+        antesDeEncerrar.run();
         synchronized (pagos) {
             if (pagos.containsKey(id)) {
                 return dito(200, "pago");

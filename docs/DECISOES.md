@@ -224,3 +224,52 @@ Um roteiro só fala de fora, e não consegue parar uma sala. "Dois de 150 €", 
 - Com mais de 20 pagamentos ao mesmo tempo e a sala lenta, os que sobram recebem "nada foi pago, tente de novo".
 - Com 100 ou mais pagamentos sem resposta, esclarecer todos pode levar mais de 20 segundos: são 100 por vez.
 - `scripts/produto.sh ataques` avisa que não pôde atacar as rotas das salas: nenhum pedido de fora entra nelas. Entrada estranha está nos testes de cada sala.
+
+## Parte 2: a entrada
+
+### A frequência saiu da `central`
+Só a `entrada` conta as chamadas. A `central` confere de novo o crachá, mas não a frequência: duas contas diferentes dariam duas respostas. Fácil de desfazer: sim.
+
+### Mensagem que a `entrada` não entende conta como uso de ferramenta
+Antes contava com as do protocolo (entrar, listar). Como a `entrada` lê o texto e a `central` o interpreta, um JSON que só a segunda entendesse daria o dobro do limite. Fácil de desfazer: sim.
+
+### Chamada direta à `central` entra no histórico
+O SPEC pede só o 403. Carla também vê "Chamada direta, sem passar pela entrada". Se quem levou o 403 foi a própria `entrada` (prova não reconhecida), a IA recebe 503 "tente de novo", porque o erro não é dela. Fácil de desfazer: sim.
+
+### Como as recusas viajam
+- A `entrada` soma na memória e manda a cada 4 segundos, até 200 linhas por envio. O id do envio não muda até a `central` confirmar, e ela lembra os ids por 7 dias: nada é somado duas vezes.
+- Acima de 10.000 linhas à espera, o que é novo se soma em "muitos endereços", para um ataque não encher a memória.
+- A `central` fecha cada minuto 15 segundos depois, e não mais 5. Recusas que chegam atrasadas entram com a hora em que aconteceram.
+
+Fácil de desfazer: sim.
+
+### O endereço antigo deixou de valer
+O crachá feito para `<central>/mcp` recebe 401, e `/.well-known` da `central` dá 404. Quem já tinha ligado uma IA precisa trocar o endereço e entrar de novo. Fácil de desfazer: sim.
+
+### Só alguns cabeçalhos passam
+Uma lista diz o que passa (tipo do conteúdo, `Retry-After`, os `Mcp-` e poucos mais). Cabeçalho novo não vaza endereço interno. Fácil de desfazer: sim.
+
+### A `central` desiste em 4 segundos, e não em 4,3
+Assim ela responde antes dos 4,5 da `entrada`. Fácil de desfazer: sim.
+
+### Nenhuma dependência nova
+A `entrada` confere o crachá e assina a prova só com a biblioteca padrão do Go. Só aceita RS256, que é o que o Keycloak usa aqui. Fácil de desfazer: sim.
+
+### A carga com o caminho completo é `provas/carga.sh`
+`desempenho.json` repete um crachá só, e a 61ª chamada seria recusada. O script cria 200 pessoas num Keycloak de teste. Resultado: 100 pessoas ao mesmo tempo, 5.000 chamadas, 95% em até 0,21 s, nenhum erro. Fácil de desfazer: sim.
+
+### Testes antigos que mudaram
+- `a61aChamadaDoMinutoEspera` e `mensagemMalformadaTambemGastaOLimite` saíram da `central` e foram para `entrada/entrada_test.go`, junto com a frequência.
+- `LoginTests`, `PortaTests`, `CrachaTests` e `SalasContratoTests` passaram a usar o endereço da `entrada` e a sua prova.
+- `SalasTests` e `FalhasTests` exigem agora 4,5 segundos, e não 5.
+
+### Ordem dos testes na `entrada`
+Os testes das rotas falharam antes do código. O miolo (crachá, chaves, frequência, soma) foi escrito antes dos seus testes. Para compensar, estraguei 19 pontos de propósito: os testes pegaram 18, e o que escapou ganhou um teste.
+
+### Limites conhecidos da parte 2
+- Só pode haver uma cópia da `entrada`: a frequência e as recusas ficam na memória dela. Reiniciá-la zera a frequência e perde as recusas ainda não mandadas.
+- Crachás ou provas inventados em massa podem atrasar em até 30 segundos uma chave nova.
+- Se a `central` cai no meio de um minuto, ele pode ter mais de uma linha no histórico. A soma continua certa.
+- Num ataque vindo de milhares de endereços, as recusas demoram mais de 5 segundos para aparecer: são 200 por envio.
+- Se a própria `central` recusa um crachá que a `entrada` deixou passar, o histórico mostra o endereço da `entrada`.
+- `scripts/produto.sh ataques` avisa que não pôde atacar as rotas que exigem prova. O 403 delas está em `roteiros/pular-a-porta.sh` e em `AtaquesDaIaTests`.

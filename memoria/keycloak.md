@@ -12,6 +12,7 @@ No `realm.json`, escreva `${URL_<PASTA>}` no lugar de um endereço: a esteira tr
 O que vem abaixo é o geral. Aqui, por decisão (`docs/DECISOES.md`, parte 1):
 - A chave da pessoa é o `preferred_username`, e não o `sub`.
 - O `aud` vale pelo endereço ou pelo `clientId` (`central-mcp`, `central-painel`), e o `azp` também é conferido.
+- As IAs entram pela `entrada`: o `resource_url` de `central-mcp` é `${URL_ENTRADA}/mcp`. O nome do cliente continua o antigo.
 - Nenhum cliente aceita senha direto: o crachá para roteiro sai de `roteiros/_cracha.sh`.
 - `bia` não tem equipe. Para provar que uma pessoa não vê o que é da outra, use `bruno` e `marta`.
 

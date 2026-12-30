@@ -31,7 +31,7 @@ import tools.jackson.databind.JsonNode;
 /** SPEC 4.10, do lado da central: a sala que para, demora ou perde a resposta, e o pagamento que se esclarece depois. */
 class SalasTests extends PorteiroTeste {
 
-    private static final Duration CINCO_SEGUNDOS = Duration.ofSeconds(5);
+    private static final Duration ANTES_DA_ENTRADA = Duration.ofMillis(4500);
 
     @Autowired
     private PagamentoService pagamentos;
@@ -105,7 +105,7 @@ class SalasTests extends PorteiroTeste {
             assertThat(Duration.between(inicio, Instant.now())).isLessThan(Duration.ofSeconds(2));
             return Duration.ZERO;
         });
-        assertThat(juntas(tarefas)).allSatisfy(t -> assertThat(t).isLessThan(CINCO_SEGUNDOS));
+        assertThat(juntas(tarefas)).allSatisfy(t -> assertThat(t).isLessThan(ANTES_DA_ENTRADA));
     }
 
     @ParameterizedTest
@@ -120,7 +120,7 @@ class SalasTests extends PorteiroTeste {
 
         assertThat(resultado(resposta)).isEqualTo("falhou");
         assertThat(mensagem(resposta)).contains("Tente de novo");
-        assertThat(Duration.between(inicio, Instant.now())).isLessThan(CINCO_SEGUNDOS);
+        assertThat(Duration.between(inicio, Instant.now())).isLessThan(ANTES_DA_ENTRADA);
         assertThat(eventosDe(bruno)).startsWith("falhou", "permitido");
         assertThat(situacaoVistaPor(gerente(bruno), aberta)).isEqualTo("aguardando");
         assertThat(resultado(reembolsa(gerente(bruno), pedidoNovo("480.00"), "50.00"))).isEqualTo("falhou");
@@ -197,6 +197,25 @@ class SalasTests extends PorteiroTeste {
         assertThat(situacoesDosPagamentos(bruno)).containsExactly("nao_pago", "pago");
         assertThat(reembolsosPagos(bruno)).isEqualTo(1);
         assertThat(mensagem(chama(gerente(bruno), "reembolsar_pedido", reembolso(pedidoNovo("480.00"), 50, "x")))).contains("este id já foi usado");
+    }
+
+    @Test
+    void esclarecerEPagarNaMesmaChamadaRespondeAntesDeAEntradaDesistir() throws Exception {
+        String bruno = pessoaNova("bruno");
+        Map<String, Object> campos = reembolso(pedidoNovo("480.00"), 50, "x");
+        SALAS.pagar(Modo.FORA);
+        SALAS.encerrar(Modo.FORA);
+        chama(gerente(bruno), "reembolsar_pedido", campos);
+        passamCincoSegundos(bruno);
+        SALAS.encerrar(Modo.NORMAL);
+        SALAS.antesDeEncerrar(() -> dorme(1300)); // quase o máximo que a central espera, e depois o pagamento passa dele
+        SALAS.pagar(Modo.MUDA);
+        Instant inicio = Instant.now();
+
+        assertThat(resultado(chama(gerente(bruno), "reembolsar_pedido", campos))).isEqualTo("falhou");
+
+        assertThat(Duration.between(inicio, Instant.now())).isBetween(Duration.ofMillis(2700), ANTES_DA_ENTRADA);
+        assertThat(situacoesDosPagamentos(bruno)).containsExactly("nao_pago", "em_andamento");
     }
 
     @Test

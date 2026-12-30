@@ -27,7 +27,7 @@ class FalhasTests extends PorteiroTeste {
     private static final KeycloakDeMentira KEYCLOAK = new KeycloakDeMentira();
     private static final String CONSULTA = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"consultar_pedido\",\"arguments\":{\"pedido\":120}}}";
     private static final String LISTA = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}";
-    private static final long CINCO_SEGUNDOS = 5000;
+    private static final long ANTES_DA_ENTRADA = 4500;
 
     @DynamicPropertySource
     static void noMeio(DynamicPropertyRegistry propriedades) {
@@ -95,7 +95,7 @@ class FalhasTests extends PorteiroTeste {
                 "quem sou", "503", "sem crachá", "401", "listar ferramentas", "503");
         assertThat(medidas).allSatisfy(m -> {
             assertThat(m.resposta()).as(m.toString()).isEqualTo(esperado.get(m.oque()));
-            assertThat(m.ms()).as(m.toString()).isLessThan(CINCO_SEGUNDOS);
+            assertThat(m.ms()).as(m.toString()).isLessThan(ANTES_DA_ENTRADA);
         });
         assertThat(reembolsosPagos(bruno)).isZero();
 
@@ -131,7 +131,7 @@ class FalhasTests extends PorteiroTeste {
             Medida medida = mede("reembolsar", () -> resultado(reembolsa(gerente(bruno), pedido, "10.00"))).call();
 
             assertThat(medida.resposta()).isEqualTo("falhou");
-            assertThat(medida.ms()).isLessThan(CINCO_SEGUNDOS);
+            assertThat(medida.ms()).isLessThan(ANTES_DA_ENTRADA);
         }
         assertThat(resultado(reembolsa(gerente(bruno), pedido, "10.00"))).isEqualTo("concluído");
     }
