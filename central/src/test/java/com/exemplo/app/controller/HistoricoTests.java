@@ -167,20 +167,38 @@ class HistoricoTests extends PorteiroTeste {
     void semHistoricoNaoHaAcao() throws Exception {
         String bruno = pessoaNova("bruno");
         long pedido = pedidoNovo("2400.00");
-        // Primeiro nenhuma linha entra; depois só a decisão entra, e o resultado não.
-        for (String proibido : List.of("true", "evento = 'concluido'")) {
-            banco().sql("alter table historico add constraint defeito check (pessoa <> '" + bruno + "' or not (" + proibido + ")) not valid").update();
-            try {
-                assertThat(resultado(reembolsa(gerente(bruno), pedido, "50.00"))).isEqualTo("falhou");
-                assertThat(resultado(chama(gerente(bruno), "consultar_pedido", Map.of("pedido", pedido)))).isEqualTo("falhou");
-            } finally {
-                banco().sql("alter table historico drop constraint defeito").update();
-            }
+        // Nenhuma linha entra: a decisão não pode ser gravada, e a sala nem fica sabendo.
+        int consultas = SALAS.consultas();
+        naoEntram(bruno, "true", () -> {
+            assertThat(resultado(chama(gerente(bruno), "consultar_pedido", Map.of("pedido", pedido)))).isEqualTo("falhou");
+            assertThat(SALAS.consultas()).isEqualTo(consultas);
+            assertThat(resultado(reembolsa(gerente(bruno), pedido, "50.00"))).isEqualTo("falhou");
+        });
+        assertThat(pagamentosDe(bruno)).isEmpty();
+        assertThat(eventosDe(bruno)).isEmpty();
+
+        // Só a decisão entra, e o resultado não: ela já está no histórico quando a sala paga, e o resultado chega depois.
+        Map<String, Object> campos = reembolso(pedido, 50, "sem-resultado");
+        naoEntram(bruno, "evento = 'concluido'", () -> assertThat(resultado(chama(gerente(bruno), "reembolsar_pedido", campos))).isEqualTo("falhou"));
+        assertThat(eventosDe(bruno)).containsExactly("falhou", "permitido");
+        assertThat(reembolsosPagos(bruno)).isEqualTo(1);
+        passamCincoSegundos(bruno);
+        assertThat(resultado(chama(gerente(bruno), "reembolsar_pedido", campos))).isEqualTo("concluído");
+        assertThat(eventosDe(bruno)).filteredOn("concluido"::equals).hasSize(1);
+        assertThat(reembolsosPagos(bruno)).isEqualTo(1);
+    }
+
+    private interface Acao {
+        void faz() throws Exception;
+    }
+
+    private void naoEntram(String pessoa, String quais, Acao acao) throws Exception {
+        banco().sql("alter table historico add constraint defeito check (pessoa <> '" + pessoa + "' or not (" + quais + ")) not valid").update();
+        try {
+            acao.faz();
+        } finally {
+            banco().sql("alter table historico drop constraint defeito").update();
         }
-        assertThat(reembolsosPagos(bruno)).isZero();
-        // Nenhuma decisão ficou pela metade. Na segunda volta o histórico aceitava "falhou", e as duas tentativas deixaram esse rastro.
-        assertThat(eventosDe(bruno)).containsExactly("falhou", "falhou");
-        assertThat(resultado(reembolsa(gerente(bruno), pedido, "50.00"))).isEqualTo("concluído");
     }
 
     @Test

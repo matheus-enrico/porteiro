@@ -1,12 +1,12 @@
 package com.exemplo.app.service;
 
 import com.exemplo.app.model.Chamada;
-import com.exemplo.app.model.EntradaInvalida;
 import com.exemplo.app.model.Etapa;
 import com.exemplo.app.model.Evento;
 import com.exemplo.app.model.Ferramenta;
 import com.exemplo.app.model.Quem;
 import com.exemplo.app.model.Resposta;
+import com.exemplo.app.model.SalaSemResposta;
 import com.exemplo.app.model.Solicitacao;
 import com.exemplo.app.repository.SolicitacaoRepository;
 import jakarta.annotation.PreDestroy;
@@ -32,7 +32,7 @@ import org.springframework.transaction.TransactionException;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * A ação que o banco desfez também deixa rastro: uma linha "falhou", em outra transação. Quem espera a resposta não paga por isso:
+ * A ação que o banco desfez, ou que parou porque a sala não respondeu, também deixa rastro: uma linha "falhou", em outra transação. Quem espera a resposta não paga por isso:
  * a gravação corre à parte, e com o banco parado fica só o log.
  */
 @Service
@@ -60,28 +60,14 @@ public class FalhaService {
         this.relogio = relogio;
     }
 
-    /** Faz a chamada numa transação. Só depois de desfeita se guarda a falha: dentro dela, a linha se perderia junto. */
-    Resposta vigia(Quem quem, String ferramenta, Map<String, Object> campos, Supplier<Resposta> chamada) {
+    /** A chamada de uma IA, fora de transação: quando ela falha aqui, o que estava aberto já foi desfeito. */
+    Resposta vigia(Chamada chamada, Supplier<Resposta> acao) {
         try {
-            return transacao.execute(t -> chamada.get());
-        } catch (DataAccessException | TransactionException e) {
-            daChamada(quem, ferramenta, campos, e);
+            return acao.get();
+        } catch (DataAccessException | TransactionException | SalaSemResposta e) {
+            guarda(() -> chamada.etapa(Evento.FALHOU, MOTIVO), e);
             throw e;
         }
-    }
-
-    /** A chamada de uma IA. O reembolso usa o id de sempre, para a repetição se juntar à falha. */
-    private void daChamada(Quem quem, String ferramenta, Map<String, Object> campos, Exception erro) {
-        UUID id = UUID.randomUUID();
-        if (Ferramenta.REEMBOLSAR_PEDIDO.nome().equals(ferramenta)) {
-            try {
-                id = ReembolsoService.idNoHistorico(quem.pessoa(), Entrada.reembolso(campos).idChamada());
-            } catch (EntradaInvalida e) {
-                LOG.debug("Sem dados válidos, a falha fica com um id só dela", e);
-            }
-        }
-        Chamada chamada = new Chamada(id, quem, Texto.curto(ferramenta, ChamadaService.NOME_MAXIMO), Entrada.paraHistorico(campos));
-        guarda(() -> chamada.etapa(Evento.FALHOU, MOTIVO), erro);
     }
 
     /**
@@ -131,8 +117,11 @@ public class FalhaService {
         }
     }
 
-    /** O banco recusou com um código dele. Os que começam com 08 são de conexão perdida, e sem código nem conexão houve. */
+    /** Quem falhou foi a sala, ou o banco recusou com um código dele. Os que começam com 08 são de conexão perdida, e sem código nem conexão houve. */
     private static boolean bancoRespondeu(Throwable erro) {
+        if (erro instanceof SalaSemResposta) {
+            return true;
+        }
         for (Throwable causa = erro; causa != null; causa = causa.getCause()) {
             if (causa instanceof SQLException sql) {
                 return sql.getSQLState() != null && !sql.getSQLState().startsWith("08");

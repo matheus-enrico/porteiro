@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import com.exemplo.app.LoginNoKeycloak;
 import com.exemplo.app.PorteiroTeste;
+import com.exemplo.app.service.PagamentoService;
 import com.exemplo.app.service.SolicitacaoService;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -24,6 +25,8 @@ class SolicitacaoTests extends PorteiroTeste {
 
     @Autowired
     private SolicitacaoService solicitacoes;
+    @Autowired
+    private PagamentoService pagamentos;
     @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}")
     private String emissor;
 
@@ -285,8 +288,7 @@ class SolicitacaoTests extends PorteiroTeste {
         for (String[] caso : casos) {
             long pedido = pedidoNovo(caso[0]);
             String id = solicitacaoNova(bruno, pedido, "300.00");
-            banco().sql("insert into reembolsos (id, pedido, valor, pessoa, id_chamada, criado_em) values (gen_random_uuid(), :p, :v, 'outra', gen_random_uuid()::text, now())")
-                    .param("p", pedido).param("v", new BigDecimal(caso[1])).update();
+            pagoAntes("outra", pedido, caso[1], null, "now()");
             MockHttpServletResponse resposta = aprova(id);
             assertThat(resposta.getStatus()).as(caso[1]).isEqualTo(caso[2] == null ? 200 : 409);
             if (caso[2] != null) {
@@ -325,17 +327,26 @@ class SolicitacaoTests extends PorteiroTeste {
     void semHistoricoAAprovacaoNaoPaga() throws Exception {
         String bruno = pessoaNova("bruno");
         String id = solicitacaoNova(bruno, pedidoNovo("480.00"), "300.00");
-        for (String evento : List.of("aprovado", "concluido")) {
-            banco().sql("alter table historico add constraint defeito check (solicitacao_id <> '" + id + "' or evento <> '" + evento + "') not valid").update();
-            try {
-                assertThat(aprova(id).getStatus()).isEqualTo(503);
-            } finally {
-                banco().sql("alter table historico drop constraint defeito").update();
-            }
-            assertThat(reembolsosPagos(bruno)).isZero();
-            assertThat(situacaoVistaPor(gerente(bruno), id)).isEqualTo("aguardando");
+        aprovaSemGravar(id, "aprovado");
+        assertThat(pagamentosDe(bruno)).isEmpty();
+        assertThat(situacaoVistaPor(gerente(bruno), id)).isEqualTo("aguardando");
+
+        // A decisão entrou, e só o resultado não: fica aprovada até se esclarecer.
+        aprovaSemGravar(id, "concluido");
+        assertThat(situacaoVistaPor(gerente(bruno), id)).isEqualTo("aprovada");
+        passamCincoSegundos(bruno);
+        pagamentos.esclareceOsSemResposta();
+        assertThat(situacaoVistaPor(gerente(bruno), id)).isEqualTo("concluída");
+        assertThat(reembolsosPagos(bruno)).isEqualTo(1);
+    }
+
+    private void aprovaSemGravar(String id, String evento) throws Exception {
+        banco().sql("alter table historico add constraint defeito check (solicitacao_id <> '" + id + "' or evento <> '" + evento + "') not valid").update();
+        try {
+            assertThat(aprova(id).getStatus()).isEqualTo(503);
+        } finally {
+            banco().sql("alter table historico drop constraint defeito").update();
         }
-        assertThat(aprova(id).getStatus()).isEqualTo(200);
     }
 
     @Test
@@ -351,8 +362,8 @@ class SolicitacaoTests extends PorteiroTeste {
         String antiga = solicitacaoNova(rui, pedidoNovo("480.00"), "300.00");
         banco().sql("update solicitacoes set criada_em = now() - interval '25 hours', vence_em = now() - interval '24 hours 30 minutes' where id = :id::uuid")
                 .param("id", antiga).update();
-        banco().sql("insert into solicitacoes (id, id_chamada, pedido, valor, motivo, pessoa, equipe, ia, situacao, criada_em, vence_em) select gen_random_uuid(), "
-                + "'p' || n, 120, 1, 'x', :r, 'gerencia', 'claude-code', 'negada', now(), now() + n * interval '1 minute' from generate_series(1, 60) n")
+        banco().sql("insert into solicitacoes (id, id_chamada, pedido, valor, valor_do_pedido, motivo, pessoa, equipe, ia, situacao, criada_em, vence_em) select gen_random_uuid(), "
+                + "'p' || n, 120, 1, 480, 'x', :r, 'gerencia', 'claude-code', 'negada', now(), now() + n * interval '1 minute' from generate_series(1, 60) n")
                 .param("r", rui).update();
         String aberta = solicitacaoNova(rui, pedidoNovo("480.00"), "300.00");
 

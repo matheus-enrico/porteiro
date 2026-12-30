@@ -7,11 +7,15 @@ import java.util.UUID;
 public record Chamada(UUID id, Quem quem, String ferramenta, Map<String, String> parametros) {
 
     public Etapa etapa(Evento evento, String motivo) {
-        return etapa(evento, motivo, null);
+        return etapa(evento, motivo, (UUID) null);
     }
 
     public Etapa etapa(Evento evento, String motivo, UUID solicitacaoId) {
-        return new Etapa(id, solicitacaoId, quem, ferramenta, parametros, evento, motivo);
+        return new Etapa(id, solicitacaoId, null, quem, ferramenta, parametros, evento, motivo);
+    }
+
+    public Etapa etapa(Evento evento, String motivo, Pagamento pagamento) {
+        return new Etapa(id, pagamento.solicitacaoId(), pagamento.id(), quem, ferramenta, parametros, evento, motivo);
     }
 
     public Chamada comId(UUID outro) {

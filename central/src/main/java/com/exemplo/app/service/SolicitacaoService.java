@@ -70,6 +70,6 @@ public class SolicitacaoService {
 
     /** A chamada da IA que criou a solicitação: as linhas de depois se juntam às dela. */
     static Chamada chamadaQueCriou(Solicitacao s) {
-        return new Chamada(ReembolsoService.idNoHistorico(s.pessoa(), s.idChamada()), s.quemPediu(), Ferramenta.REEMBOLSAR_PEDIDO.nome(), s.parametros());
+        return new Chamada(PagamentoService.idNoHistorico(s.pessoa(), s.idChamada()), s.quemPediu(), Ferramenta.REEMBOLSAR_PEDIDO.nome(), s.parametros());
     }
 }

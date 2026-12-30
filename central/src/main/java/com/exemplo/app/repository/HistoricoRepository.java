@@ -31,8 +31,10 @@ public class HistoricoRepository {
     // Os únicos nomes que entram no texto da consulta. O valor vai sempre como parâmetro.
     private static final List<String> COLUNAS = List.of("pessoa", "ia", "ferramenta", "evento");
     private static final String LINHAS = """
-            select h.*, p.nome, h.evento = 'permitido' and h.quando < :limite and not exists (
-                select 1 from historico r where r.chamada_id = h.chamada_id and r.evento in ('concluido', 'falhou')) as sem_resultado
+            select h.*, p.nome, h.evento in ('permitido', 'aprovado') and h.quando < :limite and case when h.pagamento_id is null
+                then not exists (select 1 from historico r where r.chamada_id = h.chamada_id and r.evento in ('concluido', 'falhou', 'negado'))
+                else not exists (select 1 from historico r where r.pagamento_id = h.pagamento_id and r.evento in ('concluido', 'falhou'))
+                end as sem_resultado
             from historico h left join pessoas p on p.pessoa = h.pessoa
             """;
 
@@ -47,10 +49,11 @@ public class HistoricoRepository {
     public void grava(Etapa etapa, Instant quando, String versao, int quantidade) {
         Quem quem = etapa.quem();
         banco.sql("""
-                insert into historico (chamada_id, solicitacao_id, quando, pessoa, equipe, ia, ferramenta, parametros, evento, motivo, versao_regras, quantidade)
-                values (:chamada, :solicitacao, :quando, :pessoa, :equipe, :ia, :ferramenta, :parametros::jsonb, :evento, :motivo, :versao, :quantidade)""")
+                insert into historico (chamada_id, solicitacao_id, pagamento_id, quando, pessoa, equipe, ia, ferramenta, parametros, evento, motivo, versao_regras, quantidade)
+                values (:chamada, :solicitacao, :pagamento, :quando, :pessoa, :equipe, :ia, :ferramenta, :parametros::jsonb, :evento, :motivo, :versao, :quantidade)""")
                 .param("chamada", etapa.chamadaId(), Types.OTHER)
                 .param("solicitacao", etapa.solicitacaoId(), Types.OTHER)
+                .param("pagamento", etapa.pagamentoId(), Types.OTHER)
                 .param("quando", data(quando))
                 .param("pessoa", quem == null ? null : quem.pessoa(), Types.VARCHAR)
                 .param("equipe", quem == null ? null : quem.equipe().orElse(null), Types.VARCHAR)

@@ -57,6 +57,6 @@ public class RecusaService {
     }
 
     private static Etapa etapa(Quem quem, String motivo) {
-        return new Etapa(null, null, quem, null, Map.of(), Evento.NEGADO, motivo);
+        return new Etapa(null, null, null, quem, null, Map.of(), Evento.NEGADO, motivo);
     }
 }

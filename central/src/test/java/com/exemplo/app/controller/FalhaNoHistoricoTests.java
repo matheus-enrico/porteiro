@@ -22,7 +22,7 @@ class FalhaNoHistoricoTests extends PorteiroTeste {
 
     private static Connection segura(long pedido) throws SQLException {
         Connection outro = conecta();
-        outro.createStatement().execute("select 1 from pedidos where numero = " + pedido + " for update");
+        outro.createStatement().execute("select pg_advisory_xact_lock(3, hashint8(" + pedido + "))");
         return outro;
     }
 

@@ -3,6 +3,7 @@ package com.exemplo.app.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.exemplo.app.PorteiroTeste;
+import com.exemplo.app.SalasDeMentira.Modo;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -86,12 +87,9 @@ class ReembolsoTests extends PorteiroTeste {
     void oDeOntemEODeQuemFoiAprovadoNaoContamNoDia() throws Exception {
         String bruno = pessoaNova("bruno");
         long pedido = pedidoNovo("5000.00");
-        banco().sql("insert into reembolsos (id, pedido, valor, pessoa, id_chamada, criado_em) values (gen_random_uuid(), :p, 1000, :b, 'ontem', "
-                + "date_trunc('day', now() at time zone 'Europe/Lisbon') at time zone 'Europe/Lisbon' - interval '1 second')")
-                .param("p", pedido).param("b", bruno).update();
+        pagoAntes(bruno, pedido, "1000.00", null, "date_trunc('day', now() at time zone 'Europe/Lisbon') at time zone 'Europe/Lisbon' - interval '1 second'");
         JsonNode aberta = reembolsa(gerente(bruno), pedidoNovo("2400.00"), "990.00");
-        banco().sql("insert into reembolsos (id, pedido, valor, pessoa, id_chamada, solicitacao_id, criado_em) values (gen_random_uuid(), :p, 990, :b, 'aprovado', :s, now())")
-                .param("p", pedido).param("b", bruno).param("s", UUID.fromString(aberta.path("solicitacao").asString())).update();
+        pagoAntes(bruno, pedido, "990.00", aberta.path("solicitacao").asString(), "now()");
 
         assertThat(resultado(reembolsa(gerente(bruno), pedidoNovo("480.00"), "200.00"))).isEqualTo("concluído");
     }
@@ -232,15 +230,15 @@ class ReembolsoTests extends PorteiroTeste {
 
     private void confereLimites(List<String> pessoas, List<Long> pedidos, String onde) {
         for (long pedido : pedidos) {
-            BigDecimal pago = soma("select coalesce(sum(valor), 0) from reembolsos where pedido = " + pedido);
+            BigDecimal pago = SALAS.pagoNoPedido(pedido);
             BigDecimal tudo = pago.add(soma("select coalesce(sum(valor), 0) from solicitacoes where pedido = " + pedido));
-            BigDecimal valor = soma("select valor from pedidos where numero = " + pedido);
+            BigDecimal valor = SALAS.valorDoPedido(pedido);
             assertThat(pago).as(onde).isLessThanOrEqualTo(new BigDecimal("200.00"));
             assertThat(tudo).as(onde).isLessThanOrEqualTo(valor.min(new BigDecimal("1000.00")));
         }
         for (String pessoa : pessoas) {
             assertThat(totalPago(pessoa)).as(onde).isLessThanOrEqualTo(new BigDecimal("1000.00"));
-            assertThat(soma("select count(*) from reembolsos r join solicitacoes s using (pessoa, id_chamada) where pessoa = '" + pessoa + "'")).as(onde).isZero();
+            assertThat(soma("select count(*) from pagamentos r join solicitacoes s using (pessoa, id_chamada) where pessoa = '" + pessoa + "'")).as(onde).isZero();
         }
     }
 
@@ -253,18 +251,23 @@ class ReembolsoTests extends PorteiroTeste {
         String bruno = pessoaNova("bruno");
         RequestPostProcessor cracha = gerente(bruno);
         Map<String, Object> campos = reembolso(pedidoNovo("480.00"), 50, "perdida");
-        chama(cracha, "reembolsar_pedido", campos);
-        // Como se a execução fosse em outro programa: a decisão ficou, o pagamento foi feito, e o resultado nunca chegou.
+        SALAS.pagar(Modo.PERDE_A_RESPOSTA);
+        SALAS.encerrar(Modo.FORA);
+        JsonNode perdida = chama(cracha, "reembolsar_pedido", campos);
+        assertThat(resultado(perdida)).isEqualTo("falhou");
+        assertThat(mensagem(perdida)).contains("Tente de novo com o mesmo id");
         banco().sql("alter table historico disable trigger user").update();
-        banco().sql("delete from historico where pessoa = :p and evento = 'concluido'").param("p", bruno).update();
         banco().sql("update historico set quando = quando - interval '61 seconds' where pessoa = :p").param("p", bruno).update();
         banco().sql("alter table historico enable trigger user").update();
+        assertThat(eventosDe(bruno)).containsExactly("permitido");
         assertThat(historicoDe(bruno).get(0).path("resultadoDesconhecido").asBoolean()).isTrue();
 
+        SALAS.tudoNormal();
+        passamCincoSegundos(bruno);
         assertThat(resultado(chama(cracha, "reembolsar_pedido", campos))).isEqualTo("concluído");
 
         assertThat(reembolsosPagos(bruno)).isEqualTo(1);
-        assertThat(eventosDe(bruno)).containsExactly("concluido", "permitido");
-        assertThat(historicoDe(bruno).get(1).path("resultadoDesconhecido").asBoolean()).isFalse();
+        assertThat(eventosDe(bruno)).containsExactly("permitido", "concluido", "permitido");
+        assertThat(historicoDe(bruno)).noneMatch(l -> l.path("resultadoDesconhecido").asBoolean());
     }
 }

@@ -128,7 +128,7 @@ class FalhasTests extends PorteiroTeste {
         long pedido = pedidoNovo("480.00");
         try (var outro = java.sql.DriverManager.getConnection(DE_VERDADE, System.getenv("SPRING_DATASOURCE_USERNAME"), "")) {
             outro.setAutoCommit(false);
-            outro.createStatement().execute("select 1 from pedidos where numero = " + pedido + " for update");
+            outro.createStatement().execute("select pg_advisory_xact_lock(3, hashint8(" + pedido + "))");
             Medida medida = mede("reembolsar", () -> resultado(reembolsa(gerente(bruno), pedido, "10.00"))).call();
 
             assertThat(medida.resposta()).isEqualTo("falhou");

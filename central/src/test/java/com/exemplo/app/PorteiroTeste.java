@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CyclicBarrier;
@@ -18,6 +19,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicLong;
+import org.junit.jupiter.api.AfterEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -28,6 +30,8 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import tools.jackson.databind.JsonNode;
@@ -38,6 +42,7 @@ import tools.jackson.databind.json.JsonMapper;
 @AutoConfigureMockMvc
 public abstract class PorteiroTeste {
 
+    protected static final SalasDeMentira SALAS = new SalasDeMentira();
     private static final AtomicLong PROXIMO_PEDIDO = new AtomicLong(1_000_000);
 
     @Autowired
@@ -51,6 +56,17 @@ public abstract class PorteiroTeste {
     @Value("${spring.datasource.username}")
     private String dono;
 
+    @DynamicPropertySource
+    static void salas(DynamicPropertyRegistry propriedades) {
+        propriedades.add("porteiro.sala-pedidos", SALAS::endereco);
+        propriedades.add("porteiro.sala-reembolsos", SALAS::endereco);
+    }
+
+    @AfterEach
+    void salasVoltam() {
+        SALAS.tudoNormal();
+    }
+
     /** O dono das tabelas, para preparar e conferir. A central usa outro papel, com menos poder. */
     protected JdbcClient banco() {
         return JdbcClient.create(new DriverManagerDataSource(endereco, dono, ""));
@@ -62,8 +78,7 @@ public abstract class PorteiroTeste {
 
     protected long pedidoNovo(String valor) {
         long numero = PROXIMO_PEDIDO.incrementAndGet();
-        banco().sql("insert into pedidos (numero, situacao, data, valor) values (:n, 'entregue', '2026-12-02', :v)")
-                .param("n", numero).param("v", new BigDecimal(valor)).update();
+        SALAS.pedido(numero, valor);
         return numero;
     }
 
@@ -175,11 +190,40 @@ public abstract class PorteiroTeste {
     }
 
     protected int reembolsosPagos(String pessoa) {
-        return banco().sql("select count(*) from reembolsos where pessoa = :p").param("p", pessoa).query(Integer.class).single();
+        return pagosDe(pessoa).size();
     }
 
     protected BigDecimal totalPago(String pessoa) {
-        return banco().sql("select coalesce(sum(valor), 0) from reembolsos where pessoa = :p").param("p", pessoa).query(BigDecimal.class).single();
+        return pagosDe(pessoa).stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    /** Conta pela sala, e não pelo que a central acha: é lá que o dinheiro sai. Aceita {@code %} no fim. */
+    protected List<BigDecimal> pagosDe(String pessoa) {
+        return banco().sql("select id, valor from pagamentos where pessoa like :p").param("p", pessoa)
+                .query((r, n) -> SALAS.pagou(r.getObject("id", UUID.class)) ? r.getBigDecimal("valor") : null).list().stream().filter(Objects::nonNull).toList();
+    }
+
+    protected List<UUID> pagamentosDe(String pessoa) {
+        return banco().sql("select id from pagamentos where pessoa = :p order by criado_em").param("p", pessoa).query(UUID.class).list();
+    }
+
+    protected List<String> situacoesDosPagamentos(String pessoa) {
+        return banco().sql("select situacao from pagamentos where pessoa = :p order by criado_em").param("p", pessoa).query(String.class).list();
+    }
+
+    /** Um pagamento de antes. {@code solicitacao} pode ser nula, e {@code quando} é uma expressão do banco. */
+    protected void pagoAntes(String pessoa, long pedido, String valor, String solicitacao, String quando) {
+        UUID id = UUID.randomUUID();
+        banco().sql("insert into pagamentos (id, pedido, valor, valor_do_pedido, pessoa, equipe, ia, motivo, id_chamada, solicitacao_id, situacao, criado_em, resolvido_em) "
+                + "values (:id, :pedido, :valor, :doPedido, :pessoa, 'gerencia', 'claude-code', 'x', :id::text, :solicitacao::uuid, 'pago', " + quando + ", now())")
+                .param("id", id).param("pedido", pedido).param("valor", new BigDecimal(valor)).param("doPedido", SALAS.valorDoPedido(pedido))
+                .param("pessoa", pessoa).param("solicitacao", solicitacao, java.sql.Types.VARCHAR).update();
+        SALAS.jaPagou(id, pedido, new BigDecimal(valor));
+    }
+
+    /** Como se os 5 segundos em que não se mexe num pagamento já tivessem passado. */
+    protected void passamCincoSegundos(String pessoa) {
+        banco().sql("update pagamentos set criado_em = criado_em - interval '6 seconds' where pessoa = :p").param("p", pessoa).update();
     }
 
     protected void bloqueia(String tipo, String alvo) {

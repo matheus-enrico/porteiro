@@ -117,16 +117,13 @@ class SegurancaAprovacaoTests extends PorteiroTeste {
         String s1 = solicitacaoNova(bruno, pedido, "600.00");
         String s2 = solicitacaoNova(marta, pedido, "400.00");
         // Coloca um reembolso anterior de 100 para a soma dos dois (600+400+100=1100) passar de 1.000.
-        banco().sql("insert into reembolsos (id, pedido, valor, pessoa, id_chamada, criado_em) values (gen_random_uuid(), :p, 100.00, 'outra', gen_random_uuid()::text, now())")
-                .param("p", pedido).update();
+        pagoAntes("outra", pedido, "100.00", null, "now()");
 
         List<MockHttpServletResponse> respostas = juntas(List.of(() -> aprova(s1), () -> aprova(s2)));
 
         assertThat(respostas).filteredOn(r -> r.getStatus() == 200).hasSize(1);
         assertThat(respostas).filteredOn(r -> r.getStatus() == 409).hasSize(1);
-        BigDecimal soma = banco().sql("select coalesce(sum(valor), 0) from reembolsos where pedido = :p")
-                .param("p", pedido).query(BigDecimal.class).single();
-        assertThat(soma).isLessThanOrEqualTo(new BigDecimal("1000.00"));
+        assertThat(SALAS.pagoNoPedido(pedido)).isLessThanOrEqualTo(new BigDecimal("1000.00"));
     }
 
     @Test
