@@ -6,12 +6,35 @@ Esta primeira versão funciona numa loja inventada: IAs consultam pedidos e pede
 
 | Parte | O que faz | Endereço |
 |---|---|---|
-| `entrada` (Go) | A porta das IAs, por MCP: confere o crachá e a frequência | `http://localhost:8089/mcp` |
-| `central` (Java) | Regras, reembolsos e histórico | `http://localhost:8080` |
+| `entrada` (Go) | A porta das IAs, por MCP: confere o crachá e a frequência | `http://localhost:8090/mcp` (8089 com `scripts/aplicacao.sh`) |
+| `central` (Java) | Regras, aprovações e histórico | só por dentro |
+| `sala-pedidos` (Go) e `sala-reembolsos` (Java) | Consultam e pagam, a mando da `central` | só por dentro |
 | `painel` (Next.js) | Telas de aprovações, histórico e bloqueios | `http://localhost:3000` |
 | Keycloak | Login | `http://localhost:8180` |
 
 ## Como ligar
+
+Só com Docker (28 ou mais novo), numa cópia do repositório:
+
+    docker compose up
+
+A primeira vez constrói tudo e leva alguns minutos. Depois, leva menos de um. As senhas do banco e do Keycloak nascem sozinhas, diferentes em cada computador.
+
+| Para | Endereço |
+|---|---|
+| As IAs | `http://localhost:8090/mcp` |
+| O painel | `http://localhost:3000` |
+| O login (Keycloak) | `http://localhost:8180` |
+
+    docker compose down      # para, e guarda os dados
+    docker compose down -v   # para, e apaga tudo, inclusive as senhas
+    provas/compose.sh        # com tudo no ar, confere portas, senhas e isolamento (precisa de jq, curl e python3)
+    docker compose exec keycloak cat /segredos/administrador   # a senha do usuário "administrador" do Keycloak
+
+- **Porta ocupada?** `PORTA_ENTRADA`, `PORTA_PAINEL` e `PORTA_KEYCLOAK` trocam as de fora. Use o mesmo valor sempre, inclusive em `down` e na prova. Trocar depois da primeira vez pede `docker compose down -v`, porque o Keycloak guarda os endereços.
+- **Atrás de um intermediário (proxy)?** Construa antes com `docker compose build --build-arg HTTPS_PROXY --build-arg HTTP_PROXY --build-arg JAVA_TOOL_OPTIONS`.
+
+### Para desenvolver
 
     scripts/aplicacao.sh subir
     scripts/aplicacao.sh reiniciar   # guarda os dados do banco
@@ -36,15 +59,15 @@ Todas as pessoas são inventadas, e a senha é o próprio nome.
 
 ### Pelo Claude Code
 
-    claude mcp add --transport http --client-id claude-code --callback-port 33418 porteiro http://localhost:8089/mcp
+    claude mcp add --transport http --client-id claude-code --callback-port 33418 porteiro http://localhost:8090/mcp
 
-Depois, use `/mcp` dentro do Claude Code para entrar como `bruno`, e peça: "reembolse 300 € do pedido 120, produto com defeito".
+Se você ligou com `scripts/aplicacao.sh`, a porta é a 8089. Depois, use `/mcp` dentro do Claude Code para entrar como `bruno`, e peça: "reembolse 300 € do pedido 120, produto com defeito".
 
 ### Pelo terminal
 
 `roteiros/_chama.sh` faz a mesma chamada que a IA faria:
 
-    export URL_ENTRADA=http://localhost:8089 URL_PAINEL=http://localhost:3000
+    export URL_ENTRADA=http://localhost:8090 URL_PAINEL=http://localhost:3000
     roteiros/_chama.sh bruno reembolsar_pedido '{"pedido":"120","valor":"50.00","motivo":"Produto com defeito","id":"leia-1"}'
     roteiros/_chama.sh bruno reembolsar_pedido '{"pedido":"120","valor":"300.00","motivo":"Produto com defeito","id":"leia-2"}'
 
@@ -57,7 +80,7 @@ Agora entre em `http://localhost:3000` como `elisa` e aprove. Depois, como `carl
 
 ### Mudar as regras
 
-Limites, equipes, IAs, aprovadores, prazos e telas ficam em `central/politicas.yaml`. Mude e rode `scripts/aplicacao.sh reiniciar`. Com um erro no arquivo, a `central` não inicia e diz qual campo está errado.
+Limites, equipes, IAs, aprovadores, prazos e telas ficam em `central/politicas.yaml`. Mude e rode `docker compose restart central` (ou `scripts/aplicacao.sh reiniciar`). Com um erro no arquivo, a `central` não inicia e diz qual campo está errado.
 
 ## Testar
 
@@ -68,14 +91,12 @@ As medidas estão em `docs/RELATORIO.md`.
 
 ## Limites conhecidos
 
-- **Só para demonstração local.** O Keycloak e o PostgreSQL dos scripts são de teste, sem senha de verdade.
+- **Só para demonstração local.** Sem HTTPS, e com pessoas inventadas cuja senha é o nome. O Keycloak e o PostgreSQL de `scripts/` são de teste e não têm senha de verdade; os do Docker Compose têm.
 - **Uma cópia de cada programa.** A frequência de chamadas e as sessões do painel ficam na memória. Reiniciar o painel pede novo login.
 - **O identificador da IA pode ser imitado** por outro programa. A garantia forte é a pessoa.
 - **Mudar alguém de equipe leva até 5 minutos para valer.** Para cortar na hora, use o bloqueio.
 - **Só dá para bloquear quem já apareceu no Porteiro.** Quem nunca entrou se impede no Keycloak.
 - **O Safari pode recusar o cookie em `http://localhost`.** Use Chrome ou Firefox.
-- **A tela de login aparece com as cores do Keycloak**, em português. O tema está em `keycloak/tema/`, mas falta o script que o instala (`docs/DECISOES.md`, Conserto do PR 1).
-- **Com um ano de histórico, filtrar por IA e ferramenta juntas pode passar de 1 segundo** se o computador estiver ocupado.
 - **O Codex só foi testado com chamadas imitadas**, e não com o programa de verdade.
 
 A lista completa está em `docs/DECISOES.md`, e o que vem depois, em `docs/PROXIMAS.md`.

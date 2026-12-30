@@ -72,7 +72,11 @@ public abstract class PorteiroTeste {
 
     /** O dono das tabelas, para preparar e conferir. A central usa outro papel, com menos poder. */
     protected JdbcClient banco() {
-        return JdbcClient.create(new DriverManagerDataSource(endereco, dono, ""));
+        return JdbcClient.create(donoDasTabelas());
+    }
+
+    protected DriverManagerDataSource donoDasTabelas() {
+        return new DriverManagerDataSource(endereco, dono, "");
     }
 
     protected static String pessoaNova(String nome) {

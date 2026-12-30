@@ -273,3 +273,41 @@ Os testes das rotas falharam antes do código. O miolo (crachá, chaves, frequê
 - Num ataque vindo de milhares de endereços, as recusas demoram mais de 5 segundos para aparecer: são 200 por envio.
 - Se a própria `central` recusa um crachá que a `entrada` deixou passar, o histórico mostra o endereço da `entrada`.
 - `scripts/produto.sh ataques` avisa que não pôde atacar as rotas que exigem prova. O 403 delas está em `roteiros/pular-a-porta.sh` e em `AtaquesDaIaTests`.
+
+## Parte 3: tudo com um comando
+
+### O programa acha o Keycloak e a entrada por um endereço, e a pessoa, por outro
+No Docker, `localhost` de dentro não é o de fora. Entraram `KEYCLOAK_POR_DENTRO` (`central`, `painel` e `entrada`) e `URL_ENTRADA_POR_DENTRO` (`central`), usadas só para buscar chaves e trocar o código do login. O crachá continua conferido contra os endereços de fora. Sem elas, vale o de antes. Fácil de desfazer: sim.
+
+### Go 1.26.12 em `go.mod`, e não 1.27.5
+A imagem escolhida para montar é a `golang:1.26`. Com 1.27.5 em `go.mod`, ela recusa ou baixa outro Go. Nada no código precisava do 1.27, e os testes passam. Fácil de desfazer: sim, trocando a imagem.
+
+### Cada usuário do banco pode criar papéis (`CREATEROLE`)
+As migrações criam o papel com menos poder que cada programa usa. No PostgreSQL 18, quem tem isso só manda nos papéis que criou: `provas/compose.sh` confere que nenhum abre o banco do outro nem vira o outro. Fácil de desfazer: sim, criando os papéis antes, com uma migração nova.
+
+### O Keycloak guarda os dados num arquivo, num volume dele
+O SPEC pede um banco por programa do projeto, e o Keycloak não é um deles. Fácil de desfazer: não, porque mudar de banco perde o que ele guardou.
+
+### `realm.json` só entra na primeira vez
+Pessoas, clientes e endereços ficam no volume. Mudar o arquivo ou uma porta pede `docker compose down -v`. Fácil de desfazer: sim.
+
+### As redes fechadas também não alcançam este computador
+Uma rede `internal` ainda deixa chegar ao que o computador atende em todas as interfaces. A opção `isolated` tira isso, e pede Docker 28. Fácil de desfazer: sim.
+
+### Portas de fora trocáveis
+`PORTA_ENTRADA`, `PORTA_PAINEL` e `PORTA_KEYCLOAK`. Sem elas valem 8090, 3000 e 8180. Motivo: o Keycloak da esteira já ocupa a 8180 na máquina onde se constrói. Fácil de desfazer: sim.
+
+### `provas/compose.sh` confere o que já está no ar
+Ela não constrói nem apaga nada seu, mas derruba e sobe de novo o projeto uma vez, para provar que os dados ficam. O `down -v` é provado num projeto à parte, só com o banco. Para saber se ela reclama, estraguei nove pontos de propósito, e ela apontou os nove. Fácil de desfazer: sim.
+
+### O filtro de IA com ferramenta precisou de uma estatística, e não só do índice
+Só com o índice, o banco continuava lendo 1 milhão de linhas: ele supunha que toda ferramenta é usada por toda IA. A migração V6 traz os dois. Medida em `docs/RELATORIO.md`. Fácil de desfazer: sim.
+
+### Falta: `minimatch` 11.0.25
+O SPEC 4.12 o pede, e ele não entrou. A versão é de 2026-12-25 às 21:29 (UTC), e `painel/.npmrc` recusa pacote com menos de 7 dias, de propósito. Passar por cima da regra é decisão do dono. A partir de 2027-01-01 às 21:30 (UTC), basta `npm update minimatch` em `painel/`. É usada só pelas ferramentas de desenvolvimento, e o alerta é moderado.
+
+### Limites conhecidos da parte 3
+- Sem HTTPS: só serve no próprio computador.
+- `entrada`, `painel` e Keycloak ainda alcançam a internet: estão na rede que publica as portas.
+- Quem manda no Docker deste computador lê as senhas nos volumes.
+- Apagar só um dos volumes de senhas, e não todos, deixa um programa sem entrar no banco. `docker compose down -v` resolve.

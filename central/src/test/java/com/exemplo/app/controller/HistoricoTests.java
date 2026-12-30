@@ -16,6 +16,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 
 class HistoricoTests extends PorteiroTeste {
@@ -104,6 +106,27 @@ class HistoricoTests extends PorteiroTeste {
             assertThat(ids(pagina("pessoa=" + pessoa + "&dias=30&" + outro))).as(outro).isEmpty();
         }
         assertThat(ids(pagina("pessoa=" + pessoa + "&dias=1"))).isEmpty();
+    }
+
+    /** Muitas linhas da IA, muitas da ferramenta, e quase nenhuma das duas: a busca não pode ler todas para achar esta. */
+    @Test
+    void filtrarPorIaEFerramentaNaoLeOAnoInteiro() {
+        String nome = pessoaNova("rara");
+        var dono = donoDasTabelas();
+        String busca = "from historico h where h.quando >= now() - interval '365 days' and h.ia = '" + nome + "' and h.ferramenta = '" + nome
+                + "' order by h.quando desc, h.id desc limit 51";
+        var transacao = new TransactionTemplate(new DataSourceTransactionManager(dono));
+        String plano = transacao.execute(situacao -> {
+            situacao.setRollbackOnly();
+            JdbcClient banco = JdbcClient.create(dono);
+            banco.sql("insert into historico (quando, ia, ferramenta, evento, versao_regras) select now() - interval '30 days' - n * interval '1 second',"
+                    + " case when n % 2 = 0 or n = 20001 then :nome else 'outra' end, case when n % 2 = 1 then :nome else 'outra' end, 'negado', 'v'"
+                    + " from generate_series(1, 20001) n").param("nome", nome).update();
+            banco.sql("analyze historico").update();
+            assertThat(banco.sql("select count(*) from (select 1 " + busca + ") achadas").query(Integer.class).single()).isEqualTo(1);
+            return String.join("\n", banco.sql("explain (analyze, costs off, timing off) select * " + busca).query(String.class).list());
+        });
+        assertThat(plano).contains("Index Scan").doesNotContain("Rows Removed by Filter");
     }
 
     @ParameterizedTest

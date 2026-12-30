@@ -44,4 +44,6 @@ Meta: resposta clara em até 5 segundos, e nada pago. **Dentro da meta.** Com a 
 
 ## Telas e histórico
 
-As telas estão em `desempenho.json`, com limite de 1 segundo, e `scripts/produto.sh` mede a cada entrega. O histórico com 3,6 milhões de linhas foi medido à mão na parte 1 (de 2 a 51 ms na `central`) e **não foi medido de novo na parte 3**, que não mudou a tabela, os índices nem as buscas dele.
+As telas estão em `desempenho.json`, com limite de 1 segundo, e `scripts/produto.sh` mede a cada entrega. O histórico com 3,6 milhões de linhas foi medido à mão na parte 1 (de 2 a 51 ms na `central`) e não foi medido de novo na parte 3 daquela entrega.
+
+Na entrega 2, o filtro de IA com ferramenta foi medido em 2026-12-30, direto no banco, com 3,6 milhões de linhas e um par que só aparece 18 vezes. Meta: até 0,3 segundo. **Dentro da meta.** Eram 157 ms, lendo 1 milhão de linhas; com o índice e a estatística da migração V6, cerca de 1 ms. A migração leva 2 segundos nessa tabela.
