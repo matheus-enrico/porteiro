@@ -2,7 +2,7 @@
 
 Uma entrega, em três partes.
 
-## [ ] 1. O assistente trabalha
+## [x] 1. O assistente trabalha
 Critérios: 4.13 inteiro, menos as duas telas; 4.12, menos o que é de tela; os critérios novos de 4.2; os quatro caminhos cruzados novos, conferidos pela rota do `assistente`.
 Risco: sim
 Aqui nascem o `assistente`, a rota do modelo na `entrada` e a conta do gasto na `central`. Tudo se confere pelos roteiros, com o modelo de demonstração, sem tela.
