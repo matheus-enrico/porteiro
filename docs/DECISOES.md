@@ -430,3 +430,24 @@ Até a parte 3 pôr o `assistente` ali, a tela dele diz "Assistente fora do ar",
 - Se outra pessoa entrou no Keycloak no mesmo navegador, a tela de login já vem com o nome dela: é preciso trocar de pessoa ali.
 - `scripts/produto.sh telas` não entra com login. As duas telas foram olhadas à mão, cheias e vazias, no claro, no escuro, no celular e numa janela de 900 px.
 - "Bloqueado enquanto o assistente responde" está em `assistente.test.tsx`, e não num roteiro, pelo mesmo motivo da parte 1.
+
+## Consertos da revisão de segurança
+
+### Toda chamada ao `assistente` confere na hora se a pessoa ainda pode usá-lo
+Antes, quem já tinha conversa a lia, limpava e repetia mensagens depois de bloqueado, até o crachá vencer. Agora ler, limpar e repetir perguntam primeiro as ferramentas da pessoa à `entrada`, sem cópia guardada. Mensagem nova continua conferida pela `central`, na reserva, que diz o motivo exato. O preço: cada leitura gasta 1 das 60 chamadas por minuto, e, com a `entrada` parada, a conversa não aparece. Fácil de desfazer: não, porque é o que faz o bloqueio valer na chamada seguinte.
+
+### Conversa só fica na memória depois que o Porteiro libera a pessoa
+Se a primeira mensagem para por frequência ou sistema fora do ar antes disso, a rota responde 429 ou 503, e não 200 com um aviso. A tela devolve o texto ao campo. Fácil de desfazer: sim.
+
+### O mesmo erro na parte 2
+`GET /assistente/conversa`, do `painel`, perguntava o gasto à `central` e ignorava a recusa dela: quem foi bloqueado ainda recebia a conversa. Agora a recusa da `central` vence, e a pessoa sai lendo que está bloqueada. As outras rotas da parte 2 já paravam na recusa.
+
+### Testes e medidas que mudaram
+- `test_paradas.py`: a leitura da conversa depois do bloqueio passou a desbloquear antes. SPEC 4.7: "O bloqueio vale na chamada seguinte, mesmo com o crachá no prazo".
+- `desempenho.json`, "abrir o assistente no painel": de 10 ao mesmo tempo e 100 pedidos para 4 e 4, em cada uma das 4 rodadas. Todos são da mesma pessoa, e cada abertura agora conta na frequência: com 100, a medida esbarraria nas 60 por minuto do SPEC. O limite de 1 segundo é o mesmo. São 4, e não mais, porque o contador de consultas de `scripts/ataques.py` soma tudo o que acontece no mesmo instante: com 8 telas juntas, ele acusou "um pedido só chamou `/mcp` 8 vezes", e cada leitura chama uma.
+
+### A lista de ferramentas, na `central`, olha os bloqueios numa consulta só
+Era uma consulta por ferramenta. Agora que toda abertura da tela passa por ali, a esteira contou 5 iguais num pedido. Continua lendo do banco a cada chamada. Fácil de desfazer: sim.
+
+### Limite conhecido
+- A tela que espera uma resposta já começada (página recarregada ou outra aba à vista) olha a cada 2 segundos, e cada olhada conta na frequência. Duas ou mais assim, durante uma resposta de quase um minuto, podem esgotar as 60 chamadas: a mensagem para com o aviso, e nada é pago duas vezes.
