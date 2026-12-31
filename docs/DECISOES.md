@@ -332,3 +332,55 @@ Nenhuma reprovou a entrega.
 - **Histórico.** Na tela, "Chamada" aparece vazio nas recusas, e o id do pagamento não vem na resposta.
 - `ProvaDaEntradaService` e `ProvaService` são quase iguais, em programas separados: conserto em um precisa ir ao outro.
 - `SolicitacaoTests` está com 393 linhas, e o limite é 400: teste novo vai em outra classe.
+
+# Entrega 3
+
+## Parte 1: o assistente trabalha
+
+### Dependências novas no `assistente`: `httpx` e `pyjwt[crypto]`
+A primeira fala com a `entrada` e o Keycloak. A segunda confere o crachá e assina a prova: fazer isso à mão seria pior. A `entrada` e a `central` não ganharam nenhuma. Fácil de desfazer: sim.
+
+### O campo `bloqueada` virou `motivo`
+Todo 403 da `central` diz `pessoa_bloqueada`, `ia_bloqueada`, `ferramenta_bloqueada` ou `sem_permissao`, e o painel só encerra a sessão no primeiro. O campo antigo saiu: dois dizendo a mesma coisa um dia discordariam. Fácil de desfazer: sim.
+
+### Todo gasto nasce na `entrada`
+O id da reserva é dela, e o acerto que não chegou fica na memória dela e vai de novo a cada 10 segundos. Uma pergunta que o modelo recusou volta inteira em tokens, mas conta como chamada na tela de gastos. Fácil de desfazer: sim.
+
+### As recusas do modelo entram no histórico pela conta que já existia
+Limite do dia, pessoa ou IA bloqueada e pedido sem a prova do `assistente` são somados por minuto na `entrada`, como os da frequência. Fácil de desfazer: sim.
+
+### Reembolso negado na repetição continua "sem resposta"
+Quem é bloqueado depois de uma resposta perdida recebe "negado" sem ninguém olhar se o primeiro pagamento saiu. Por isso só um "concluído" ou "aguardando" esclarece, e até lá o mesmo pedido e valor usam o mesmo id, mesmo depois de "Começar de novo". Fácil de desfazer: não, porque é o que impede pagar duas vezes.
+
+### Nenhum reembolso começa com menos de 17,5 segundos de sobra
+Dos 60 segundos da mensagem, é o que se gasta para pedir, esperar e repetir. Começado depois disso, a pessoa não saberia no que deu. O assistente para antes e diz que não terminou. Fácil de desfazer: sim.
+
+### Bloqueado antes de tudo, a mensagem é recusada; no meio, ela para com um aviso
+Sem nada feito, a rota responde 403 com o motivo, e a mensagem não fica na conversa. Se algo já foi feito, responde 200, com o que foi feito e o aviso. Fácil de desfazer: sim.
+
+### `demonstracao` é nulo até a primeira resposta
+O `assistente` só sabe com que modelo fala depois de perguntar. A tela da parte 2 decide o que mostrar antes disso. Fácil de desfazer: sim.
+
+### Pessoa nova no Keycloak: Vera, da gerência
+O roteiro do teto gasta o dia inteiro dela, sem fazer falta aos outros. Fácil de desfazer: sim.
+
+### `compose.yaml` ganhou só o `URL_ASSISTENTE` da `entrada`
+Sem ele, ela não sobe. O serviço do `assistente` é da parte 3: até lá, no Docker Compose, ninguém conversa, e o resto funciona. Fácil de desfazer: sim.
+
+### Testes antigos que mudaram
+- `BloquearTests`, `BloqueioTests`, `SegurancaAprovacaoTests` e `SolicitacaoTests`: `bloqueada` virou `motivo`, com os mesmos códigos.
+- `LoginTests` e o contrato do painel: a Carla ganhou a tela `gastos`, e a lista de IAs ganhou `assistente`, como o SPEC pede.
+- `LeitorDeRegrasTests`: o número das linhas com erro mudou, porque o arquivo de regras cresceu.
+
+### Ordem dos testes
+No painel, os testes falharam antes do código. Na `central`, na `entrada` e no `assistente`, boa parte só rodou depois dele. Para compensar, estraguei defesas de propósito, uma por vez: MUTACOES
+
+### Caminhos cruzados sem roteiro
+"Bloqueado enquanto o assistente responde" precisa parar a resposta no meio, e um roteiro só fala de fora: está em `test_paradas.py`. O roteiro `assistente-bloqueio.sh` prova a mensagem seguinte.
+
+### Limites conhecidos da parte 1
+- O Gemini de verdade não foi chamado: daqui não se alcança o Google, e não há chave. O formato segue a documentação lida em 2026-12-31.
+- Se o `assistente` reiniciar com um reembolso sem resposta, ele esquece o id. A `central` esclarece aquele pagamento sozinha, mas um pedido novo com o mesmo valor é outro reembolso, dentro dos limites.
+- Se a `entrada` reiniciar com um acerto à espera, a reserva fica valendo como gasto até a meia-noite.
+- `GET /api/gastos` filtra por pessoa, mas ainda não há rota que sugira nomes: é da tela, na parte 2.
+- `scripts/produto.sh ataques` avisa que não pôde atacar `/modelo` nem `/interno/gastos`: nenhum pedido de fora entra nelas. Entrada estranha está nos testes de cada parte.
