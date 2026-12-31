@@ -592,3 +592,34 @@ Os do leitor falharam antes do código (21 de 53). Parte dos testes das rotas, d
 - As 50 equipes estão num teste, e não em `desempenho.json`.
 - `roteiros/regras-telas.sh` prova que quem perdeu a tela não gasta mais, mas não a frase que a pessoa lê: isso é da parte 2.
 - `scripts/produto.sh ataques` avisa que não atacou oito rotas que só outro programa do projeto chama: a prova de quem chama vale 30 segundos, e o pedido repetido já chega vencido. Nenhuma é das regras novas.
+
+## Parte 2: a tela de regras
+
+### Duas listas do que muda, e um teste que as compara
+Quem aprova vê a lista calculada pela `central`. A que a pessoa confere antes de enviar é calculada no painel, porque ainda não há proposta. `central.contrato.test.ts` manda a mesma mudança às duas e compara.
+
+### As regras vão como texto dentro do JSON
+As rotas do painel só aceitam campos de texto, e continuam assim. Cada aspa ocupa dois lugares, por isso o painel aceita 512 KB nessa rota. O limite de verdade, de 256 KB, é o da `central`.
+
+### Como se lê o que a pessoa escreve
+"1.000" são mil euros e "300.50" são trezentos euros e cinquenta centavos. "1,000" pode ser mil ou um: vai como está, e a `central` recusa. O que não é número também vai como está, para o erro aparecer no campo com o que foi escrito.
+
+### Enquanto se propõe, a tela não se atualiza
+Ela guarda as regras de quando a pessoa começou. Se mudaram no meio, a `central` recusa, a pessoa lê por quê, e o que escreveu fica até ela clicar em "Desistir". As mudanças anteriores somem enquanto isso: mudar de página ali apagaria o rascunho.
+
+### Uma IA nova pode ser escrita
+O campo sugere as conhecidas e aceita outra, marcada "nome novo". Equipe só se escolhe entre as que existem ou foram criadas na mesma proposta. A equipe que só muda pelo arquivo aparece com "Só se apaga pelo arquivo".
+
+### No histórico, "Pelo arquivo"
+A mudança que veio do arquivo não tem pessoa. Antes, linha sem pessoa dizia "Sem crachá válido", o que ali seria falso.
+
+### `provas/compose.sh` devolve as regras
+Ela muda uma regra pelo painel, para, sobe, confere, e usa a saída de emergência. No fim, propõe de volta as regras que havia antes, se eram diferentes das do arquivo. Com uma proposta aberta, ela falha e pede para resolvê-la.
+
+### Ordem dos testes
+Os de `lib/regras.test.ts` falharam antes do código. Os da tela foram escritos antes dos componentes, mas só rodados depois: 5 de 19 falharam, e os consertos foram no código e em textos esperados errados. Os do `assistente` passaram de primeira: ele já se comportava assim, e faltava a prova.
+
+### Limites conhecidos da parte 2
+- As regras que mudam no meio de uma mesma mensagem do assistente são provadas com a `entrada` imitada. O roteiro muda as regras entre duas mensagens: no meio de uma, dependeria de sorte.
+- No GitHub não há navegador: lá, a tela é provada pelas rotas do painel e pelo HTML, e não por cliques.
+- Fechar a aba apaga o rascunho da proposta.

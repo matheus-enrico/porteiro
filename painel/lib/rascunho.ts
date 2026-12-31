@@ -21,12 +21,12 @@ export const rascunhoDe = (regras: ConteudoDasRegras): Rascunho => ({
 
 /**
  * "1.000,50" e "1000.5" são o mesmo valor. O ponto só separa milhares quando divide o número de três em três: "300.50" são trezentos euros,
- * e não trinta mil. O que não é número vai como está, para a central recusar e a pessoa ver o que escreveu.
+ * e não trinta mil. "1,000" pode ser mil ou um: não se adivinha. O que não é número vai como está, para a central recusar e a pessoa ver o que escreveu.
  */
 export function comoTexto(escrito: string, emEuros: boolean) {
   const junto = escrito.replace(/[\s€]/g, "");
   const semMilhar = /^\d{1,3}(\.\d{3})+(,\d*)?$/.test(junto) ? junto.replaceAll(".", "") : junto;
-  const lido = /^\d+,\d+$/.test(semMilhar) ? semMilhar.replace(",", ".") : semMilhar;
+  const lido = /^\d+,(\d{1,2}|\d*[1-9])$/.test(semMilhar) ? semMilhar.replace(",", ".") : semMilhar;
   const partes = (emEuros ? /^0*(\d+)(?:\.(\d{1,2}))?$/ : /^0*(\d+)$/).exec(lido);
   if (!partes) return lido;
   return emEuros ? `${partes[1]}.${(partes[2] ?? "").padEnd(2, "0")}` : partes[1];
