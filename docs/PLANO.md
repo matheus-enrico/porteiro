@@ -14,7 +14,7 @@ Risco: sim
 
 Prova combinada: o Claude Code entra e trabalha pelo endereço da `entrada`. `/mcp` da `central`, chamado direto, dá 403. A 61ª chamada do minuto recebe 429, e a Carla vê a recusa no histórico.
 
-## [ ] 3. Tudo com um comando
+## [x] 3. Tudo com um comando
 Critérios: 4.11 e 4.12.
 Risco: sim
 

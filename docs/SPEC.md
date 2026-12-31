@@ -221,7 +221,6 @@ Uma sala faz uma coisa só e só obedece à `central`. A prova vale 30 segundos 
 ### 4.12 Consertos que vêm da entrega 1
 
 - [ ] Com 3,6 milhões de linhas e o computador livre, o filtro de IA com ferramenta responde em até 0,3 segundo
-- [ ] A dependência `minimatch` do painel sobe para 11.0.25 ou mais (alerta do GitHub)
 - [ ] `memoria/keycloak.md` deixa de dizer que o tema do login não é instalado: a `main` já o instala
 
 ### Caminhos que cruzam funções

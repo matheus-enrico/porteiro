@@ -303,8 +303,8 @@ Ela não constrói nem apaga nada seu, mas derruba e sobe de novo o projeto uma 
 ### O filtro de IA com ferramenta precisou de uma estatística, e não só do índice
 Só com o índice, o banco continuava lendo 1 milhão de linhas: ele supunha que toda ferramenta é usada por toda IA. A migração V6 traz os dois. Medida em `docs/RELATORIO.md`. Fácil de desfazer: sim.
 
-### Falta: `minimatch` 11.0.25
-O SPEC 4.12 o pede, e ele não entrou. A versão é de 2026-12-25 às 21:29 (UTC), e `painel/.npmrc` recusa pacote com menos de 7 dias, de propósito. Passar por cima da regra é decisão do dono. A partir de 2027-01-01 às 21:30 (UTC), basta `npm update minimatch` em `painel/`. É usada só pelas ferramentas de desenvolvimento, e o alerta é moderado.
+### `minimatch` 11.0.25 fica para a entrega 3
+A versão é de 2026-12-25 às 21:29 (UTC), e `painel/.npmrc` recusa pacote com menos de 7 dias, de propósito. O dono preferiu manter a proteção e esperar (2026-12-31). A partir de 2027-01-01 às 21:30 (UTC), basta `npm update minimatch` em `painel/`. É usada só pelas ferramentas de desenvolvimento, e o alerta é moderado.
 
 ### Limites conhecidos da parte 3
 - Sem HTTPS: só serve no próprio computador.
