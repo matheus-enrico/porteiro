@@ -29,8 +29,10 @@ final class Sala {
     private final String endereco;
     private final Assinatura assinatura;
     private final Semaphore vagas = new Semaphore(AO_MESMO_TEMPO, true);
-    // Sempre HTTP/1.1: nenhuma sala fala HTTP/2, e a tentativa de mudar iria em cada pedido.
-    private final HttpClient rede = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(ESPERA_DA_RESPOSTA).build();
+    // Sempre HTTP/1.1: nenhuma sala fala HTTP/2, e a tentativa de mudar iria em cada pedido. E nunca pelo proxy do computador, que
+    // veria a prova.
+    private final HttpClient rede = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).proxy(HttpClient.Builder.NO_PROXY)
+            .connectTimeout(ESPERA_DA_RESPOSTA).build();
 
     Sala(String nome, String endereco, Assinatura assinatura) {
         this.nome = nome;

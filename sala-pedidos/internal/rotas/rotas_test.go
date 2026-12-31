@@ -9,6 +9,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -153,6 +154,38 @@ func TestMostraOPedidoSoComAProvaDaCentral(t *testing.T) {
 	}
 	if c.buscas != 1 {
 		t.Errorf("buscou a chave %d vezes: ela fica guardada", c.buscas)
+	}
+}
+
+func TestCorpoAcimaDe64KBNemELido(t *testing.T) {
+	c := novaCentral(t)
+	servidor := httptest.NewServer(sala(t, c))
+	defer servidor.Close()
+	casos := []struct {
+		nome   string
+		corpo  io.Reader
+		codigo int
+	}{
+		{"no limite", strings.NewReader(strings.Repeat("x", 64<<10)), http.StatusOK},
+		{"um byte a mais", strings.NewReader(strings.Repeat("x", 64<<10+1)), http.StatusRequestEntityTooLarge},
+		{"sem dizer o tamanho", io.MultiReader(strings.NewReader(strings.Repeat("x", 64<<10+1))), http.StatusRequestEntityTooLarge},
+	}
+	for _, caso := range casos {
+		t.Run(caso.nome, func(t *testing.T) {
+			pedido, err := http.NewRequestWithContext(t.Context(), http.MethodGet, servidor.URL+"/pedidos/120", caso.corpo)
+			if err != nil {
+				t.Fatal(err)
+			}
+			pedido.Header.Set("X-Prova", c.prova(t, nil))
+			resposta, err := servidor.Client().Do(pedido)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = resposta.Body.Close() }()
+			if resposta.StatusCode != caso.codigo {
+				t.Fatalf("veio %d", resposta.StatusCode)
+			}
+		})
 	}
 }
 

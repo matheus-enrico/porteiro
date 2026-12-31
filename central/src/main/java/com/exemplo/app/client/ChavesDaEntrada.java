@@ -3,6 +3,7 @@ package com.exemplo.app.client;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.util.DefaultResourceRetriever;
 import java.io.IOException;
+import java.net.Proxy;
 import java.net.URI;
 import java.net.URL;
 import java.text.ParseException;
@@ -20,6 +21,7 @@ public class ChavesDaEntrada {
     private final DefaultResourceRetriever rede = new DefaultResourceRetriever(ESPERA_MS, ESPERA_MS, TAMANHO_MAXIMO);
 
     ChavesDaEntrada(@Value("${porteiro.entrada-por-dentro}") String entrada) throws IOException {
+        rede.setProxy(Proxy.NO_PROXY); // nunca pelo proxy do computador: a chave trocada no caminho valeria como a certa
         this.endereco = URI.create(entrada + "/interno/chaves").toURL();
     }
 
