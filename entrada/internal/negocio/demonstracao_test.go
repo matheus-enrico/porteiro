@@ -53,7 +53,7 @@ func TestADemonstracaoEntendeOsTresPedidos(t *testing.T) {
 		"reembolse 50 € do pedido 120, veio com defeito":                  cinquenta,
 		"Reembolse 50€ do pedido 120, motivo: veio com defeito.":          cinquenta,
 		"devolva 50 euros do 120, veio com defeito":                       cinquenta,
-		"devolução de 50 € do pedido 120, veio com defeito":                cinquenta,
+		"devolução de 50 € do pedido 120, veio com defeito":               cinquenta,
 		"quero o reembolso de € 50 do pedido 120 porque veio com defeito": cinquenta,
 		"reembolse 1.000,50 € do pedido 120, veio com defeito":            `reembolsar_pedido {"motivo":"veio com defeito","pedido":"120","valor":"1000.50"}`,
 		"reembolse 1.500 € do pedido 120, veio com defeito":               `reembolsar_pedido {"motivo":"veio com defeito","pedido":"120","valor":"1500"}`,

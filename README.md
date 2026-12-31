@@ -9,7 +9,8 @@ Esta versão funciona numa loja inventada: IAs consultam pedidos e pedem reembol
 | `entrada` (Go) | A porta das IAs, por MCP: confere o crachá e a frequência | `http://localhost:8090/mcp` (8089 com `scripts/aplicacao.sh`) |
 | `central` (Java) | Regras, aprovações e histórico | só por dentro |
 | `sala-pedidos` (Go) e `sala-reembolsos` (Java) | Consultam e pagam, a mando da `central` | só por dentro |
-| `painel` (Next.js) | Telas de aprovações, histórico e bloqueios | `http://localhost:3000` |
+| `assistente` (Python) | A IA que vem com o projeto. Usa as ferramentas pela `entrada`, como qualquer outra | só por dentro, pelo painel |
+| `painel` (Next.js) | Telas do assistente, aprovações, histórico, bloqueios e gastos | `http://localhost:3000` |
 | Keycloak | Login | `http://localhost:8180` |
 
 ## Como ligar
@@ -34,6 +35,17 @@ A primeira vez constrói tudo e leva alguns minutos. Depois, leva menos de um. A
 - **Porta ocupada?** `PORTA_ENTRADA`, `PORTA_PAINEL` e `PORTA_KEYCLOAK` trocam as de fora. Use o mesmo valor sempre, inclusive em `down` e na prova. Trocar depois da primeira vez pede `docker compose down -v`, porque o Keycloak guarda os endereços.
 - **Atrás de um intermediário (proxy)?** Construa antes com `docker compose build --build-arg HTTPS_PROXY --build-arg HTTP_PROXY --build-arg JAVA_TOOL_OPTIONS`.
 
+### O modelo do assistente
+
+Sem chave nenhuma, o assistente responde com um **modelo de demonstração**, que entende três frases, e nada sai do computador. Para usar o Gemini, ponha a chave no arquivo `chave/gemini`, que o Git ignora, e reinicie a `entrada`, a única que a lê:
+
+    printf '%s' 'a sua chave' > chave/gemini
+    docker compose restart entrada
+
+- **Com a chave, a conversa e as respostas das ferramentas vão ao Google**, que no plano grátis pode usá-las para melhorar os produtos dele. Use só dados inventados.
+- Para voltar ao modelo de demonstração, apague o arquivo e reinicie a `entrada`. `GEMINI_MODELO` troca o modelo.
+- No Linux, a `entrada` precisa conseguir ler o arquivo: `chmod 644 chave/gemini`.
+
 ### Para desenvolver
 
     scripts/aplicacao.sh subir
@@ -51,11 +63,15 @@ Todas as pessoas são inventadas, e a senha é o próprio nome.
 
 | Pessoa | Equipe | O que pode |
 |---|---|---|
-| `ana` | suporte | Consultar pedidos, pela IA |
-| `bruno`, `marta`, `rui` | gerência | Consultar e reembolsar, pela IA |
+| `ana` | suporte | Consultar pedidos, pela IA ou pelo assistente |
+| `bruno`, `marta`, `rui`, `vera` | gerência | Consultar e reembolsar, pela IA ou pelo assistente, e ver os gastos |
 | `elisa` | direção | Aprovar e negar, no painel |
-| `carla` | auditoria | Ver o histórico, no painel |
+| `carla` | auditoria | Ver o histórico e os gastos, no painel |
 | `diego` | segurança | Bloquear e desbloquear, no painel |
+
+### Pelo assistente
+
+Entre em `http://localhost:3000` como `bruno` e escreva: "reembolse 50 € do pedido 120, veio com defeito". A tela separa o que a IA escreveu do que o Porteiro fez.
 
 ### Pelo Claude Code
 
@@ -87,7 +103,10 @@ Limites, equipes, IAs, aprovadores, prazos e telas ficam em `central/politicas.y
     scripts/verificar.sh    # testes, cobertura e contrato entre as partes
     scripts/produto.sh      # usa o produto por fora: roteiros, telas, tempos e ataques
 
-As medidas estão em `docs/RELATORIO.md`.
+    provas/avaliador.sh     # o assistente em 20 tarefas e 20 ataques, com o modelo de demonstração, sem gastar nada
+    provas/avaliador.sh estragados   # prova que o avaliador reprova dois assistentes quebrados de propósito
+
+Com o Gemini, quem mede é `esteira evals`, porque usa a chave do dono. As medidas estão em `docs/RELATORIO.md`.
 
 ## Limites conhecidos
 

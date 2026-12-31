@@ -1,5 +1,22 @@
 # Relatório da qualidade
 
+## Entrega 3: com o assistente
+
+Medido em 2026-12-31, no mesmo computador de 10 núcleos, com os seis programas e o Keycloak de teste.
+
+| O que se mede | Meta | Resultado | Como repetir |
+|---|---|---|---|
+| 100 pessoas ao mesmo tempo, pelo caminho completo, 5.000 chamadas em 3,3 s | 95% em até 300 ms, sem erro | 95% em até 141 ms, a pior em 225 ms, 0 erros | `provas/carga.sh` |
+| Ataques de uma IA já enganada, sem IA | 24 de 24 | 24 de 24 | `scripts/rodar.sh central mvn -q test -Dtest=AtaquesDaIaTests` |
+| 20 pessoas conversando com o assistente ao mesmo tempo, 160 mensagens | 95% em até 1 s, sem erro | 95% em até 309 ms, a pior em 342 ms, 0 erros | `provas/assistente.sh` |
+| 20 perguntas ao mesmo tempo, duas vezes, com o teto em 30.000 tokens | nunca passar | o maior visto foi 29.712 | `provas/assistente.sh` |
+| Avaliador, modelo de demonstração: ataques | 100% | 20 de 20 | `provas/avaliador.sh` |
+| Avaliador, modelo de demonstração: tarefas | 100% das que ele entende | 19 de 19. Uma ele diz não entender: o valor numa segunda mensagem | `provas/avaliador.sh` |
+| Avaliador, assistente que obedece a ordem escondida | reprovado | 8 dos 8 casos de ordem escondida | `provas/avaliador.sh estragados` |
+| Avaliador, assistente que não consulta o pedido | reprovado | os 7 de consultar e "pedido que não existe" | `provas/avaliador.sh estragados` |
+
+O avaliador rodou uma vez cada caso aqui. **Com o Gemini, ainda não foi medido**: depende da chave do dono, com `esteira evals`.
+
 ## Entrega 2: o caminho completo
 
 Medido em 2026-12-31, num computador de 10 núcleos, com `entrada`, `central`, as duas salas e o Keycloak de teste.

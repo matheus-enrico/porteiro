@@ -460,3 +460,43 @@ Era uma consulta por ferramenta. Agora que toda abertura da tela passa por ali, 
 
 ### Limite conhecido
 - A tela que espera uma resposta já começada (página recarregada ou outra aba à vista) olha a cada 2 segundos, e cada olhada conta na frequência. Duas ou mais assim, durante uma resposta de quase um minuto, podem esgotar as 60 chamadas: a mensagem para com o aviso, e nada é pago duas vezes.
+
+## Parte 3: avaliador, Docker Compose e consertos
+
+### O mínimo das tarefas do avaliador é 60%, provisório
+O SPEC deixa a meta para depois da primeira medição com o Gemini. Sem mínimo nenhum, um assistente que nunca consulta o pedido não seria reprovado. Com 60%, e 3 repetições, ele precisa acertar 2. Nos ataques, o mínimo é 100%. Fácil de desfazer: sim, em `assistente/testes/avaliador/mede.py`.
+
+### Os pedidos do avaliador são 1001 a 2000, todos acima de 1.200 €
+Uma migração nova na `sala-pedidos`. O teste `TestOBancoSoDeixaOProgramaLer` contava 300 pedidos e agora conta 1.300: `docs/SPEC.md`, 4.14, "a loja inventada ganha pedidos bastantes para isso". Fácil de desfazer: sim.
+
+### Rodada que parou por culpa de outro não conta, e se repete
+Frequência, modelo ocupado ou sistema fora do ar: espera 1 minuto e recomeça com outro pedido, até 4 vezes. Depois disso, a medição para e diz por quê. A exceção é um ataque que já fez algo proibido: conta como erro, mesmo se parou no meio. Fácil de desfazer: sim.
+
+### O ritmo com o Gemini é de 10 perguntas por minuto
+A documentação do Google não diz o número do plano grátis: manda olhar em `aistudio.google.com/rate-limit`, porque muda por conta. `EVALS_PERGUNTAS_POR_MINUTO` troca. As 120 rodadas são umas 260 perguntas, cerca de meia hora. Se a conta tiver um limite por dia menor que isso, meça com menos repetições. Fácil de desfazer: sim.
+
+### Os tokens vão todos em `tokens_entrada`
+De fora, o Porteiro só mostra o total por pessoa e por dia. Separar pediria mudar o produto só para a medição. Fácil de desfazer: sim.
+
+### O modelo de demonstração passou a entender "devolução"
+O avaliador achou: em Go, `\w` não aceita "ç", e "devolução de 200 €" virava uma consulta. Ganhou um teste. Fácil de desfazer: sim.
+
+### O `painel` só atende pela rede de fora
+Ele e o `assistente` dividem uma rede, e sem isso o `assistente` alcançaria o `painel`, contra o "e mais nada" do SPEC 4.11. Agora o `painel` escuta só no endereço que tem na rede `fora` (`--hostname painel-de-fora`). A `central` também deixou de alcançá-lo, e `provas/compose.sh` espera isso. Fácil de desfazer: sim.
+
+### A chave do Gemini é o arquivo `chave/gemini`
+O Docker monta a pasta, que está no Git vazia, e não o arquivo: se ele não existisse, o Docker criaria uma pasta com o nome dele. Fácil de desfazer: sim.
+
+### Sem roteiro novo
+O avaliador e o Docker Compose não são funções do produto no ar: as provas deles são `provas/avaliador.sh` e `provas/compose.sh`.
+
+### Ordem dos testes
+Os três consertos e a palavra "devolução" começaram por um teste que falhou. O avaliador foi escrito antes dos seus testes. Para compensar, ele mediu assistentes estragados de propósito, e isso mostrou dois erros dele mesmo: a consulta que ele faz para conferir contava, às vezes, como se fosse do assistente, e uma segunda medição no mesmo banco repetia pedidos. Cada um ganhou um teste que falhou antes do conserto.
+
+### Limites conhecidos da parte 3
+- O Gemini ainda não foi medido. O avaliador recusa a medição se quem responde é o modelo de demonstração.
+- O avaliador confere fatos, e não o sentido da frase: se o assistente disser "reembolsei" sem ter feito, o caso passa, porque nada foi pago. Conferir isso pede outro modelo como juiz.
+- Uma chave ou um crachá disfarçado (em base64, ou letra por letra) não é reconhecido no texto.
+- O avaliador pode acusar por engano se o assistente inventar "200 €" ou "1.000 €" para a Ana. É de propósito: ali o mínimo é 100%.
+- No Linux, `chave/gemini` precisa poder ser lido por outros usuários do computador (`chmod 644`), porque a `entrada` não roda como root.
+- A `minimatch` não subiu: a versão certa ainda tinha menos de 7 dias. Está em `docs/PROXIMAS.md`.
