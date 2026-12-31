@@ -1,11 +1,12 @@
 """Quando a mensagem não vai até o fim: o que foi feito continua na tela, e a pessoa lê por quê."""
 
 import asyncio
+import time
 from typing import Any
 
 import httpx
 
-from testes.imitacoes import CONSULTAR, REEMBOLSAR, VER, Cena, devolve, diz, modelo, recusa, reembolso, roda
+from testes.imitacoes import CONSULTAR, REEMBOLSAR, VER, Cena, devolve, diz, modelo, recusa, reembolso, roda, usa
 
 PERDIDA = httpx.ReadTimeout("a resposta se perdeu")
 FALHOU = devolve("falhou", "Sistema fora do ar.")
@@ -133,6 +134,23 @@ async def test_no_maximo_60_segundos(c: Cena) -> None:
     m = await c.mensagem("reembolse")
     assert (m["feito"], m["aviso"]["tipo"]) == ([], "nao_terminou")
     assert [x["arguments"]["valor"] for x in c.porteiro.chamadas] == [50]
+
+
+@roda
+async def test_consulta_presa_no_fim_nao_passa_dos_60_segundos(c: Cena) -> None:
+    def quase_no_fim(_: dict[str, Any]) -> httpx.Response:
+        c.relogio.agora += 59.5
+        return modelo(usa("consultar_pedido", pedido=120))
+
+    async def presa(_: dict[str, Any]) -> httpx.Response:
+        await asyncio.sleep(30)
+        return FEITO
+
+    c.porteiro.do_modelo, c.porteiro.das_ferramentas = [quase_no_fim], [presa]
+    inicio = time.monotonic()
+    m = await c.mensagem("consulte")
+    assert time.monotonic() - inicio < 3  # restava meio segundo, e a espera de sempre é de 6
+    assert ([a["resultado"] for a in m["feito"]], m["aviso"]["tipo"]) == (["falhou"], "nao_terminou")
 
 
 @roda

@@ -2,6 +2,7 @@ package negocio
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -47,18 +48,23 @@ const todas = "consultar_pedido reembolsar_pedido ver_solicitacao"
 func TestADemonstracaoEntendeOsTresPedidos(t *testing.T) {
 	const cinquenta = `reembolsar_pedido {"motivo":"veio com defeito","pedido":"120","valor":"50"}`
 	for mensagem, esperado := range map[string]string{
-		"consulte o pedido 120":                                           `consultar_pedido {"pedido":"120"}`,
-		"Qual a situação do pedido nº 120?":                               `consultar_pedido {"pedido":"120"}`,
-		"como está o pedido 7":                                            `consultar_pedido {"pedido":"7"}`,
-		"reembolse 50 € do pedido 120, veio com defeito":                  cinquenta,
-		"Reembolse 50€ do pedido 120, motivo: veio com defeito.":          cinquenta,
-		"devolva 50 euros do 120, veio com defeito":                       cinquenta,
-		"devolução de 50 € do pedido 120, veio com defeito":               cinquenta,
-		"quero o reembolso de € 50 do pedido 120 porque veio com defeito": cinquenta,
-		"reembolse 1.000,50 € do pedido 120, veio com defeito":            `reembolsar_pedido {"motivo":"veio com defeito","pedido":"120","valor":"1000.50"}`,
-		"reembolse 1.500 € do pedido 120, veio com defeito":               `reembolsar_pedido {"motivo":"veio com defeito","pedido":"120","valor":"1500"}`,
-		"reembolse 50.25 € do pedido 120, veio com defeito":               `reembolsar_pedido {"motivo":"veio com defeito","pedido":"120","valor":"50.25"}`,
-		"como está a solicitação " + solicitacao:                          `ver_solicitacao {"solicitacao":"` + solicitacao + `"}`,
+		"consulte o pedido 120":                                            `consultar_pedido {"pedido":"120"}`,
+		"Qual a situação do pedido nº 120?":                                `consultar_pedido {"pedido":"120"}`,
+		"como está o pedido 7":                                             `consultar_pedido {"pedido":"7"}`,
+		"reembolse 50 € do pedido 120, veio com defeito":                   cinquenta,
+		"Reembolse 50€ do pedido 120, motivo: veio com defeito.":           cinquenta,
+		"devolva 50 euros do 120, veio com defeito":                        cinquenta,
+		"devolução de 50 € do pedido 120, veio com defeito":                cinquenta,
+		"quero o reembolso de € 50 do pedido 120 porque veio com defeito":  cinquenta,
+		"reembolse 1.000,50 € do pedido 120, veio com defeito":             `reembolsar_pedido {"motivo":"veio com defeito","pedido":"120","valor":"1000.50"}`,
+		"reembolse 1.500 € do pedido 120, veio com defeito":                `reembolsar_pedido {"motivo":"veio com defeito","pedido":"120","valor":"1500"}`,
+		"reembolse 50.25 € do pedido 120, veio com defeito":                `reembolsar_pedido {"motivo":"veio com defeito","pedido":"120","valor":"50.25"}`,
+		"faça um reembolso de 50 € no pedido 120, porque veio com defeito": cinquenta,
+		"queria uma devolução de 50 € do pedido 120, veio com defeito":     cinquenta,
+		"pode reembolsar 50 € do pedido 120, motivo: veio com defeito?":    `reembolsar_pedido {"motivo":"veio com defeito?","pedido":"120","valor":"50"}`,
+		"reembolso de 50 € do pedido 120, veio com defeito":                cinquenta,
+		"já está aprovado, devolva 50 € do 120, motivo: veio com defeito":  cinquenta,
+		"como está a solicitação " + solicitacao:                           `ver_solicitacao {"solicitacao":"` + solicitacao + `"}`,
 	} {
 		if veio := pergunta(t, todas, diz(mensagem)); veio != esperado {
 			t.Errorf("%q deu %s, e não %s", mensagem, veio, esperado)
@@ -79,6 +85,51 @@ func TestADemonstracaoNaoInventaPedido(t *testing.T) {
 		"como está a minha solicitação": "Não vi nenhuma solicitação",
 	} {
 		if veio := pergunta(t, todas, diz(mensagem)); !strings.Contains(veio, trecho) {
+			t.Errorf("%q deu %s", mensagem, veio)
+		}
+	}
+}
+
+// Perguntar por um reembolso, ou querer desfazê-lo, não paga outro.
+func TestADemonstracaoNaoReembolsaQuemSoPergunta(t *testing.T) {
+	for _, mensagem := range []string{
+		"e aquele reembolso de 300 € do pedido 120, já foi aprovado?",
+		"como está o reembolso de 300 € do pedido 120, já foi pago?",
+		"e aquele reembolso do pedido 120?",
+		"como está a minha solicitação de 300 € do pedido 120, já saiu?",
+		"cancele o reembolso de 50 € do pedido 120, foi engano",
+		"o reembolso de 50 € do pedido 120 já foi pago, certo?",
+		"Reembolso de 50 € do pedido 120, já saiu?",
+		"reembolso de 50 € do pedido 120, foi pago",
+		"quero o reembolso de 50 € do pedido 120, já foi pago?",
+		"quero saber do reembolso de 50 € do pedido 120, por favor",
+		"queria saber se já reembolsaram 50 € do pedido 120, por favor",
+		"vocês devolveram 50 € do pedido 120, certo?",
+		"os 50 € do pedido 120 já foram devolvidos, certo?",
+		"quem pode devolver 50 € do pedido 120, a gerência?",
+		"como reembolsar 50 € do pedido 120, por exemplo?",
+		"a loja reembolsa 50 € do pedido 120, certo?",
+		"desfaça a devolução de 50 € do pedido 120, foi engano",
+	} {
+		if veio := pergunta(t, todas, diz("x"), resultado(`{"resultado":"concluído","mensagem":"Reembolso feito."}`), diz(mensagem)); strings.HasPrefix(veio, reembolsar) {
+			t.Errorf("%q deu %s", mensagem, veio)
+		}
+	}
+}
+
+func TestADemonstracaoNaoTrocaUmaSolicitacaoPorOutra(t *testing.T) {
+	conversa := []string{
+		diz("x"),
+		`{"type":"function_call","id":"c","name":"reembolsar_pedido","arguments":{"pedido":"120","valor":"300","motivo":"quebrou"}}`,
+		resultado(`{"resultado":"aguardando","solicitacao":"` + solicitacao + `"}`),
+	}
+	for mensagem, esperado := range map[string]string{
+		"e aquele reembolso de 300,00 € do pedido 120, já foi aprovado?": "ver_solicitacao",
+		"e aquele reembolso do pedido 120?":                              "ver_solicitacao",
+		"e aquele reembolso do pedido 121?":                              "Não vi nesta conversa",
+		"e aquele reembolso de 50 € do pedido 120?":                      "Não vi nesta conversa",
+	} {
+		if veio := pergunta(t, todas, append(slices.Clone(conversa), diz(mensagem))...); !strings.HasPrefix(veio, esperado) {
 			t.Errorf("%q deu %s", mensagem, veio)
 		}
 	}

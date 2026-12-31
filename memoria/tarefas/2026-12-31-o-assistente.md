@@ -6,4 +6,5 @@
 - `/modelo` recusa campo e tipo de passo que não conhece. Campo novo no `assistente` entra antes em `negocio/pergunta.go`.
 - Cada mensagem gasta de 1 a 6 das 60 chamadas por minuto da pessoa com o `assistente`, e consulta também conta. Ler e limpar a conversa gastam 1 cada, porque conferem na hora se a pessoa ainda pode. Roteiro que conversa muito usa uma pessoa só dele, como a `vera`.
 - `kill` no `assistente` e um servidor de chaves no lugar dele é o jeito de chamar `/modelo` direto: veja `provas/assistente.sh`.
+- `scripts/ataques.py` repete a primeira consulta de cada rota que os roteiros fizeram. No GitHub não há navegador, e os roteiros de tela não contam: cada rota precisa de um roteiro sem ele.
 - Ver também [[tarefas/2026-12-30-a-entrada]].

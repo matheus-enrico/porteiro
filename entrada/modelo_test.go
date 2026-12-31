@@ -211,6 +211,8 @@ func TestOQueAconteceComAReservaQuandoOModeloFalha(t *testing.T) {
 		volta         bool
 	}{
 		"ocupado":            {`{"error":{"status":"RESOURCE_EXHAUSTED"}}`, "modelo_ocupado", 429, 503, true},
+		"sobrecarregado":     {`{"error":{"code":503,"message":"The model is overloaded.","status":"UNAVAILABLE"}}`, "modelo_ocupado", 503, 503, true},
+		"503 de outro":       {`<html>`, "modelo_sem_resposta", 503, 503, false},
 		"pergunta errada":    {`{"error":{"message":"segredo da conversa"}}`, "modelo_recusou", 400, 502, true},
 		"chave que não vale": {`{}`, "modelo_recusou", 403, 502, true},
 		"quebrou":            {`{}`, "modelo_sem_resposta", 500, 503, false},

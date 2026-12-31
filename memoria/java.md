@@ -30,6 +30,7 @@ Pacote base: `com.exemplo.app`.
 ## Testes
 - Pela rota, com a aplicação inteira: `@SpringBootTest` e `MockMvc`.
 - Teste de unidade no Service só para regra com muitos casos.
+- `src/test/resources/config/application.properties` limita as conexões de cada teste. Cada configuração diferente sobe outra aplicação, que fica aberta até o fim, e o PostgreSQL aceita 200 ao todo.
 
 ## Contrato
 Esta parte chama outra do projeto? O endereço vem em `URL_<PASTA>`, por exemplo `URL_ESTOQUE`. Nos testes comuns, use uma imitação dela. E escreva um teste que fale com a de verdade, numa classe com nome terminado em `ContratoTests`: chame o mesmo código que a aplicação usa e confira cada campo que ela lê.

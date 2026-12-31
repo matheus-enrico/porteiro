@@ -27,7 +27,7 @@ import org.springframework.test.context.DynamicPropertySource;
  * 100 pessoas ao mesmo tempo, cada uma com o seu crachá assinado, pela rede. desempenho.json não serve aqui: ele repete um pedido
  * com um crachá só, e a 61ª chamada do minuto seria recusada. O resultado fica em target/carga.txt.
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "spring.datasource.hikari.maximum-pool-size=50")
 class CargaTests extends PorteiroTeste {
 
     private static final int PESSOAS = 100;

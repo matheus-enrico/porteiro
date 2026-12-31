@@ -86,7 +86,7 @@ func (g Gemini) Pergunta(ctx context.Context, p negocio.Pergunta) (negocio.Respo
 
 var nomeDeErro = regexp.MustCompile(`^[A-Za-z_]{1,60}$`)
 
-// recusa diz se ele gastou: um 4xx é recusado antes de o modelo trabalhar, e no resto ninguém sabe.
+// recusa diz se ele gastou: um 4xx, ou o 503 de modelo sobrecarregado, é recusado antes de o modelo trabalhar. No resto, ninguém sabe.
 func recusa(codigo int, corpo []byte) error {
 	if codigo == http.StatusOK {
 		return nil
@@ -103,7 +103,7 @@ func recusa(codigo int, corpo []byte) error {
 	}
 	slog.Warn("o Gemini recusou", "codigo", codigo, "erro", lido.Erro.Nome)
 	switch {
-	case codigo == http.StatusTooManyRequests:
+	case codigo == http.StatusTooManyRequests, codigo == http.StatusServiceUnavailable && lido.Erro.Nome == "UNAVAILABLE":
 		return negocio.ErrModeloOcupado
 	case codigo >= 400 && codigo < 500 && codigo != http.StatusRequestTimeout:
 		return negocio.ErrPerguntaRecusada

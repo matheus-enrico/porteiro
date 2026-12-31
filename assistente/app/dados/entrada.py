@@ -55,9 +55,12 @@ class Entrada:
         except (SemResposta, KeyError, TypeError) as e:
             raise _fora() from e
 
-    async def chama(self, cracha: str, nome: str, argumentos: dict[str, Any]) -> Devolvida:
+    async def chama(
+        self, cracha: str, nome: str, argumentos: dict[str, Any], resta: float = ESPERA_DA_FERRAMENTA
+    ) -> Devolvida:
         """Parou quer dizer que nada foi feito. SemResposta, que ninguém sabe."""
-        lido = await self._mcp(cracha, "tools/call", {"name": nome, "arguments": argumentos}, ESPERA_DA_FERRAMENTA)
+        espera = min(resta, ESPERA_DA_FERRAMENTA)
+        lido = await self._mcp(cracha, "tools/call", {"name": nome, "arguments": argumentos}, espera)
         if "error" in lido:
             recusa = "o Porteiro não aceitou os dados"
             return Devolvida("negado", recusa, recusa)

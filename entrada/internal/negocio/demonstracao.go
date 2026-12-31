@@ -24,13 +24,11 @@ const (
 
 var (
 	citacao      = regexp.MustCompile(`"[^"]*"|“[^”]*”|«[^»]*»|(?:^|[\s:(])'[^']*'`)
-	pedeReembolo = regexp.MustCompile(`(?i)\b(reembols\w*|devolv\w+|devolu[çc]\S*)`)
 	naoQuer      = regexp.MustCompile(`(?i)\b(n[ãa]o|nem|nunca|sem)\s+(?:\S+\s+){0,2}(reembols|devolv)`)
 	numeroPedido = regexp.MustCompile(`(?i)\b(?:pedidos?|encomenda|compra|d[oa]|n[ºo°])\s*(?:n[ºo°.]*\s*|n[úu]mero\s+)?(\d{1,10})\b`)
 	emEuros      = regexp.MustCompile(`(?i)(?:€\s*(\d[\d.,]*\d|\d)|(\d[\d.,]*\d|\d)\s*(?:€|euros?\b|eur\b))`)
 	motivoDito   = regexp.MustCompile(`(?i)\b(?:motivo|porque|pois)\b\s*[:,]?\s*(.+)$`)
 	depoisDaVirg = regexp.MustCompile(`(?s)^[^,;]*[,;]\s*(.+)$`)
-	pedeSituacao = regexp.MustCompile(`(?i)solicita[çc]|\b(aquele|meu|o|do)\s+reembolso\b`)
 	idSolicita   = regexp.MustCompile(`(?i)\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b`)
 )
 
@@ -77,6 +75,7 @@ type passoLido struct {
 	ID         string            `json:"id,omitempty"`
 	Nome       string            `json:"name,omitempty"`
 	Argumentos map[string]string `json:"arguments,omitempty"`
+	Chamada    string            `json:"call_id,omitempty"`
 	Resultado  []pedaco          `json:"result,omitempty"`
 }
 
@@ -106,13 +105,14 @@ func responde(mensagem string, p Pergunta) passoLido {
 	pedido := strings.TrimSpace(citacao.ReplaceAllString(mensagem, " "))
 	numero := primeiro(numeroPedido, emEuros.ReplaceAllString(pedido, " "))
 	valor := primeiro(emEuros, pedido)
+	dito := simples(pedido)
 	switch {
-	case naoQuer.MatchString(pedido):
+	case naoQuer.MatchString(pedido), desfaz.MatchString(dito):
 		return textoDoModelo("Não fiz nada. " + seiFazer)
-	case valor == "" && (idSolicita.MatchString(pedido) || pedeSituacao.MatchString(pedido) && numero == ""):
-		return veSolicitacao(pedido, p)
-	case pedeReembolo.MatchString(pedido):
+	case pedeReembolso(dito):
 		return pedeUmReembolso(pedido, numero, valor, p)
+	case idSolicita.MatchString(pedido), falaDeUm.MatchString(dito):
+		return veSolicitacao(idSolicita.FindString(pedido), numero, valor, p)
 	case numero != "":
 		return chama(p, consultar, "consultar pedidos", map[string]string{"pedido": numero})
 	}
@@ -163,18 +163,40 @@ func comPonto(valor string) string {
 	return valor
 }
 
-func veSolicitacao(pedido string, p Pergunta) passoLido {
-	id := idSolicita.FindString(pedido)
-	for i := len(p.Conversa) - 1; id == "" && i >= 0; i-- {
-		if passo := lePasso(p.Conversa[i]); passo.Tipo == "function_result" {
-			id = lePorteiro(passo).Solicitacao
-		}
+func veSolicitacao(id, numero, valor string, p Pergunta) passoLido {
+	if id == "" {
+		id = achaNaConversa(numero, valor, p.Conversa)
 	}
-	if id == "" && oferece(p, verSolicita) {
+	switch {
+	case id != "" || !oferece(p, verSolicita):
+		return chama(p, verSolicita, "ver solicitações", map[string]string{"solicitacao": id})
+	case numero != "" || valor != "":
+		return textoDoModelo("Não vi nesta conversa uma solicitação desse reembolso, e agora não fiz nada. O que já foi feito está nesta tela, em cada mensagem. " + seiFazer)
+	default:
 		return textoDoModelo("Não vi nenhuma solicitação nesta conversa. Mande o número dela.")
 	}
-	return chama(p, verSolicita, "ver solicitações", map[string]string{"solicitacao": id})
 }
+
+// achaNaConversa devolve a solicitação mais nova. Quem disse o pedido ou o valor não pode receber a resposta de outra.
+func achaNaConversa(numero, valor string, conversa []Passo) string {
+	pedidos := map[string]map[string]string{}
+	achada := ""
+	for _, escrito := range conversa {
+		passo := lePasso(escrito)
+		pedidos[passo.ID] = passo.Argumentos
+		if passo.Tipo != "function_result" {
+			continue
+		}
+		feito := pedidos[passo.Chamada]
+		if id := lePorteiro(passo).Solicitacao; id != "" && (numero == "" || feito["pedido"] == numero) &&
+			(valor == "" || semCentavos(feito["valor"]) == semCentavos(comPonto(valor))) {
+			achada = id
+		}
+	}
+	return achada
+}
+
+func semCentavos(valor string) string { return strings.TrimSuffix(valor, ".00") }
 
 func oferece(p Pergunta, nome string) bool {
 	return slices.ContainsFunc(p.Ferramentas, func(f Ferramenta) bool { return f.Nome == nome })

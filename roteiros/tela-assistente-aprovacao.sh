@@ -18,3 +18,10 @@ elisa=$("$aqui/_entrar.sh" elisa | grep '^Cookie: ')
 manda "e aquele reembolso?" | jq -e --arg s "$solicitacao" '.respondida.feito[0] | .resultado == "concluída" and .solicitacao == $s' > /dev/null
 # De outro site, com a mesma sessão, nada é mandado.
 [ "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$URL_PAINEL/assistente/mensagens" -H "$marta" -H 'Origin: https://outro.example' -d '{}')" = 403 ]
+limpa() { curl -s -o /dev/null -w '%{http_code}' -X POST "$URL_PAINEL/assistente/limpar" -H "$marta" -H "Origin: $1" -H 'Content-Type: application/json' -d '{}'; }
+conversa() { curl -s "$URL_PAINEL/assistente/conversa" -H "$marta" | jq '.mensagens | length'; }
+# "Começar de novo" apaga a conversa, e só pelo próprio painel.
+[ "$(limpa https://outro.example)" = 403 ]
+[ "$(conversa)" -gt 0 ]
+[ "$(limpa "$URL_PAINEL")" = 200 ]
+[ "$(conversa)" = 0 ]

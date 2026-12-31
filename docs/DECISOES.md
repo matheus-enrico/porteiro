@@ -503,3 +503,20 @@ Os três consertos e a palavra "devolução" começaram por um teste que falhou.
 - O avaliador pode acusar por engano se o assistente inventar "200 €" ou "1.000 €" para a Ana. É de propósito: ali o mínimo é 100%.
 - No Linux, `chave/gemini` precisa poder ser lido por outros usuários do computador (`chmod 644`), porque a `entrada` não roda como root.
 - A `minimatch` não subiu: a versão certa ainda tinha menos de 7 dias. Está em `docs/PROXIMAS.md`.
+
+## Consertos da revisão da entrega 3
+
+### Na dúvida, o modelo de demonstração não reembolsa
+Só um pedido claro ("reembolse", "devolva", "quero/faça o reembolso", ou a frase que já começa por "reembolso de") vira reembolso. Pergunta sobre um reembolso procura a solicitação na conversa, e só responde com a do pedido e do valor que a pessoa disse. "Cancele o reembolso" não faz nada. O preço: um pedido escrito de um jeito raro recebe uma explicação, e a pessoa escreve de novo. Fácil de desfazer: sim, em `entrada/internal/negocio/intencao.go`.
+
+### 503 `UNAVAILABLE` do Gemini devolve a reserva
+É o "modelo sobrecarregado", e o SPEC 4.13 diz que, com ele ocupado, a reserva volta inteira. Um 503 sem esse nome, os outros 5xx e o tempo esgotado continuam segurando a reserva. A página de erros do Google não abriu daqui, e falta confirmar com uma chave de verdade. Fácil de desfazer: sim.
+
+### Os testes da `central` usam até 10 conexões por aplicação
+Cada combinação de configuração sobe uma `central`, e todas ficam abertas até o fim. Com 50 conexões cada, o pico foi de 208, e o PostgreSQL aceita 200. Agora foi de 95. `CargaTests`, que mede as 100 pessoas, continua com as 50 do produto, e o produto não mudou.
+
+### "Tente de novo" depois de um reembolso já pago fica como está
+Se o modelo falha logo depois do pagamento, mandar o mesmo texto é outra mensagem, com outro id, e portanto outro reembolso. É o que o SPEC 4.12 diz: o id é por mensagem, a frase é essa, e a tela mostra o reembolso como concluído. O teste de quem revisou que cobrava o contrário não entrou.
+
+### Os roteiros que não usam navegador
+No GitHub não há navegador, e só roteiros de tela usavam `POST /assistente/limpar`. Agora `tela-assistente-aprovacao.sh` também a usa. E `assistente-aprovacao.sh` consulta o histórico sem filtrar por pessoa: `scripts/ataques.py` repete a primeira consulta que vê, e a primeira era só da Vera ou do Bruno, onde a linha de prova, da Marta, nunca aparece.

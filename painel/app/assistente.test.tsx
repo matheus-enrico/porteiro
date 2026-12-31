@@ -312,6 +312,18 @@ test.each([
   expect(lido).not.toHaveProperty("mensagens");
 });
 
+test("a central recusa o crachá e encerra a sessão: a tela que se atualiza não entrega a conversa", async () => {
+  comConversa([mensagem()]);
+  await entra();
+  await entraNoAssistente();
+  responde({ "/api/gastos/hoje": () => json({}, 401) });
+
+  const resposta = await conversaDeNovo();
+
+  expect(resposta.status).toBe(401);
+  expect(await resposta.json()).not.toHaveProperty("mensagens");
+});
+
 test("bloqueado com a conversa aberta: Começar de novo é recusado, e a pessoa sai sabendo por quê", async () => {
   comConversa([mensagem()]);
   await abre();

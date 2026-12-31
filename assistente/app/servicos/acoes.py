@@ -51,7 +51,7 @@ class Acoes:
         if ferramenta.pede_id:
             return await self._faz_uma_vez(pessoa, mensagem, ferramenta, argumentos, resta)
         try:
-            veio = await self._entrada.chama(pessoa.cracha, ferramenta.nome, argumentos)
+            veio = await self._entrada.chama(pessoa.cracha, ferramenta.nome, argumentos, resta)
         except SemResposta:
             fora = "Sistema fora do ar. Tente de novo daqui a pouco."
             veio = Devolvida("falhou", fora, fora)
