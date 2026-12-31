@@ -2,7 +2,7 @@
 
 Uma entrega, em duas partes. O número segue a lista de `docs/PROXIMAS.md`: é a quarta a ser construída.
 
-## [ ] 1. As regras mudam com duas pessoas
+## [x] 1. As regras mudam com duas pessoas
 Critérios: 4.16 inteiro, menos o que é de tela; os critérios novos de 4.2, 4.5, 4.6, 4.7 e 4.13; os 27 ataques; os caminhos cruzados novos, conferidos pelas rotas da `central`.
 Risco: sim
 Aqui as regras passam a morar no banco, e a `central` ganha as rotas de propor, aprovar, negar e retirar. Tudo se confere pelos roteiros, sem tela.
