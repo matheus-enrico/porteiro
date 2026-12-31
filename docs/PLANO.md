@@ -15,7 +15,7 @@ Risco: sim
 
 Prova combinada: Bruno entra no painel, conversa, vê o reembolso como feito e quanto já gastou, passa para Gastos e acha a própria linha. Carla passa de Histórico para Gastos. Desligar o `assistente` não atrapalha as outras telas.
 
-## [ ] 3. Avaliador, Docker Compose e consertos
+## [x] 3. Avaliador, Docker Compose e consertos
 Critérios: 4.14, 4.15 e os critérios novos de 4.11.
 Risco: sim
 
