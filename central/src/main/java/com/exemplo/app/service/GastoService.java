@@ -3,6 +3,7 @@ package com.exemplo.app.service;
 import com.exemplo.app.model.Conflito;
 import com.exemplo.app.model.EntradaInvalida;
 import com.exemplo.app.model.GastoDoDia;
+import com.exemplo.app.model.Pessoa;
 import com.exemplo.app.model.Quem;
 import com.exemplo.app.model.Regras;
 import com.exemplo.app.model.SomaDoDia;
@@ -97,6 +98,12 @@ public class GastoService {
         List<GastoDoDia> linhas = gastos.pagina(hoje.minusDays(dias - 1L), pessoa, (pagina - 1L) * POR_PAGINA, POR_PAGINA + 1);
         boolean mais = linhas.size() > POR_PAGINA;
         return new Pagina(mais ? linhas.subList(0, POR_PAGINA) : linhas, mais, gastos.somaDe(hoje));
+    }
+
+    /** Só quem já gastou: a gerência também abre esta tela, e não precisa saber quem mais existe. */
+    @Transactional(readOnly = true)
+    public List<Pessoa> sugestoes(String comeco) {
+        return comeco.isBlank() ? List.of() : pessoas.quemGastouEComecaCom(comeco.strip());
     }
 
     private LocalDate dia(Instant agora) {

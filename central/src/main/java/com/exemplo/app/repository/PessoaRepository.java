@@ -33,11 +33,21 @@ public class PessoaRepository {
 
     /** Até 5 cujo login, nome ou sobrenome começa assim. */
     public List<Pessoa> comecaCom(String texto) {
+        return sugere(texto, false);
+    }
+
+    /** O mesmo, só entre quem já usou o modelo. */
+    public List<Pessoa> quemGastouEComecaCom(String texto) {
+        return sugere(texto, true);
+    }
+
+    private List<Pessoa> sugere(String texto, boolean soQuemGastou) {
         String literal = texto.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
         return banco.sql("""
                 select pessoa, nome, equipe from pessoas
-                where pessoa ilike :comeca or nome ilike :comeca or nome ilike :meio order by nome, pessoa limit 5""")
-                .param("comeca", literal + "%").param("meio", "% " + literal + "%")
+                where (pessoa ilike :comeca or nome ilike :comeca or nome ilike :meio)
+                and (not :gastou or exists (select 1 from gastos_do_dia g where g.pessoa = pessoas.pessoa)) order by nome, pessoa limit 5""")
+                .param("comeca", literal + "%").param("meio", "% " + literal + "%").param("gastou", soQuemGastou)
                 .query((r, n) -> new Pessoa(r.getString("pessoa"), r.getString("nome"), r.getString("equipe"))).list();
     }
 }

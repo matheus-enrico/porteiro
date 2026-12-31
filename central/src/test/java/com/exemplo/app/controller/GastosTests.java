@@ -307,6 +307,27 @@ class GastosTests extends PorteiroTeste {
         assertThat(json.readTree(telas).path("telas")).extracting(JsonNode::asString).containsExactly("assistente", "gastos");
     }
 
+    /** A gerência não abre o histórico: aqui ela só acha quem já gastou. */
+    @Test
+    void sugereSoQuemJaGastouESoParaQuemAbreATela() throws Exception {
+        String gastou = pessoaNova("zulmira");
+        String nunca = pessoaNova("zulmira");
+        assertThat(painel("/api/gastos/pessoas?comeca=zulmira", nunca, "gerencia").getContentAsString()).isEqualTo("[]");
+        reserva(gastou, novo(), 100);
+        painel("/api/eu", nunca, "gerencia");
+        for (String equipe : List.of("auditoria", "gerencia")) {
+            assertThat(json.readTree(painel("/api/gastos/pessoas?comeca=ZULM", "x", equipe).getContentAsString()))
+                    .extracting(p -> p.path("pessoa").asString()).containsExactly(gastou);
+        }
+        for (String comeco : List.of("", "?comeca=%25", "?comeca=%20")) {
+            assertThat(painel("/api/gastos/pessoas" + comeco, "x", "auditoria").getContentAsString()).isEqualTo("[]");
+        }
+        assertThat(painel("/api/gastos/pessoas?comeca=%00", "x", "auditoria").getStatus()).isEqualTo(400);
+        for (String equipe : List.of("suporte", "direcao", "seguranca")) {
+            assertThat(painel("/api/gastos/pessoas?comeca=z", "x", equipe).getStatus()).isEqualTo(403);
+        }
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"?dias=0", "?dias=x", "?dias=99999", "?pagina=0", "?pagina=-1", "?pagina=2147483647", "?pessoa=%00"})
     void filtroErradoERecusadoComExplicacao(String filtros) throws Exception {
