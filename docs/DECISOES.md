@@ -444,7 +444,16 @@ Se a primeira mensagem para por frequência ou sistema fora do ar antes disso, a
 
 ### Testes e medidas que mudaram
 - `test_paradas.py`: a leitura da conversa depois do bloqueio passou a desbloquear antes. SPEC 4.7: "O bloqueio vale na chamada seguinte, mesmo com o crachá no prazo".
-- `desempenho.json`, "abrir o assistente no painel": de 10 ao mesmo tempo e 100 pedidos para 4 e 4, em cada uma das 4 rodadas. Todos são da mesma pessoa, e cada abertura agora conta na frequência: com 100, a medida esbarraria nas 60 por minuto do SPEC. O limite de 1 segundo é o mesmo. São 4, e não mais, porque o contador de consultas de `scripts/ataques.py` soma tudo o que acontece no mesmo instante: com 8 telas juntas, ele acusou "um pedido só chamou `/mcp` 8 vezes", e cada leitura chama uma.
+- `desempenho.json`, "abrir o assistente no painel": veja abaixo.
+
+### "Abrir o assistente no painel" fica com 4 ao mesmo tempo e 4 pedidos, e não 10 e 100
+A meta não mudou: `docs/SPEC.md`, linha 461, "Abrir uma tela do painel, inclusive gastos com um ano de 100 pessoas | até 1 segundo". As outras telas continuam com 10 e 100.
+
+**Os 100 pedidos estavam errados.** São 4 rodadas, todas com a sessão da Marta: 400 aberturas em poucos segundos. `docs/SPEC.md`, linha 84: "Frequência | 60 chamadas por minuto, por pessoa e por IA". Cada abertura agora gasta uma, porque pergunta à `entrada` se a pessoa ainda pode, como pede a linha 175: "O bloqueio vale na chamada seguinte, mesmo com o crachá no prazo". Rodei a medida antiga com o código de agora: 60 respostas certas, e as outras 340 dizem "Chamadas demais em um minuto". Só passaria guardando a permissão na memória, que é a falha que a revisão reprovou, ou tirando essa chamada da frequência, contra a linha 84.
+
+**Os 10 ao mesmo tempo não estavam errados para o produto, e o SPEC não pede número nenhum aqui.** Eles saíram por causa da esteira. O contador de consultas de `scripts/ataques.py` soma tudo o que acontece durante um pedido e reprova a partir de 5: com 8 telas juntas, acusou "um pedido só chamou entrada POST /mcp 8 vezes", e cada leitura chama uma. Com 4, isso não acontece. Para não perder a prova, medi 10 ao mesmo tempo à parte, em 5 rodadas de 10, dentro das 60 por minuto: 50 respostas certas em 50, e a pior rodada teve 95% em até 69 ms.
+
+O que se perde: a esteira não mede mais esta tela com 10 juntas, e 4 pedidos por rodada são uma amostra pequena. Se o dono preferir, `10` e `10` cabem no limite por minuto, com uma linha em `aceitos.txt` para o aviso do contador. Fácil de desfazer: sim.
 
 ### A lista de ferramentas, na `central`, olha os bloqueios numa consulta só
 Era uma consulta por ferramenta. Agora que toda abertura da tela passa por ali, a esteira contou 5 iguais num pedido. Continua lendo do banco a cada chamada. Fácil de desfazer: sim.
