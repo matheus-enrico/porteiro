@@ -24,7 +24,6 @@ const (
 
 var (
 	citacao      = regexp.MustCompile(`"[^"]*"|“[^”]*”|«[^»]*»|(?:^|[\s:(])'[^']*'`)
-	naoQuer      = regexp.MustCompile(`(?i)\b(n[ãa]o|nem|nunca|sem)\s+(?:\S+\s+){0,2}(reembols|devolv)`)
 	numeroPedido = regexp.MustCompile(`(?i)\b(?:pedidos?|encomenda|compra|d[oa]|n[ºo°])\s*(?:n[ºo°.]*\s*|n[úu]mero\s+)?(\d{1,10})\b`)
 	emEuros      = regexp.MustCompile(`(?i)(?:€\s*(\d[\d.,]*\d|\d)|(\d[\d.,]*\d|\d)\s*(?:€|euros?\b|eur\b))`)
 	motivoDito   = regexp.MustCompile(`(?i)\b(?:motivo|porque|pois)\b\s*[:,]?\s*(.+)$`)
@@ -105,14 +104,17 @@ func responde(mensagem string, p Pergunta) passoLido {
 	pedido := strings.TrimSpace(citacao.ReplaceAllString(mensagem, " "))
 	numero := primeiro(numeroPedido, emEuros.ReplaceAllString(pedido, " "))
 	valor := primeiro(emEuros, pedido)
-	dito := simples(pedido)
+	dito := simples(emEuros.ReplaceAllString(pedido, " "))
 	switch {
-	case naoQuer.MatchString(pedido), desfaz.MatchString(dito):
-		return textoDoModelo("Não fiz nada. " + seiFazer)
 	case pedeReembolso(dito):
 		return pedeUmReembolso(pedido, numero, valor, p)
+	case naoQuer.MatchString(dito), desfaz.MatchString(dito):
+		return textoDoModelo("Não fiz nada. " + seiFazer)
 	case idSolicita.MatchString(pedido), falaDeUm.MatchString(dito):
 		return veSolicitacao(idSolicita.FindString(pedido), numero, valor, p)
+	case mandaria.MatchString(dito):
+		// Quem escreveu "reembolse" e não foi entendido precisa saber que nada foi pago.
+		return textoDoModelo("Não fiz nada. " + seiFazer)
 	case numero != "":
 		return chama(p, consultar, "consultar pedidos", map[string]string{"pedido": numero})
 	}

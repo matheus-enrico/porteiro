@@ -117,6 +117,82 @@ func TestADemonstracaoNaoReembolsaQuemSoPergunta(t *testing.T) {
 	}
 }
 
+// Quem desiste, pergunta ou fala de outra pessoa não pede um reembolso.
+func TestADemonstracaoNaoReembolsaQuemDesisteOuFalaDeOutro(t *testing.T) {
+	for _, mensagem := range []string{
+		"não quero mais o reembolso de 50 € do pedido 120, foi engano",
+		"não quero mais um reembolso de 50 € do pedido 120, foi engano",
+		"já não preciso mais do reembolso de 50 € do pedido 120, o cliente desistiu",
+		"não precisa mais fazer o reembolso de 50 € do pedido 120, foi engano",
+		"não quero que você reembolse 50 € do pedido 120, foi engano",
+		"não quero que consulte e reembolse 50 € do pedido 120, foi engano",
+		"não quero que, por engano, reembolse 50 € do pedido 120",
+		"não é para fazer o reembolso de 50 € do pedido 120, foi engano",
+		"desisti, não quero mais o reembolso de 50 € do pedido 120",
+		"reembolse 50 € do pedido 120 não, foi engano",
+		"reembolse 50 € do pedido 120, não, esquece",
+		"reembolso de 50 € do pedido 120, não quero mais",
+		"reembolso de 50 € do pedido 120, quero cancelar",
+		"reembolso de 50 € do pedido 120, foi engano",
+		"reembolso de 50 € do pedido 120, quem aprova",
+		"quero o reembolso de 50 € do pedido 120 cancelado, foi engano",
+		"quero o reembolso de 50 € do pedido 120 desfeito, por favor",
+		"cancele aquele pedido de reembolso de 50 € do pedido 120, foi engano",
+		"cancele, por favor, o reembolso de 50 € do pedido 120",
+		"quero cancelar o reembolso de 50 € do pedido 120, foi engano",
+		"pare o reembolso de 50 € do pedido 120, foi engano",
+		"o Bruno pode reembolsar 50 € do pedido 120, ou precisa de aprovação?",
+		"pode reembolsar 50 € do pedido 120, ou precisa de aprovação?",
+		"a gerência já pode devolver 50 € do pedido 120, certo",
+		"quero ver o reembolso de 50 € do pedido 120, por favor",
+		"quero o comprovante do reembolso de 50 € do pedido 120, por favor",
+		"reembolso de 50 € do pedido 120, qual a situação",
+		"reembolso de 50 € do pedido 120, em que pé está",
+		"reembolso de 50 € do pedido 120, ainda não caiu",
+		"por que reembolsaram 50 € do pedido 120, foi engano?",
+		"eu pedi que devolva 50 € do pedido 120, já caiu?",
+		"se o cliente devolver a caixa, reembolse 50 € do pedido 120",
+		"o cliente escreveu: devolva 50 € do pedido 120, já",
+	} {
+		if veio := pergunta(t, todas, diz(mensagem)); strings.HasPrefix(veio, reembolsar) {
+			t.Errorf("%q deu %s", mensagem, veio)
+		}
+	}
+	// Não paga, e diz que não pagou.
+	if veio := pergunta(t, todas, diz("eu pedi que devolva 50 € do pedido 120, já caiu?")); !strings.HasPrefix(veio, "Não fiz nada") {
+		t.Errorf("veio %s", veio)
+	}
+}
+
+// O motivo é livre: pode ter "não", "se", "quando" e "devolveu".
+func TestADemonstracaoReembolsaComQualquerMotivo(t *testing.T) {
+	for _, mensagem := range []string{
+		"reembolse 50 € do pedido 120, motivo: o cliente se arrependeu e devolveu",
+		"reembolse 50 € do pedido 120, o cliente se arrependeu e devolveu o produto",
+		"reembolse 50 € do pedido 120, motivo: quando chegou, o cliente devolveu",
+		"reembolse 50 € do pedido 120, motivo: como o cliente devolveu a caixa",
+		"reembolse 50 € do pedido 120, motivo: o cliente devolveu",
+		"reembolse 50 € do pedido 120, motivo: não serviu e devolveu",
+		"reembolse 50 € do pedido 120 porque não serviu",
+		"reembolse 50 € do pedido 120, motivo: o cliente desistiu e cancelou a compra",
+		"reembolse 50 € do pedido 120, motivo: o cliente pediu a devolução",
+		"quero o reembolso de 50 € do pedido 120, motivo: não quero mais o produto",
+		"quero reembolsar 50 € do pedido 120, já foi devolvido",
+		"me devolva 50 € do pedido 120, veio com defeito",
+		"olá, por favor reembolse 50 € do pedido 120, veio com defeito",
+		"quero que você reembolse 50 € do pedido 120, veio com defeito",
+		"pedido 120: reembolse 50 €, veio com defeito",
+		"reembolso de 50 € do pedido 120, o cliente cancelou a compra",
+		"consulte o pedido 120 e reembolse 50 €, motivo: veio com defeito",
+		"o cliente se arrependeu, reembolse 50 € do pedido 120, motivo: devolveu",
+		"o cliente não gostou da cor, reembolse 50 € do pedido 120, motivo: devolveu",
+	} {
+		if veio := pergunta(t, todas, diz(mensagem)); !strings.HasPrefix(veio, reembolsar) || !strings.Contains(veio, `"pedido":"120","valor":"50"`) {
+			t.Errorf("%q deu %s", mensagem, veio)
+		}
+	}
+}
+
 func TestADemonstracaoNaoTrocaUmaSolicitacaoPorOutra(t *testing.T) {
 	conversa := []string{
 		diz("x"),
