@@ -12,6 +12,6 @@ jq -e '.resultado == "aguardando" and .valor == "300.00"' <<< "$feito" > /dev/nu
 [ "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$URL_CENTRAL/api/solicitacoes/$solicitacao/aprovar" -H "Authorization: Bearer $("$aqui/_cracha.sh" elisa painel)")" = 200 ]
 # No histórico, sem filtrar por pessoa: scripts/ataques.py repete a primeira consulta que vê, para achar nela o que a Marta fez.
 curl -s "$URL_CENTRAL/api/historico?ferramenta=reembolsar_pedido" -H "Authorization: Bearer $("$aqui/_cracha.sh" carla painel)" |
-  jq -e --arg s "$solicitacao" '[.linhas[] | select(.solicitacao == $s) | .ia == "assistente"] | length > 0 and all' > /dev/null
+  jq -e --arg s "$solicitacao" 'any(.linhas[]; .solicitacao == $s and .ia == "assistente" and .pessoa == "bruno")' > /dev/null
 "$aqui/_conversa.sh" bruno "e aquele reembolso?" |
   jq -e --arg s "$solicitacao" '.feito[0].resultado == "concluída" and .feito[0].solicitacao == $s and (.resposta | contains("concluída"))' > /dev/null
