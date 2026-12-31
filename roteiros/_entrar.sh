@@ -33,6 +33,12 @@ def destino(endereco, corpo=None):
 formulario = html.unescape(re.search(r'action="([^"]+)"', navega.open(destino(painel + "/entrar"), timeout=20).read().decode())[1])
 fim = destino(destino(formulario, urllib.parse.urlencode({"username": pessoa, "password": pessoa}).encode()))
 if fim != painel + "/": sys.exit(f"o login acabou em {fim}")
+# Quem conversa com o assistente ainda busca, sem tela, o crachá com que o painel fala com ele.
+try: navega.open(painel + "/", timeout=20); inicio = ""  # quem não tem tela fica no início
+except urllib.error.HTTPError as e: inicio = e.headers.get("Location")
+if inicio == "/assistente":
+    fim = destino(destino(destino(destino(painel + "/assistente"))))
+    if fim != painel + "/assistente": sys.exit(f"o login do assistente acabou em {fim}")
 print("Cookie: sessao=" + next(c.value for c in guarda if c.name == "sessao"))
 # Todo navegador diz de que site veio um POST. Sem isto, o painel recusaria pelo site, e não pela pessoa.
 print("Origin: " + painel)

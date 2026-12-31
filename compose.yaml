@@ -172,6 +172,7 @@ services:
       KEYCLOAK_POR_DENTRO: *keycloak-por-dentro
       URL_CENTRAL: *url-central
       URL_PAINEL: *url-painel
+      URL_ASSISTENTE: http://assistente:8083
     tmpfs: ["/tmp:mode=1777,size=64m", "/app/.next/cache:uid=1000,gid=1000,size=64m"]
     mem_limit: 512m
     cpus: 1

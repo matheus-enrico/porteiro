@@ -16,7 +16,7 @@ export default async function Aprovacoes({ searchParams }: { searchParams: Promi
   const quem = eu.tipo === "ok" ? eu.dados : undefined;
   return (
     <div className="tela">
-      <Topo quem={quem} />
+      <Topo quem={quem} atual="aprovacoes" />
       {lido.tipo === "ok" ? <Fila key={pagina} inicial={lido.dados} pagina={pagina} eu={quem?.pessoa ?? ""} /> : (
         <>
           <Aviso tentar={enderecoDaPagina(pagina)}>{fraseDaFalha(lido.tipo)}</Aviso>

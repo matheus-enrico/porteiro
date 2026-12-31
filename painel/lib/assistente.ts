@@ -19,7 +19,8 @@ export type Conversa = { mensagens: Mensagem[]; demonstracao: boolean | null };
 export type GastoDeHoje = { tokens: number; teto: number; estimado: boolean; voltaEm: string };
 /** O que a tela recebe ao se atualizar. `hoje` é nulo se a central não disse. */
 export type Atualizada = Conversa & { hoje: GastoDeHoje | null };
-export type Respondida = { mensagem: Mensagem; demonstracao: boolean | null; hoje: GastoDeHoje | null };
+/** Não se chama `mensagem`: nas respostas do painel, esse campo é a frase para a pessoa. */
+export type Respondida = { respondida: Mensagem; demonstracao: boolean | null; hoje: GastoDeHoje | null };
 
 const RESULTADOS: Record<string, { nome: string; cor: string }> = {
   "concluído": { nome: "Concluído", cor: "sim" },

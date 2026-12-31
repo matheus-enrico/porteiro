@@ -83,7 +83,7 @@ export default async function Historico({ searchParams }: { searchParams: Promis
   if (lido.tipo !== "ok") recusa(lido.tipo);
   return (
     <div className="tela">
-      <Topo quem={eu.tipo === "ok" ? eu.dados : undefined} />
+      <Topo quem={eu.tipo === "ok" ? eu.dados : undefined} atual="historico" />
       {lido.tipo === "ok" ? await Conteudo({ filtros, lido: lido.dados }) : <ForaDoAr tipo={lido.tipo} filtros={filtros} />}
     </div>
   );

@@ -23,7 +23,9 @@ curl -s -D - -o /dev/null "$URL_PAINEL/entrar" | grep -iE '^set-cookie: sessao=[
 [ "$(curl -s -o /dev/null -w '%{redirect_url}' "$URL_PAINEL/entrar/volta?code=x&state=y")" = "$URL_PAINEL/?login=recusado" ]
 
 ana=$("$aqui/_entrar.sh" ana | grep '^Cookie: ')
-grep -q 'Sem telas nesta versão' <<< "$(curl -s "$URL_PAINEL/" -H "$ana")"
+[ "$(curl -s -o /dev/null -w '%{redirect_url}' "$URL_PAINEL/" -H "$ana")" = "$URL_PAINEL/assistente" ]
+bia=$("$aqui/_entrar.sh" bia | grep '^Cookie: ')
+grep -q 'Sem telas nesta versão' <<< "$(curl -s "$URL_PAINEL/" -H "$bia")"
 [ "$(codigo "$URL_PAINEL/historico" -H "$ana")" = 403 ]
 
 # Só o próprio painel encerra a sessão.

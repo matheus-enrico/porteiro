@@ -54,9 +54,9 @@ async function falhaDe(resposta: Response, id: string, foraDoAr?: string): Promi
   return { tipo: "bloqueada" };
 }
 
-export async function pede<T>(destino: Destino, caminho: string, { metodo, corpo, semUso, espera = ESPERA }: Opcoes = {}): Promise<Lido<T>> {
+export async function pede<T>(destino: Destino, caminho: string, opcoes: Opcoes = {}): Promise<Lido<T>> {
   const id = await idDoCookie();
-  const sessao = usa(id, !semUso);
+  const sessao = usa(id, !opcoes.semUso);
   if (!sessao) return { tipo: "sem-sessao" };
   const guardado = destino.cracha(sessao);
   if (!guardado) return { tipo: "sem-cracha", detalhe: "Abra a tela do assistente de novo." };
@@ -66,6 +66,10 @@ export async function pede<T>(destino: Destino, caminho: string, { metodo, corpo
   } catch (erro) {
     return { tipo: falhaDoLogin(erro, id) };
   }
+  return manda<T>(destino, caminho, opcoes, cracha, id);
+}
+
+async function manda<T>(destino: Destino, caminho: string, { metodo, corpo, espera = ESPERA }: Opcoes, cracha: string, id: string): Promise<Lido<T>> {
   try {
     const resposta = await fetch(`${destino.endereco()}/${caminho}`, {
       method: metodo,

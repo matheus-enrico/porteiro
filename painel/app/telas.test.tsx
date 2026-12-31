@@ -39,6 +39,7 @@ test("sem sessão, a tela convida a entrar", async () => {
 test.each([
   ["fora", "Login fora do ar"],
   ["recusado", "O login não terminou. Entre de novo."],
+  ["outra", "O login que voltou é de outra pessoa. Entre de novo."],
 ])("o login que falhou (%s) é explicado", async (login, frase) => {
   await abreInicio({ login });
 
@@ -72,16 +73,40 @@ test("Diego entra direto em bloqueios", async () => {
   await expect(abreInicio()).rejects.toMatchObject({ digest: expect.stringContaining(";/bloqueios;") });
 });
 
-test.each([
-  ["ana", "suporte", [], "Sem telas nesta versão"],
-])("%s vê uma mensagem, e não uma tela vazia", async (pessoa, equipe, telas, titulo) => {
+test.each([["ana", "suporte", ["assistente"]], ["bruno", "gerencia", ["assistente", "gastos"]]])("%s entra direto no assistente", async (pessoa, equipe, telas) => {
   await entra();
   responde({ "/api/eu": () => json(eu({ pessoa, equipe, telas })) });
 
+  await expect(abreInicio()).rejects.toMatchObject({ digest: expect.stringContaining(";/assistente;") });
+});
+
+test("equipe sem nenhuma tela vê uma mensagem, e não uma tela vazia", async () => {
+  await entra();
+  responde({ "/api/eu": () => json(eu({ pessoa: "nuno", equipe: "estoque", telas: [] })) });
+
   await abreInicio();
 
-  expect(screen.getByRole("heading", { name: titulo })).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Sem telas nesta versão" })).toBeVisible();
   expect(screen.getByRole("button", { name: "Sair" })).toBeVisible();
+});
+
+test("quem tem duas telas passa de uma para a outra pelo cabeçalho", async () => {
+  await entra();
+  responde({ "/api/eu": () => json(eu({ telas: ["gastos", "historico"] })) });
+
+  await abreHistorico();
+
+  const nomes = within(screen.getByRole("navigation", { name: "Telas" })).getAllByRole("link");
+  expect(nomes.map((n) => [n.textContent, n.getAttribute("href"), n.getAttribute("aria-current")])).toEqual([
+    ["Histórico", "/historico", "page"], ["Gastos", "/gastos", null],
+  ]);
+});
+
+test("quem tem uma tela só não vê os nomes", async () => {
+  await entra();
+  await abreHistorico();
+
+  expect(screen.queryByRole("navigation", { name: "Telas" })).toBeNull();
 });
 
 test("quem não tem equipe lê o porquê", async () => {

@@ -16,7 +16,7 @@ export default async function TelaDeBloqueios({ searchParams }: { searchParams: 
   if (lido.tipo !== "ok") recusa(lido.tipo);
   return (
     <div className="tela">
-      <Topo quem={eu.tipo === "ok" ? eu.dados : undefined} />
+      <Topo quem={eu.tipo === "ok" ? eu.dados : undefined} atual="bloqueios" />
       {lido.tipo === "ok" ? <Bloqueios dados={lido.dados} pagina={pagina} /> : (
         <>
           <Aviso tentar={enderecoDosBloqueios(pagina)}>{fraseDaFalha(lido.tipo)}</Aviso>
