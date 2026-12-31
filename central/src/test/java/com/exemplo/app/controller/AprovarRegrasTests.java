@@ -6,11 +6,15 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.exemplo.app.RegrasTeste;
+import java.sql.Connection;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
@@ -223,6 +227,33 @@ class AprovarRegrasTests extends RegrasTeste {
         assertThat(caminhoDa(id).get(1).path("motivo").asString()).isEqualTo("Cancelada pelo bloqueio da pessoa " + bruno);
         desbloqueia(bruno);
         assertThat(situacaoDa(id)).isEqualTo("cancelada");
+    }
+
+    /** O bloqueio já cancela a proposta. Se um dia deixar de cancelar, ela ainda assim não vale. */
+    @Test
+    void aPropostaDeQuemEstaBloqueadoNaoSeAprova() throws Exception {
+        String id = proposto(PARA_300);
+        banco().sql("insert into bloqueios (id, tipo, alvo, motivo, bloqueado_por, bloqueado_em) values (:i, 'pessoa', :b, 'teste', 'diego', now())")
+                .param("i", UUID.randomUUID()).param("b", bruno).update();
+        assertThat(resolve(id, "aprovar", "elisa", "direcao").getStatus()).isEqualTo(409);
+        assertThat(situacaoDa(id)).isEqualTo("cancelada");
+        assertThat(limiteDireto()).isEqualTo("200.00");
+    }
+
+    @Test
+    void aprovarEsperaAsChamadasEmCurso() throws Exception {
+        String id = proposto(PARA_300);
+        try (ExecutorService grupo = Executors.newSingleThreadExecutor(); Connection emCurso = donoDasTabelas().getConnection()) {
+            emCurso.setAutoCommit(false);
+            emCurso.createStatement().execute("select pg_advisory_xact_lock_shared(1, 0)");
+            Future<MockHttpServletResponse> aprovacao = grupo.submit(() -> resolve(id, "aprovar", "elisa", "direcao"));
+            Thread.sleep(300);
+            assertThat(aprovacao.isDone()).isFalse();
+            assertThat(limiteDireto()).isEqualTo("200.00");
+            emCurso.commit();
+            assertThat(aprovacao.get().getStatus()).isEqualTo(200);
+        }
+        assertThat(limiteDireto()).isEqualTo("300.00");
     }
 
     @Test
