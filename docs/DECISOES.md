@@ -591,3 +591,4 @@ Os do leitor falharam antes do código (21 de 53). Parte dos testes das rotas, d
 - Se `REGRAS_DO_ARQUIVO=sim` ficar ligada, cada início desfaz o que foi mudado pela tela.
 - As 50 equipes estão num teste, e não em `desempenho.json`.
 - `roteiros/regras-telas.sh` prova que quem perdeu a tela não gasta mais, mas não a frase que a pessoa lê: isso é da parte 2.
+- `scripts/produto.sh ataques` avisa que não atacou oito rotas que só outro programa do projeto chama: a prova de quem chama vale 30 segundos, e o pedido repetido já chega vencido. Nenhuma é das regras novas.
