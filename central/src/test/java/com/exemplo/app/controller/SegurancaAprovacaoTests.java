@@ -27,7 +27,7 @@ class SegurancaAprovacaoTests extends PorteiroTeste {
                 "{\"motivo\":\"" + "x".repeat(301) + "\"}", elisa, "direcao");
 
         assertThat(resposta.getStatus()).as(resposta.getContentAsString()).isEqualTo(403);
-        assertThat(json.readTree(resposta.getContentAsString()).path("bloqueada").asBoolean()).isTrue();
+        assertThat(json.readTree(resposta.getContentAsString()).path("motivo").asString()).isEqualTo("pessoa_bloqueada");
     }
 
     @Test
@@ -47,7 +47,7 @@ class SegurancaAprovacaoTests extends PorteiroTeste {
 
         for (MockHttpServletResponse resposta : respostas) {
             assertThat(resposta.getStatus()).as(resposta.getContentAsString()).isEqualTo(403);
-            assertThat(json.readTree(resposta.getContentAsString()).path("bloqueada").asBoolean()).isTrue();
+            assertThat(json.readTree(resposta.getContentAsString()).path("motivo").asString()).isEqualTo("pessoa_bloqueada");
         }
     }
 

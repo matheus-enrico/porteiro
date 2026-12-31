@@ -43,10 +43,13 @@ final class LeitorDeRegras {
     }
 
     record Arquivo(String fuso, Integer prazoDaSolicitacaoMinutos, Integer chamadasPorMinuto, BigDecimal reembolsoDiretoPorDia,
-            Telas telas, Map<String, Regras.Equipe> equipes) {
+            Gastos gastos, Telas telas, Map<String, Regras.Equipe> equipes) {
     }
 
-    record Telas(List<String> aprovacoes, List<String> historico, List<String> bloqueios) {
+    record Telas(List<String> aprovacoes, List<String> historico, List<String> bloqueios, List<String> assistente, List<String> gastos) {
+    }
+
+    record Gastos(Integer tokensPorPessoaPorDia) {
     }
 
     static Regras le(Path caminho) {
@@ -75,6 +78,7 @@ final class LeitorDeRegras {
                 positivo("prazo_da_solicitacao_minutos", lido.prazoDaSolicitacaoMinutos()),
                 positivo("chamadas_por_minuto", lido.chamadasPorMinuto()),
                 dinheiro("reembolso_direto_por_dia", lido.reembolsoDiretoPorDia()),
+                teto("gastos.tokens_por_pessoa_por_dia", presente("gastos", lido.gastos()).tokensPorPessoaPorDia()),
                 telas(presente("telas", lido.telas()), equipes), Map.copyOf(equipes));
     }
 
@@ -107,6 +111,8 @@ final class LeitorDeRegras {
         todas.put("aprovacoes", presente("telas.aprovacoes", telas.aprovacoes()));
         todas.put("historico", presente("telas.historico", telas.historico()));
         todas.put("bloqueios", presente("telas.bloqueios", telas.bloqueios()));
+        todas.put("assistente", presente("telas.assistente", telas.assistente()));
+        todas.put("gastos", presente("telas.gastos", telas.gastos()));
         todas.forEach((tela, quais) -> quais.forEach(equipe -> existe("telas." + tela, equipe, equipes)));
         return todas;
     }
@@ -134,6 +140,14 @@ final class LeitorDeRegras {
     private int positivo(String campo, Integer valor) {
         if (presente(campo, valor) <= 0) {
             throw erro(campo, "precisa ser maior que zero");
+        }
+        return valor;
+    }
+
+    /** Zero vale: ninguém usa o modelo. */
+    private int teto(String campo, Integer valor) {
+        if (presente(campo, valor) < 0) {
+            throw erro(campo, "não pode ser negativo");
         }
         return valor;
     }

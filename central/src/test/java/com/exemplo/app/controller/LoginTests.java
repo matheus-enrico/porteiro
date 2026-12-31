@@ -47,7 +47,7 @@ class LoginTests extends PorteiroTeste {
         assertThat(com(carla, porMcp()).getStatus()).isEqualTo(403);
         MockHttpServletResponse eu = com(carla, get("/api/eu"));
         eu.setCharacterEncoding("UTF-8");
-        assertThat(eu.getContentAsString()).contains("Carla Pinto", "\"telas\":[\"historico\"]");
+        assertThat(eu.getContentAsString()).contains("Carla Pinto", "\"telas\":[\"gastos\",\"historico\"]");
     }
 
     @Test

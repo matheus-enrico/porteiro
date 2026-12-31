@@ -9,7 +9,7 @@ import java.util.stream.Stream;
 
 /** O conteúdo de politicas.yaml, já conferido. {@code versao} identifica o arquivo e vai em cada linha do histórico. */
 public record Regras(String versao, ZoneId fuso, int prazoDaSolicitacaoMinutos, int chamadasPorMinuto,
-        BigDecimal reembolsoDiretoPorDia, Map<String, List<String>> telas, Map<String, Equipe> equipes) {
+        BigDecimal reembolsoDiretoPorDia, int tokensPorPessoaPorDia, Map<String, List<String>> telas, Map<String, Equipe> equipes) {
 
     public record Equipe(Consulta consultarPedido, Reembolso reembolsarPedido, Consulta verSolicitacao) {
 

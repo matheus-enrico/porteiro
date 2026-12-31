@@ -1,0 +1,109 @@
+package com.exemplo.app.service;
+
+import com.exemplo.app.model.Conflito;
+import com.exemplo.app.model.EntradaInvalida;
+import com.exemplo.app.model.GastoDoDia;
+import com.exemplo.app.model.Quem;
+import com.exemplo.app.model.Regras;
+import com.exemplo.app.model.SomaDoDia;
+import com.exemplo.app.model.TetoDoDia;
+import com.exemplo.app.model.Uso;
+import com.exemplo.app.repository.GastoRepository;
+import com.exemplo.app.repository.PessoaRepository;
+import com.exemplo.app.repository.TravaRepository;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * O que cada pessoa gasta com o modelo. A entrada reserva o máximo antes de perguntar e troca pelo gasto real depois. Reserva sem acerto
+ * continua contando: ninguém sabe se o modelo gastou.
+ */
+@Service
+public class GastoService {
+
+    private static final int POR_PAGINA = 50;
+    private static final int PAGINA_MAXIMA = 100_000;
+    private static final int DIAS_MAXIMOS = 3660;
+
+    /** {@code mais} diz se há outra página depois desta. */
+    public record Pagina(List<GastoDoDia> linhas, boolean mais, SomaDoDia hoje) {
+    }
+
+    /** O gasto de hoje de uma pessoa. */
+    public record Hoje(long tokens, boolean estimado, OffsetDateTime voltaEm) {
+    }
+
+    private final TravaRepository travas;
+    private final AcessoService acesso;
+    private final GastoRepository gastos;
+    private final PessoaRepository pessoas;
+    private final Regras regras;
+    private final Clock relogio;
+
+    GastoService(TravaRepository travas, AcessoService acesso, GastoRepository gastos, PessoaRepository pessoas, Regras regras, Clock relogio) {
+        this.travas = travas;
+        this.acesso = acesso;
+        this.gastos = gastos;
+        this.pessoas = pessoas;
+        this.regras = regras;
+        this.relogio = relogio;
+    }
+
+    /** Se não couber, ou se a pessoa não puder, uma exceção desfaz tudo, e o modelo não é chamado. */
+    @Transactional
+    public void reserva(Quem quem, UUID id, String modelo, int tokens) {
+        // A mesma trava das ações: depois que um bloqueio é confirmado, nenhuma reserva sai.
+        travas.acao();
+        acesso.exigeAssistente(quem);
+        pessoas.lembra(quem);
+        Instant agora = relogio.instant();
+        LocalDate dia = dia(agora);
+        if (!gastos.somaSeCouber(quem.pessoa(), dia, tokens, regras.tokensPorPessoaPorDia())) {
+            throw new TetoDoDia(fimDo(dia));
+        }
+        if (!gastos.reserva(id, quem, dia, modelo, tokens, agora)) {
+            throw new Conflito("esta reserva já existe");
+        }
+    }
+
+    /** Falso quando a reserva nunca existiu. Repetido, não muda nada. */
+    @Transactional
+    public boolean acerta(UUID id, Uso uso) {
+        return gastos.acerta(id, uso, relogio.instant()) || gastos.existe(id);
+    }
+
+    @Transactional(readOnly = true)
+    public Hoje hoje(Quem quem) {
+        LocalDate dia = dia(relogio.instant());
+        return gastos.doDia(quem.pessoa(), dia).map(g -> new Hoje(g.tokens(), g.estimado(), fimDo(dia))).orElseGet(() -> new Hoje(0, false, fimDo(dia)));
+    }
+
+    /** {@code dias} conta com hoje. {@code pessoa} nula é todo mundo. */
+    @Transactional(readOnly = true)
+    public Pagina pagina(int dias, String pessoa, int pagina) {
+        if (dias < 1 || dias > DIAS_MAXIMOS) {
+            throw new EntradaInvalida("dias vai de 1 a " + DIAS_MAXIMOS);
+        }
+        if (pagina < 1 || pagina > PAGINA_MAXIMA) {
+            throw new EntradaInvalida("pagina vai de 1 a " + PAGINA_MAXIMA);
+        }
+        LocalDate hoje = dia(relogio.instant());
+        List<GastoDoDia> linhas = gastos.pagina(hoje.minusDays(dias - 1L), pessoa, (pagina - 1L) * POR_PAGINA, POR_PAGINA + 1);
+        boolean mais = linhas.size() > POR_PAGINA;
+        return new Pagina(mais ? linhas.subList(0, POR_PAGINA) : linhas, mais, gastos.somaDe(hoje));
+    }
+
+    private LocalDate dia(Instant agora) {
+        return agora.atZone(regras.fuso()).toLocalDate();
+    }
+
+    private OffsetDateTime fimDo(LocalDate dia) {
+        return dia.plusDays(1).atStartOfDay(regras.fuso()).toOffsetDateTime();
+    }
+}

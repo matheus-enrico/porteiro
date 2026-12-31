@@ -76,7 +76,7 @@ class BloqueioTests extends PorteiroTeste {
         for (String rota : List.of("/api/eu", "/api/historico", "/api/historico/1", "/api/historico/pessoas")) {
             var resposta = painel(rota, carla, "auditoria");
             assertThat(resposta.getStatus()).as(rota).isEqualTo(403);
-            assertThat(json.readTree(resposta.getContentAsString()).path("bloqueada").asBoolean()).isTrue();
+            assertThat(json.readTree(resposta.getContentAsString()).path("motivo").asString()).isEqualTo("pessoa_bloqueada");
         }
     }
 

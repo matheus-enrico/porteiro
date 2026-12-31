@@ -45,7 +45,7 @@ async function falhaDaCentral(resposta: Response, id: string): Promise<Recusa> {
   }
   const corpo = await resposta.json().catch(() => ({}));
   if (resposta.status !== 403) return { tipo: "recusado", codigo: resposta.status, detalhe: corpo.detail };
-  if (!corpo.bloqueada) return { tipo: "sem-permissao", detalhe: corpo.detail };
+  if (corpo.motivo !== "pessoa_bloqueada") return { tipo: "sem-permissao", detalhe: corpo.detail };
   encerra(id);
   return { tipo: "bloqueada" };
 }

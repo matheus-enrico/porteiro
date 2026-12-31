@@ -28,7 +28,7 @@ beforeAll(() => {
 }, 30_000);
 
 test("diz quem é a pessoa e que telas ela tem", async () => {
-  expect(await lerEu()).toEqual({ tipo: "ok", dados: { pessoa: "carla", nome: "Carla Pinto", equipe: "auditoria", telas: ["historico"], aviso: null } });
+  expect(await lerEu()).toEqual({ tipo: "ok", dados: { pessoa: "carla", nome: "Carla Pinto", equipe: "auditoria", telas: ["gastos", "historico"], aviso: null } });
 });
 
 test("a linha do histórico traz cada campo que a tela mostra", async () => {
@@ -42,7 +42,7 @@ test("a linha do histórico traz cada campo que a tela mostra", async () => {
     motivo: expect.stringContaining("Passa de 200,00 €"), versaoRegras: expect.any(String), quantidade: 1, resultadoDesconhecido: false,
   } satisfies Record<keyof LinhaDoHistorico, unknown>);
   expect(Number.isNaN(Date.parse(linha.quando))).toBe(false);
-  expect(pagina).toMatchObject({ maisNovas: false, maisAntigas: expect.any(Boolean), ias: ["claude-code", "codex"], fuso: "Europe/Lisbon" });
+  expect(pagina).toMatchObject({ maisNovas: false, maisAntigas: expect.any(Boolean), ias: ["assistente", "claude-code", "codex"], fuso: "Europe/Lisbon" });
   expect(pagina.ferramentas).toEqual(expect.arrayContaining(["consultar_pedido", "reembolsar_pedido"]));
 });
 

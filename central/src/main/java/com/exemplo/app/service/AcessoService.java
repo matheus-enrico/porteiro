@@ -1,6 +1,7 @@
 package com.exemplo.app.service;
 
 import com.exemplo.app.model.Ferramenta;
+import com.exemplo.app.model.MotivoDaRecusa;
 import com.exemplo.app.model.Quem;
 import com.exemplo.app.model.Regras;
 import com.exemplo.app.model.SemPermissao;
@@ -8,12 +9,15 @@ import com.exemplo.app.repository.BloqueioRepository;
 import com.exemplo.app.repository.PessoaRepository;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Quem está bloqueado e quem abre cada tela. Lê do banco a cada chamada: guardado na memória, um bloqueio demoraria a valer. */
 @Service
 public class AcessoService {
+
+    private static final String ASSISTENTE = "assistente";
 
     private final BloqueioRepository bloqueios;
     private final PessoaRepository pessoas;
@@ -52,7 +56,7 @@ public class AcessoService {
     }
 
     private Optional<String> bloqueio(Quem quem, String ferramenta, String daPessoa) {
-        List<String> tipos = bloqueios.ativos(quem.pessoa(), quem.ia(), ferramenta).stream().map(BloqueioRepository.Ativo::tipo).toList();
+        List<String> tipos = tiposBloqueados(quem, ferramenta);
         if (tipos.contains("pessoa")) {
             return Optional.of(daPessoa);
         }
@@ -64,8 +68,34 @@ public class AcessoService {
 
     public void exigePessoaLivre(Quem quem) {
         if (bloqueioDaPessoa(quem).isPresent()) {
-            throw new SemPermissao("Você está bloqueado pela segurança.", true);
+            throw bloqueada();
         }
+    }
+
+    private static SemPermissao bloqueada() {
+        return new SemPermissao("Você está bloqueado pela segurança.", MotivoDaRecusa.PESSOA_BLOQUEADA);
+    }
+
+    /** Quem pode usar o modelo: só o assistente, em nome de quem tem com ele alguma ação que não esteja bloqueada. */
+    void exigeAssistente(Quem quem) {
+        List<String> tipos = tiposBloqueados(quem, null);
+        if (tipos.contains("pessoa")) {
+            throw bloqueada();
+        }
+        if (tipos.contains("ia")) {
+            throw new SemPermissao("A IA " + quem.ia() + " está bloqueada pela segurança.", MotivoDaRecusa.IA_BLOQUEADA);
+        }
+        List<Ferramenta> liberadas = Stream.of(Ferramenta.values()).filter(f -> regras.recusa(quem, f).isEmpty()).toList();
+        if (!ASSISTENTE.equals(quem.ia()) || liberadas.isEmpty()) {
+            throw new SemPermissao("Sua equipe não pode usar o assistente.", MotivoDaRecusa.SEM_PERMISSAO);
+        }
+        if (liberadas.stream().allMatch(f -> !tiposBloqueados(quem, f.nome()).isEmpty())) {
+            throw new SemPermissao("O que você pode fazer pelo assistente está bloqueado pela segurança.", MotivoDaRecusa.FERRAMENTA_BLOQUEADA);
+        }
+    }
+
+    private List<String> tiposBloqueados(Quem quem, String ferramenta) {
+        return bloqueios.ativos(quem.pessoa(), quem.ia(), ferramenta).stream().map(BloqueioRepository.Ativo::tipo).toList();
     }
 
     /** As telas de quem chegou ao painel. Guarda quem é: sem isso, quem só olha não apareceria para ser bloqueado. */
@@ -77,7 +107,7 @@ public class AcessoService {
 
     public void exigeTela(Quem quem, String tela) {
         if (!regras.telasDe(quem).contains(tela)) {
-            throw new SemPermissao("Sua equipe não tem permissão para esta tela.", false);
+            throw new SemPermissao("Sua equipe não tem permissão para esta tela.", MotivoDaRecusa.SEM_PERMISSAO);
         }
     }
 }

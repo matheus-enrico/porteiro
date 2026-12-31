@@ -95,7 +95,7 @@ test("quem não tem equipe lê o porquê", async () => {
 
 test("pessoa bloqueada lê que foi bloqueada", async () => {
   await entra();
-  responde({ "/api/eu": () => json({ bloqueada: true }, 403), "/api/historico": () => json({ bloqueada: true }, 403) });
+  responde({ "/api/eu": () => json({ motivo: "pessoa_bloqueada" }, 403), "/api/historico": () => json({ motivo: "pessoa_bloqueada" }, 403) });
 
   await abreInicio();
 
@@ -127,7 +127,7 @@ test("histórico sem sessão volta ao início", async () => {
 
 test("quem não é da auditoria é recusado pela central, e a tela diz sem permissão", async () => {
   await entra();
-  responde({ "/api/eu": () => json(eu({ pessoa: "elisa", nome: "Elisa Duarte", equipe: "direcao", telas: ["aprovacoes"] })), "/api/historico": () => json({ bloqueada: false }, 403) });
+  responde({ "/api/eu": () => json(eu({ pessoa: "elisa", nome: "Elisa Duarte", equipe: "direcao", telas: ["aprovacoes"] })), "/api/historico": () => json({ motivo: "sem_permissao" }, 403) });
 
   await expect(abreHistorico()).rejects.toMatchObject({ digest: "NEXT_HTTP_ERROR_FALLBACK;403" });
   render(await SemPermissao());

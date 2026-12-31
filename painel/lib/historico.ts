@@ -42,7 +42,7 @@ const EVENTOS: Record<string, { nome: string; cor: string }> = {
   desbloqueado: { nome: "Desbloqueado", cor: "" },
 };
 const EQUIPES: Record<string, string> = { gerencia: "gerência", direcao: "direção", seguranca: "segurança" };
-const IAS: Record<string, string> = { "claude-code": "Claude Code", codex: "Codex", painel: "Painel" };
+const IAS: Record<string, string> = { "claude-code": "Claude Code", codex: "Codex", assistente: "Assistente", painel: "Painel" };
 
 /** O nome pode vir do endereço: "toString" existe em qualquer objeto, mas não está na tabela. */
 export const naTabela = <T>(tabela: Record<string, T>, nome: string) => (Object.hasOwn(tabela, nome) ? tabela[nome] : undefined);

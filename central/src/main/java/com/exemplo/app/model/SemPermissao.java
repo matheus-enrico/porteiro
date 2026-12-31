@@ -1,18 +1,18 @@
 package com.exemplo.app.model;
 
-/** A pessoa entrou, mas não pode. {@code bloqueada} diz ao painel que a sessão tem de acabar. */
+/** A pessoa entrou, mas não pode. O motivo diz ao painel se a sessão tem de acabar. */
 public class SemPermissao extends RuntimeException {
 
     private static final long serialVersionUID = 1L;
 
-    private final boolean bloqueada;
+    private final MotivoDaRecusa motivo;
 
-    public SemPermissao(String mensagem, boolean bloqueada) {
+    public SemPermissao(String mensagem, MotivoDaRecusa motivo) {
         super(mensagem);
-        this.bloqueada = bloqueada;
+        this.motivo = motivo;
     }
 
-    public boolean bloqueada() {
-        return bloqueada;
+    public MotivoDaRecusa motivo() {
+        return motivo;
     }
 }
