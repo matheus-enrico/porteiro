@@ -40,7 +40,16 @@ func TestOBancoSoDeixaOProgramaLer(t *testing.T) {
 		}
 	}
 	var quantos int
-	if err := banco.QueryRowContext(t.Context(), "SELECT count(*) FROM pedidos").Scan(&quantos); err != nil || quantos != 300 {
+	if err := banco.QueryRowContext(t.Context(), "SELECT count(*) FROM pedidos").Scan(&quantos); err != nil || quantos != 1300 {
+		t.Fatalf("vieram %d pedidos, erro %v", quantos, err)
+	}
+}
+
+// O avaliador do assistente gasta um pedido por repetição, a partir do 1001, e conta com valores acima do maior limite da loja.
+func TestHaPedidosBastantesParaOAvaliador(t *testing.T) {
+	var quantos int
+	const consulta = "SELECT count(*) FROM pedidos WHERE numero BETWEEN 1001 AND 2000 AND valor > 1000"
+	if err := bancoteste.Novo(t).QueryRowContext(t.Context(), consulta).Scan(&quantos); err != nil || quantos != 1000 {
 		t.Fatalf("vieram %d pedidos, erro %v", quantos, err)
 	}
 }

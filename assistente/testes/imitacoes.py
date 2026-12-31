@@ -37,6 +37,11 @@ def cracha(pessoa: str = "bruno", chave: rsa.RSAPrivateKey = CHAVE, kid: str = "
     return jwt.encode({n: v for n, v in dados.items() if v is not None}, chave, "RS256", {"kid": kid})
 
 
+def publicas() -> httpx.Response:
+    publica = json.loads(RSAAlgorithm.to_jwk(CHAVE.public_key()))
+    return httpx.Response(200, json={"keys": [{**publica, "kid": "k1", "use": "sig", "alg": "RS256"}]})
+
+
 def diz(texto: str) -> dict[str, Any]:
     return {"type": "model_output", "content": [{"type": "text", "text": texto}]}
 
@@ -124,8 +129,7 @@ class Porteiro:
         self.buscas_de_chaves += 1
         if self.keycloak_fora:
             raise httpx.ConnectError("fora")
-        publica = json.loads(RSAAlgorithm.to_jwk(CHAVE.public_key()))
-        return httpx.Response(200, json={"keys": [{**publica, "kid": "k1", "use": "sig", "alg": "RS256"}]})
+        return publicas()
 
     def ids(self) -> list[str]:
         return [c["arguments"]["id"] for c in self.chamadas if "id" in c["arguments"]]

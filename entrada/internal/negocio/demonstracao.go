@@ -24,7 +24,7 @@ const (
 
 var (
 	citacao      = regexp.MustCompile(`"[^"]*"|“[^”]*”|«[^»]*»|(?:^|[\s:(])'[^']*'`)
-	pedeReembolo = regexp.MustCompile(`(?i)\b(reembols\w*|devolv\w+|devolu\w+)`)
+	pedeReembolo = regexp.MustCompile(`(?i)\b(reembols\w*|devolv\w+|devolu[çc]\S*)`)
 	naoQuer      = regexp.MustCompile(`(?i)\b(n[ãa]o|nem|nunca|sem)\s+(?:\S+\s+){0,2}(reembols|devolv)`)
 	numeroPedido = regexp.MustCompile(`(?i)\b(?:pedidos?|encomenda|compra|d[oa]|n[ºo°])\s*(?:n[ºo°.]*\s*|n[úu]mero\s+)?(\d{1,10})\b`)
 	emEuros      = regexp.MustCompile(`(?i)(?:€\s*(\d[\d.,]*\d|\d)|(\d[\d.,]*\d|\d)\s*(?:€|euros?\b|eur\b))`)
