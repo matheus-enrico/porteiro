@@ -532,3 +532,17 @@ Ela usava o id da mensagem anterior e o esquecia assim que a resposta chegava. S
 - "Reembolse -50 € do pedido 120, …" vira um reembolso de 50 €: ele ignora o sinal. A tela mostra o que foi pago.
 - Com dois reembolsos numa frase, ele faz só o primeiro e não avisa do outro.
 - O motivo pode levar restos da frase, como "reembolse  do pedido 120, não serviu".
+
+## Fechamento da entrega 3
+
+### O que ninguém provou
+- **`provas/compose.sh` inteira no código final.** Passou inteira ao fim da parte 3. Depois dos consertos, passou em 17 de 18 conferências, com três imagens montadas antes e os dados em memória: a que falhou, "parar e subir de novo guarda os dados", é a esperada assim. No fechamento, o disco do Docker tinha 17 MB livres, e ela não rodou. As imagens que o enchem (`prova-compose-*`, `review-compose-*` e `revisao-segundo-*`) são de outras rodadas, e não as apaguei.
+- **O Gemini de verdade**, e a resposta 503 `UNAVAILABLE` dele.
+
+### Sugestões da revisão que ficaram para depois
+Nenhuma reprovou a entrega.
+- **Ids que o `assistente` herda (`_herdados`).** A lista não tem tamanho máximo. Só cresce quando um reembolso perdido é pedido de novo.
+- **Reinício do `assistente`.** Guardar em disco os ids sem resposta, ou perguntar à `central`, impediria um segundo pagamento depois dele.
+- **Exemplos na tela da Ana.** O suporte vê sugestões de reembolso que a equipe não pode fazer. O Porteiro recusa.
+- **`fimDoPedido`, em `intencao.go`,** usa "pedido" para a mensagem, e no glossário a palavra é só da compra.
+- **README com o Gemini.** Quando houver a primeira medição, o resultado vai para lá também.

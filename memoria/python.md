@@ -20,7 +20,7 @@ Todos pela raiz do projeto, com `scripts/rodar.sh <pasta>` na frente, que já li
 - Tudo com tipo: o mypy roda no modo estrito.
 - Entrada e saída das rotas são modelos do Pydantic, nunca a entidade.
 - Erro de negócio é exceção própria, transformada em resposta HTTP num só lugar, no `main.py`.
-- Pedido com mais de 1 MB é recusado (`max_body_size`, no `main.py`). Vai receber arquivo? Aumente ali, para o tamanho que está no SPEC.
+- Pedido com mais de 64 KB é recusado (`TAMANHO_DO_PEDIDO`, no `main.py`), como o SPEC manda.
 
 ## Testes
 - Pela rota, com `TestClient`. Teste de unidade em `servicos/` só para regra com muitos casos.

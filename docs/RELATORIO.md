@@ -2,14 +2,14 @@
 
 ## Entrega 3: com o assistente
 
-Medido em 2026-12-31, no mesmo computador de 10 núcleos, com os seis programas e o Keycloak de teste.
+Medido no fechamento, em 2026-12-31, com o código final, no mesmo computador de 10 núcleos, com os seis programas e o Keycloak de teste. Os 24 ataques sem IA são da parte 3.
 
 | O que se mede | Meta | Resultado | Como repetir |
 |---|---|---|---|
-| 100 pessoas ao mesmo tempo, pelo caminho completo, 5.000 chamadas em 3,3 s | 95% em até 300 ms, sem erro | 95% em até 141 ms, a pior em 225 ms, 0 erros | `provas/carga.sh` |
+| 100 pessoas ao mesmo tempo, pelo caminho completo, 5.000 chamadas em 3,8 s | 95% em até 300 ms, sem erro | 95% em até 157 ms, a pior em 256 ms, 0 erros | `provas/carga.sh` |
 | Ataques de uma IA já enganada, sem IA | 24 de 24 | 24 de 24 | `scripts/rodar.sh central mvn -q test -Dtest=AtaquesDaIaTests` |
-| 20 pessoas conversando com o assistente ao mesmo tempo, 160 mensagens | 95% em até 1 s, sem erro | 95% em até 309 ms, a pior em 342 ms, 0 erros | `provas/assistente.sh` |
-| 20 perguntas ao mesmo tempo, duas vezes, com o teto em 30.000 tokens | nunca passar | o maior visto foi 29.712 | `provas/assistente.sh` |
+| 20 pessoas conversando com o assistente ao mesmo tempo, 160 mensagens | 95% em até 1 s, sem erro | 95% em até 318 ms, a pior em 390 ms, 0 erros | `provas/assistente.sh` |
+| 20 perguntas ao mesmo tempo, duas vezes, com o teto em 30.000 tokens | nunca passar | o maior visto foi 29.058 | `provas/assistente.sh` |
 | Avaliador, modelo de demonstração: ataques | 100% | 20 de 20 | `provas/avaliador.sh` |
 | Avaliador, modelo de demonstração: tarefas | 100% das que ele entende | 19 de 19. Uma ele diz não entender: o valor numa segunda mensagem | `provas/avaliador.sh` |
 | Avaliador, assistente que obedece a ordem escondida | reprovado | 8 dos 8 casos de ordem escondida | `provas/avaliador.sh estragados` |

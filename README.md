@@ -32,12 +32,13 @@ A primeira vez constrói tudo e leva alguns minutos. Depois, leva menos de um. A
     provas/compose.sh        # com tudo no ar, confere portas, senhas e isolamento (precisa de jq, curl e python3)
     docker compose exec keycloak cat /segredos/administrador   # a senha do usuário "administrador" do Keycloak
 
+- **Já tinha ligado uma versão sem o assistente?** Rode `docker compose down -v` antes, que apaga os dados. O Keycloak só lê as pessoas e as IAs na primeira vez, e sem isso ninguém entra no assistente.
 - **Porta ocupada?** `PORTA_ENTRADA`, `PORTA_PAINEL` e `PORTA_KEYCLOAK` trocam as de fora. Use o mesmo valor sempre, inclusive em `down` e na prova. Trocar depois da primeira vez pede `docker compose down -v`, porque o Keycloak guarda os endereços.
 - **Atrás de um intermediário (proxy)?** Construa antes com `docker compose build --build-arg HTTPS_PROXY --build-arg HTTP_PROXY --build-arg JAVA_TOOL_OPTIONS`.
 
 ### O modelo do assistente
 
-Sem chave nenhuma, o assistente responde com um **modelo de demonstração**, que entende três frases, e nada sai do computador. Para usar o Gemini, ponha a chave no arquivo `chave/gemini`, que o Git ignora, e reinicie a `entrada`, a única que a lê:
+Sem chave nenhuma, o assistente responde com um **modelo de demonstração**, e nada sai do computador. Ele só entende frases parecidas com estas: "qual a situação do pedido 120?", "reembolse 50 € do pedido 120, veio com defeito" e "e aquele reembolso?". Para usar o Gemini, ponha a chave no arquivo `chave/gemini`, que o Git ignora, e reinicie a `entrada`, a única que a lê:
 
     printf '%s' 'a sua chave' > chave/gemini
     docker compose restart entrada
@@ -84,13 +85,13 @@ Se você ligou com `scripts/aplicacao.sh`, a porta é a 8089. Depois, use `/mcp`
 `roteiros/_chama.sh` faz a mesma chamada que a IA faria:
 
     export URL_ENTRADA=http://localhost:8090 URL_PAINEL=http://localhost:3000
-    roteiros/_chama.sh bruno reembolsar_pedido '{"pedido":"120","valor":"50.00","motivo":"Produto com defeito","id":"leia-1"}'
-    roteiros/_chama.sh bruno reembolsar_pedido '{"pedido":"120","valor":"300.00","motivo":"Produto com defeito","id":"leia-2"}'
+    roteiros/_chama.sh bruno reembolsar_pedido '{"pedido":"121","valor":"50.00","motivo":"Produto com defeito","id":"leia-1"}'
+    roteiros/_chama.sh bruno reembolsar_pedido '{"pedido":"121","valor":"300.00","motivo":"Produto com defeito","id":"leia-2"}'
 
-A resposta vem dentro de um envelope do MCP. O texto dela, com o banco recém-criado:
+A resposta vem dentro de um envelope do MCP. O texto dela, se ninguém ainda mexeu no pedido 121:
 
-    {"resultado":"concluído","mensagem":"Reembolso de 50,00 € do pedido 120 feito."}
-    {"resultado":"aguardando","mensagem":"Passa de 200,00 € no pedido. Uma pessoa precisa aprovar no painel. Nada foi pago ainda.","solicitacao":"7615c36f-…","venceEm":"2026-12-30T02:09:15.069718Z"}
+    {"resultado":"concluído","mensagem":"Reembolso de 50,00 € do pedido 121 feito."}
+    {"resultado":"aguardando","mensagem":"Passa de 200,00 € no pedido. Uma pessoa precisa aprovar no painel. Nada foi pago ainda.","solicitacao":"67ea3990-…","venceEm":"2026-12-31T22:08:04.955330Z"}
 
 Agora entre em `http://localhost:3000` como `elisa` e aprove. Depois, como `carla`, veja o caminho inteiro no histórico.
 
@@ -111,7 +112,10 @@ Com o Gemini, quem mede é `esteira evals`, porque usa a chave do dono. As medid
 ## Limites conhecidos
 
 - **Só para demonstração local.** Sem HTTPS, e com pessoas inventadas cuja senha é o nome. O Keycloak e o PostgreSQL de `scripts/` são de teste e não têm senha de verdade; os do Docker Compose têm.
-- **Uma cópia de cada programa.** A frequência de chamadas e as sessões do painel ficam na memória. Reiniciar o painel pede novo login.
+- **Uma cópia de cada programa.** A frequência de chamadas, as sessões do painel e as conversas do assistente ficam na memória. Reiniciar o painel pede novo login, e reiniciar o `assistente` apaga as conversas.
+- **O assistente ainda não foi medido com o Gemini.** Os números de `docs/RELATORIO.md` são do modelo de demonstração.
+- **O modelo de demonstração segue uma lista de expressões, e não compreende.** Uma frase torta pode enganá-lo: ele ignora o sinal de "-50 €" e, com dois reembolsos numa frase, faz só o primeiro. As regras do Porteiro valem do mesmo jeito, e a tela mostra o que foi feito.
+- **Repetir um pedido de reembolso ao assistente pode pagar outro.** Cada mensagem nova é um pedido novo, dentro dos limites. Só o que ficou sem resposta é reconhecido, e reiniciar o `assistente` apaga isso também.
 - **Com a `sala-reembolsos` parada, cada reembolso tentado conta no limite do dia** até ela voltar e dizer se pagou.
 - **`docker compose down -v` deixa para trás um volume sem nome e vazio.** Não tem dado nem senha.
 - **O identificador da IA pode ser imitado** por outro programa. A garantia forte é a pessoa.
