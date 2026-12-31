@@ -83,7 +83,7 @@ func TestOQueVaiAoGemini(t *testing.T) {
 
 func TestQuemNaoEOAssistenteNaoUsaOModelo(t *testing.T) {
 	c, g := cenaComGemini(t)
-	bom, certo, corpo := c.crachaDoAssistente(), map[string]any{"alg": "ES256", "kid": "dele"}, perguntaSobre("oi")
+	bom, certo, corpo := c.crachaDoAssistente(), map[string]any{"alg": "ES384", "kid": "dele"}, perguntaSobre("oi")
 	provas := map[string]string{
 		"sem prova":          "",
 		"o crachá":           bom,
@@ -91,9 +91,9 @@ func TestQuemNaoEOAssistenteNaoUsaOModelo(t *testing.T) {
 		"longa demais":       c.provas.prova(map[string]any{"exp": time.Now().Add(time.Hour).Unix()}),
 		"para outro":         c.provas.prova(map[string]any{"aud": "central"}),
 		"de outro programa":  c.provas.prova(map[string]any{"iss": "entrada"}),
-		"de outra chave":     c.provas.provaCom(novaChaveES256(t), certo, nil),
+		"de outra chave":     c.provas.provaCom(novaChaveES384(t), certo, nil),
 		"sem assinatura":     b64([]byte(`{"alg":"none"}`)) + "." + b64([]byte(`{"iss":"assistente","aud":"entrada"}`)) + ".",
-		"de chave inventada": c.provas.provaCom(c.provas.chave, map[string]any{"alg": "ES256", "kid": "outra"}, nil),
+		"de chave inventada": c.provas.provaCom(c.provas.chave, map[string]any{"alg": "ES384", "kid": "outra"}, nil),
 	}
 	for nome, prova := range provas {
 		t.Run(nome, func(t *testing.T) {

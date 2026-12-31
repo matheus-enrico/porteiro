@@ -50,7 +50,7 @@ func (a Assistente) Busca(ctx context.Context) (map[string]*ecdsa.PublicKey, err
 	}
 	chaves := map[string]*ecdsa.PublicKey{}
 	for _, lida := range lidas.Chaves {
-		chave, err := abreES256(lida)
+		chave, err := abreES384(lida)
 		if err != nil {
 			return nil, fmt.Errorf("ler a chave %q do assistente: %w", lida.Nome, err)
 		}
@@ -59,14 +59,14 @@ func (a Assistente) Busca(ctx context.Context) (map[string]*ecdsa.PublicKey, err
 	return chaves, nil
 }
 
-func abreES256(c negocio.ChavePublica) (*ecdsa.PublicKey, error) {
+func abreES384(c negocio.ChavePublica) (*ecdsa.PublicKey, error) {
 	x, errX := base64.RawURLEncoding.DecodeString(c.X)
 	y, errY := base64.RawURLEncoding.DecodeString(c.Y)
-	if errX != nil || errY != nil || c.Tipo != "EC" || c.Curva != "P-256" {
-		return nil, fmt.Errorf("não é uma chave EC P-256")
+	if errX != nil || errY != nil || c.Tipo != "EC" || c.Curva != "P-384" {
+		return nil, fmt.Errorf("não é uma chave EC P-384")
 	}
 	// O byte 4 diz "ponto inteiro". Quem confere se ele está mesmo na curva é a biblioteca.
-	chave, err := ecdsa.ParseUncompressedPublicKey(elliptic.P256(), append(append([]byte{4}, x...), y...))
+	chave, err := ecdsa.ParseUncompressedPublicKey(elliptic.P384(), append(append([]byte{4}, x...), y...))
 	if err != nil {
 		return nil, fmt.Errorf("abrir a chave: %w", err)
 	}

@@ -340,6 +340,9 @@ Nenhuma reprovou a entrega.
 ### Dependências novas no `assistente`: `httpx` e `pyjwt[crypto]`
 A primeira fala com a `entrada` e o Keycloak. A segunda confere o crachá e assina a prova: fazer isso à mão seria pior. A `entrada` e a `central` não ganharam nenhuma. Fácil de desfazer: sim.
 
+### A prova do `assistente` usa a curva P-384
+As varreduras recusam a P-256 em Python, e a chave é nova, sem ninguém antigo para acompanhar. A `entrada` só aceita ES384 dele. As provas da `entrada` e da `central` continuam em ES256. Fácil de desfazer: sim.
+
 ### O campo `bloqueada` virou `motivo`
 Todo 403 da `central` diz `pessoa_bloqueada`, `ia_bloqueada`, `ferramenta_bloqueada` ou `sem_permissao`, e o painel só encerra a sessão no primeiro. O campo antigo saiu: dois dizendo a mesma coisa um dia discordariam. Fácil de desfazer: sim.
 

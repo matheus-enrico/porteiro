@@ -3,7 +3,7 @@ package negocio
 import (
 	"context"
 	"crypto/ecdsa"
-	"crypto/sha256"
+	"crypto/sha512"
 	"encoding/base64"
 	"errors"
 	"fmt"
@@ -15,7 +15,10 @@ import (
 	"time"
 )
 
-const provaMaxima = 4096 // letras: a de verdade tem umas 250
+const (
+	provaMaxima        = 4096 // letras: a de verdade tem umas 300
+	metadeDaAssinatura = 48   // bytes: a curva dele é a P-384
+)
 
 // ErrProva é uma prova que não vale: falta, venceu, é de outro programa ou para outro.
 var ErrProva = errors.New("prova recusada")
@@ -49,12 +52,12 @@ func (p *ProvaDoAssistente) Confere(ctx context.Context, prova string) error {
 		return fmt.Errorf("%w: falta ou não é um JWT", ErrProva)
 	}
 	var topo cabeca
-	if !abre(pedacos[0], &topo) || topo.Algoritmo != "ES256" || topo.Criticos != nil {
-		return fmt.Errorf("%w: não é ES256", ErrProva)
+	if !abre(pedacos[0], &topo) || topo.Algoritmo != "ES384" || topo.Criticos != nil {
+		return fmt.Errorf("%w: não é ES384", ErrProva)
 	}
 	// Nada do que está escrito nela vale antes de a assinatura ser conferida.
 	chave := p.chave(ctx, topo.Chave)
-	if chave == nil || !assinouES256(chave, pedacos[0]+"."+pedacos[1], pedacos[2]) {
+	if chave == nil || !assinouES384(chave, pedacos[0]+"."+pedacos[1], pedacos[2]) {
 		return fmt.Errorf("%w: chave desconhecida ou assinatura errada", ErrProva)
 	}
 	return p.serve(pedacos[1])
@@ -108,11 +111,11 @@ func (p *ProvaDoAssistente) podeBuscar() bool {
 	return true
 }
 
-func assinouES256(chave *ecdsa.PublicKey, texto, assinatura string) bool {
+func assinouES384(chave *ecdsa.PublicKey, texto, assinatura string) bool {
 	b, err := base64.RawURLEncoding.DecodeString(assinatura)
-	if err != nil || len(b) != 2*coordenada {
+	if err != nil || len(b) != 2*metadeDaAssinatura {
 		return false
 	}
-	resumo := sha256.Sum256([]byte(texto))
-	return ecdsa.Verify(chave, resumo[:], new(big.Int).SetBytes(b[:coordenada]), new(big.Int).SetBytes(b[coordenada:]))
+	resumo := sha512.Sum384([]byte(texto))
+	return ecdsa.Verify(chave, resumo[:], new(big.Int).SetBytes(b[:metadeDaAssinatura]), new(big.Int).SetBytes(b[metadeDaAssinatura:]))
 }

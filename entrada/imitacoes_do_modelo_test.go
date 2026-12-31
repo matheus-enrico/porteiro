@@ -5,7 +5,7 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
-	"crypto/sha256"
+	"crypto/sha512"
 	"encoding/json"
 	"io"
 	"maps"
@@ -28,19 +28,19 @@ type assistente struct {
 
 func novoAssistente(t *testing.T) *assistente {
 	t.Helper()
-	a := &assistente{t: t, chave: novaChaveES256(t)}
+	a := &assistente{t: t, chave: novaChaveES384(t)}
 	a.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		a.buscas.Add(1)
 		ponto, _ := a.chave.PublicKey.Bytes()
-		_ = json.NewEncoder(w).Encode(map[string]any{"keys": []any{map[string]string{"kty": "EC", "crv": "P-256", "kid": "dele", "x": b64(ponto[1:33]), "y": b64(ponto[33:])}}})
+		_ = json.NewEncoder(w).Encode(map[string]any{"keys": []any{map[string]string{"kty": "EC", "crv": "P-384", "kid": "dele", "x": b64(ponto[1:49]), "y": b64(ponto[49:])}}})
 	}))
 	t.Cleanup(a.Close)
 	return a
 }
 
-func novaChaveES256(t *testing.T) *ecdsa.PrivateKey {
+func novaChaveES384(t *testing.T) *ecdsa.PrivateKey {
 	t.Helper()
-	chave, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	chave, err := ecdsa.GenerateKey(elliptic.P384(), rand.Reader)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -48,7 +48,7 @@ func novaChaveES256(t *testing.T) *ecdsa.PrivateKey {
 }
 
 func (a *assistente) prova(muda map[string]any) string {
-	return a.provaCom(a.chave, map[string]any{"alg": "ES256", "kid": "dele"}, muda)
+	return a.provaCom(a.chave, map[string]any{"alg": "ES384", "kid": "dele"}, muda)
 }
 
 func (a *assistente) provaCom(chave *ecdsa.PrivateKey, topo, muda map[string]any) string {
@@ -58,12 +58,12 @@ func (a *assistente) provaCom(chave *ecdsa.PrivateKey, topo, muda map[string]any
 	x, _ := json.Marshal(topo)
 	y, _ := json.Marshal(dados)
 	texto := b64(x) + "." + b64(y)
-	resumo := sha256.Sum256([]byte(texto))
+	resumo := sha512.Sum384([]byte(texto))
 	r, s, err := ecdsa.Sign(rand.Reader, chave, resumo[:])
 	if err != nil {
 		a.t.Fatal(err)
 	}
-	return texto + "." + b64(append(r.FillBytes(make([]byte, 32)), s.FillBytes(make([]byte, 32))...))
+	return texto + "." + b64(append(r.FillBytes(make([]byte, 48)), s.FillBytes(make([]byte, 48))...))
 }
 
 type reservado struct {

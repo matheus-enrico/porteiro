@@ -1,4 +1,5 @@
 import asyncio
+import base64
 import json
 import logging
 import time
@@ -15,6 +16,12 @@ ROTAS = [("GET", "/conversa"), ("POST", "/conversa/mensagens"), ("POST", "/conve
 MENSAGEM = {"id": "6d6b7a52-58c7-4c57-9c0f-3b8f4f1f6a11", "texto": "olá"}
 
 
+def _sem_assinatura() -> str:
+    """Um crachá certo em tudo, menos que diz não precisar de assinatura."""
+    topo = base64.urlsafe_b64encode(b'{"alg":"none","typ":"JWT","kid":"k1"}').rstrip(b"=").decode()
+    return f"{topo}.{cracha().split('.')[1]}."
+
+
 @roda
 async def test_so_entra_com_o_cracha_emitido_para_o_assistente(c: Cena) -> None:
     casos = {
@@ -28,7 +35,7 @@ async def test_so_entra_com_o_cracha_emitido_para_o_assistente(c: Cena) -> None:
         "para outro sistema": (cracha(aud="central-painel"), 401),
         "sem pessoa": (cracha(preferred_username=None), 401),
         "pessoa vazia": (cracha(preferred_username=""), 401),
-        "sem assinatura": (jwt.encode({"azp": "assistente"}, "", "none", {"kid": "k1"}), 401),
+        "sem assinatura": (_sem_assinatura(), 401),
         "do painel": (cracha(azp="painel"), 403),
         "de outra IA": (cracha(azp="claude-code"), 403),
     }
@@ -67,7 +74,7 @@ async def test_a_prova_e_curta_e_a_chave_privada_nao_sai(c: Cena) -> None:
     assert "d" not in chaves[0]
     prova = c.porteiro.provas[0]
     assert jwt.get_unverified_header(prova)["kid"] == chaves[0]["kid"]
-    dados = jwt.decode(prova, jwt.PyJWK(chaves[0]), algorithms=["ES256"], audience="entrada", issuer="assistente")
+    dados = jwt.decode(prova, jwt.PyJWK(chaves[0]), algorithms=["ES384"], audience="entrada", issuer="assistente")
     assert 0 < dados["exp"] - time.time() <= 30
 
 

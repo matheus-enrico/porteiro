@@ -27,7 +27,7 @@ O navegador nunca fala com a `central` nem com o `assistente`. As salas não fal
 ## Crachá e prova
 O crachá diz quem é a pessoa e a IA. O das IAs serve só em `/mcp`; o do painel, só em `/api/*`. Destino: o endereço de `/mcp` da `entrada` ou `central-mcp`.
 O `assistente` tem identificador próprio no Keycloak (`assistente`), público, com PKCE e volta só para o painel. O painel faz um segundo login, sem tela, aproveitando a sessão aberta no Keycloak, e confere que veio a mesma pessoa. É esse crachá que ele manda ao `assistente`, e o `assistente` o repassa à `entrada`. O `assistente` confere assinatura, emissor, prazo e `azp`, mas quem decide continua sendo a `central`.
-A prova diz que programa está chamando. JWT ES256 de 30 segundos, no cabeçalho `X-Prova`, com `iss` (quem chama), `aud` (para quem) e `exp`. A chave nasce com o processo.
+A prova diz que programa está chamando. JWT ES256 (ES384 na do `assistente`) de 30 segundos, no cabeçalho `X-Prova`, com `iss` (quem chama), `aud` (para quem) e `exp`. A chave nasce com o processo.
 Quem recebe busca a chave em `/interno/chaves` do endereço configurado, guarda pelo `kid` e só busca de novo diante de um `kid` desconhecido, no máximo 2 vezes a cada 30 segundos: sem isso, provas inventadas viram um ataque à `central`. A `central` reiniciou, a chave mudou, e a chamada seguinte tem de funcionar.
 
 ## A ordem de uma chamada

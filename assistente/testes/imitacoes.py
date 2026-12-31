@@ -18,8 +18,8 @@ from app.servicos.conversas import Esperas
 
 ENTRADA = "http://entrada.test"
 EMISSOR = "http://keycloak.test/realms/loja"
-CHAVE = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-OUTRA_CHAVE = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+CHAVE = rsa.generate_private_key(public_exponent=65537, key_size=3072)
+OUTRA_CHAVE = rsa.generate_private_key(public_exponent=65537, key_size=3072)
 
 Resposta = httpx.Response | Exception
 Responde = Callable[[dict[str, Any]], Resposta | Awaitable[Resposta]]
