@@ -80,7 +80,12 @@ public class AcessoService {
 
     /** Se a equipe resolve propostas de regras. Que a proposta é de outra pessoa, quem confere é PropostaService. */
     boolean aprovaRegras(Quem quem) {
-        return quem.equipe().filter(regras.agora().aprovadoresDasRegras()::contains).isPresent();
+        return aprovaRegras(quem, regras.agora());
+    }
+
+    /** O mesmo, para quem já leu as regras e tem mais coisas a tirar delas. */
+    static boolean aprovaRegras(Quem quem, Regras lidas) {
+        return quem.equipe().filter(lidas.aprovadoresDasRegras()::contains).isPresent();
     }
 
     boolean bloqueioDe(String pessoa) {
@@ -148,7 +153,11 @@ public class AcessoService {
     }
 
     public void exigeTela(Quem quem, String tela) {
-        if (!regras.agora().telasDe(quem).contains(tela)) {
+        exigeTela(quem, tela, regras.agora());
+    }
+
+    static void exigeTela(Quem quem, String tela, Regras lidas) {
+        if (!lidas.telasDe(quem).contains(tela)) {
             throw new SemPermissao("Sua equipe não tem permissão para esta tela.", MotivoDaRecusa.SEM_PERMISSAO);
         }
     }
