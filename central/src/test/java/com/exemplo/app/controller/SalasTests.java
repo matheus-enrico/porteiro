@@ -25,10 +25,17 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.test.annotation.DirtiesContext;
 import tools.jackson.databind.JsonNode;
 
-/** SPEC 4.10, do lado da central: a sala que para, demora ou perde a resposta, e o pagamento que se esclarece depois. */
+/**
+ * SPEC 4.10, do lado da central: a sala que para, demora ou perde a resposta, e o pagamento que se esclarece depois. Usa as 50
+ * conexões do produto: 20 pagamentos podem prender uma cada, e com menos do que isso o resto pararia. No fim, devolve todas.
+ */
+@SpringBootTest(properties = "spring.datasource.hikari.maximum-pool-size=50")
+@DirtiesContext
 class SalasTests extends PorteiroTeste {
 
     private static final Duration ANTES_DA_ENTRADA = Duration.ofMillis(4500);
