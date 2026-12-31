@@ -113,6 +113,14 @@ Uma portaria calma, em cinza quente e grafite, sem branco: a primeira coisa que 
 - Embaixo, os filtros de período e de pessoa, iguais aos do histórico, e uma tabela: dia, pessoa, chamadas ao modelo, tokens e quanto do teto foi usado, com o número escrito e uma linha de 3 px, como a do relógio, na cor de espera a partir de 80%. "Estimado" escrito quando ainda não houve acerto.
 - No celular, cada linha vira um item de três linhas. Vazia: "Ninguém usou o assistente neste período".
 
+**Regras (Bruno, Elisa e Diego)** (só em palavras):
+- Uma coluna de até 880 px. Em cima, o título "Regras" e, embaixo, em texto suave, desde quando valem e quem mudou e aprovou. À direita, "Propor mudança", só com borda.
+- **Com proposta aberta**, o bloco em destaque vem primeiro: quem propôs e quando; cada mudança numa linha, com o nome do campo em palavras, o valor de antes em texto suave, o de depois em 38 px (19 px a partir da quarta mudança) e "libera mais", "restringe" ou "muda" escrito; o motivo, com a borda tracejada e "Escrito por" e o nome em cima. "Aprovar" e "Negar" separados, como em Aprovações. Para quem propôs, só "Retirar". Para quem não aprova, a frase "Espera a aprovação de outra pessoa".
+- **As regras**, em texto corrido e curto, em três grupos separados por linha, sem cartões: "Limites", "Equipes" e "Telas". Cada equipe tem o nome em 19 px e, embaixo, frases como "Reembolsa até 200,00 € direto e até 1.000,00 € com aprovação da direção". O que só muda pelo arquivo diz isso, em texto suave.
+- **Propor**: a mesma página, com os valores virando campos no lugar. IAs e equipes são nomes com um botão de tirar ao lado e um campo "Adicionar". Apagar uma equipe a tira também das telas. No pé, sempre à vista, quantas mudanças há, "Ver e enviar" e "Desistir". "Ver e enviar" mostra a lista do que muda e o motivo.
+- **Mudanças anteriores**, no fim: uma linha por mudança, que abre o que mudou.
+- No celular, tudo numa coluna, e o pé preso embaixo. Aprovar funciona bem no celular; propor também, sem prioridade.
+
 **Em todas** (só em palavras):
 - Carregando: o cabeçalho e o título aparecem logo, e o lugar do conteúdo fica reservado em cor de cartão, sem brilho passando.
 - Erro: o aviso diz "Sistema fora do ar, tente de novo" ou "Login fora do ar", com um botão para tentar outra vez. Nenhuma ação aparece como feita.

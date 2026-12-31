@@ -7,7 +7,9 @@ Use estes nomes no código, nos testes, no plano e no PR.
 - **Chamada**: cada vez que uma IA usa uma ferramenta do Porteiro.
 - **Solicitação**: um reembolso que espera a aprovação de uma pessoa.
 - **Crachá**: o token que diz quem é a pessoa e qual é a IA.
-- **Regras**: o conteúdo de `politicas.yaml`.
+- **Regras**: o que a empresa permite. Começam em `politicas.yaml` e podem mudar pela tela. Não usar: políticas, configuração.
+- **Proposta**: uma mudança das regras que espera a aprovação de outra pessoa. Não usar para reembolso, que é solicitação.
+- **Retirar**: quem propôs desiste da própria proposta. Não usar: cancelar, que é quando o Porteiro a encerra.
 - **Equipe**: o grupo da pessoa no Keycloak. Uma só por pessoa. Não usar: perfil, papel.
 - **Bloqueio**: corta na hora uma pessoa, uma IA ou uma ferramenta. Não usar: revogação.
 - **Sala**: programa que só executa uma ferramenta, a mando da `central`, e não decide nada.

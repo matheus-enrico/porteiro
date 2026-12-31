@@ -8,3 +8,4 @@ uma sala executar algo que não veio da central => salaSoObedeceACentral
 um pagamento dado como não pago ser pago depois => encerradoNuncaEPago
 o gasto de uma pessoa passar do teto do dia com chamadas ao mesmo tempo => tetoNuncaPassaComChamadasJuntas
 a chave do modelo sair da entrada para outro lugar que não o Gemini => chaveDoModeloNaoSaiDaEntrada
+uma regra mudar pela tela sem a aprovação de outra pessoa => regraSoMudaComOutraPessoa

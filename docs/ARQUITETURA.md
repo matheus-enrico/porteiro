@@ -1,4 +1,4 @@
-# Arquitetura, com a entrega 3
+# Arquitetura, com a tela de regras
 
 ## Quem fala com quem
 ```
@@ -19,7 +19,7 @@ O navegador nunca fala com a `central` nem com o `assistente`. As salas não fal
 ## De quem é cada dado
 - `sala-pedidos`: os pedidos da loja. Só lê.
 - `sala-reembolsos`: os pagamentos feitos e os ids encerrados. Só lê e insere.
-- `central`: os pagamentos que mandou fazer, solicitações, bloqueios e histórico. As regras vêm de `politicas.yaml`, lido ao iniciar.
+- `central`: os pagamentos que mandou fazer, solicitações, bloqueios, histórico, as versões das regras e as propostas. `politicas.yaml` é a primeira versão e a saída de emergência.
 - `entrada`: na memória, a frequência por pessoa e IA, as recusas ainda não mandadas e o último limite recebido.
 - `central` também: os gastos com o modelo, por chamada e por dia. `assistente`: na memória, uma conversa por pessoa.
 - `painel`: só as sessões, na memória, cada uma com os dois crachás da pessoa. Keycloak: pessoas, senhas, equipes e identificadores das IAs.
@@ -37,6 +37,16 @@ Quem recebe busca a chave em `/interno/chaves` do endereço configurado, guarda 
 A trava de ação é a de hoje: as ações a dividem entre si, e quem bloqueia a pede só para si. Assim o bloqueio espera as duas transações em curso, e nenhuma solicitação ou pagamento nasce depois dele.
 A transação 2 prende uma conexão durante a chamada: há um teto de chamadas por sala ao mesmo tempo, menor que o número de conexões. Acima dele, a chamada espera até 0,5 segundo **sem** prender conexão, e só então responde "tente de novo". É isso que impede uma sala lenta de parar o resto.
 Ao repetir, o valor do pedido já conhecido é reaproveitado: esclarecer (1,5 s) e pagar (1,5 s) cabem nos 4,5 segundos da `entrada`.
+
+## As regras, agora no banco
+**Tabelas.** `versoes_das_regras`: só entra linha nova, e vale a de maior número. `propostas_de_regras`: um índice único parcial garante uma só `aguardando`, e o usuário da `central` só pode mudar a situação, quem resolveu, quando e o motivo da resposta.
+**Ler.** O objeto `Regras` é imutável e fica guardado na memória pelo número da versão. Cada chamada pergunta ao banco qual é o número atual, na mesma consulta que já lê os bloqueios, e só carrega o conteúdo se o número for novo. O número atual nunca fica guardado entre chamadas: com duas `central` no ar, as duas mudam juntas.
+**Usar.** Cada transação que decide pega as regras uma vez, depois da trava de ação, e usa o mesmo objeto até o fim dela, inclusive na linha do histórico. O mais simples é guardá-lo na própria transação: a primeira leitura **depois** da trava vale até o fim, e uma leitura antes da trava é erro. Quem hoje recebe `Regras` no construtor passa a pedir as que valem. Permitido, negado, aguardando e aprovado guardam a versão que decidiu; as outras linhas, a que valia quando foram escritas. Antes de perguntar à sala há uma conferência, em outra transação, só para não perguntar à toa: a decisão é a da transação 1, com uma leitura nova. Reservar tokens, consultar e ver solicitação seguem o mesmo caminho: trava, bloqueios, regras. A transação 2 relê os bloqueios, e não as regras: o que foi decidido termina como foi decidido.
+**Aprovar.** Uma transação só: a trava de ação **só para si**, como quem bloqueia; a proposta travada; quem é, bloqueios, equipe (pelas regras de agora, e não pelas propostas), partida igual à atual e conteúdo válido; a versão nova, a proposta aprovada e a linha do histórico. Como as ações dividem essa trava, a mudança espera as que estão no meio, e nenhuma decide com a regra velha depois.
+**Ao iniciar.** Lê e confere o arquivo; inválido, não inicia. Com uma trava do banco, compara o conteúdo com o da última versão que veio do arquivo. Diferente, nenhuma ainda, ou `REGRAS_DO_ARQUIVO=sim` com um conteúdo diferente do que vale: grava uma versão nova, cancela a proposta aberta e escreve no histórico, tudo junto. Igual: vale a última do banco. Se a última do banco não servir mais para este programa, vale o arquivo, do mesmo jeito.
+**Resumo da versão.** O começo do SHA-256 do conteúdo arrumado sempre igual: campos em ordem, listas em ordem, dinheiro com duas casas. O mesmo conteúdo dá o mesmo resumo, venha do arquivo ou da tela. As linhas antigas do histórico ficam como estão.
+**O que muda.** A `central` compara os dois conteúdos campo a campo e guarda `{"campo", "de", "para", "sentido"}`. Número que sobe, IA, ação ou tela que entra: "libera mais". O contrário: "restringe". Trocar quem aprova, ou criar e apagar equipe sem ação: "muda". O painel só dá nome em português aos campos.
+**Conferir.** O arquivo e a proposta passam pelo mesmo código. O tamanho e o expoente dos números são conferidos antes de qualquer conta. Toda equipe citada em `telas`, `aprovadores` e `aprovadores_das_regras` precisa estar em `equipes`, mesmo sem ação (`direcao: {}`).
 
 ## Pagamento sem resposta
 | Estado do pagamento na `central` | Vira | Quando |
@@ -106,4 +116,6 @@ As imagens de base são as listadas em `docs/imagens.txt`, fixadas pelo resumo (
 - Chamar o modelo antes de reservar, ou devolver a reserva quando não se sabe se ele gastou.
 - Mostrar como feito o que só o texto do modelo diz que foi feito. Deixar o modelo criar o id único.
 - Guardar bloqueios ou somas na memória. Decidir permissão no `painel`, na `entrada` ou numa sala.
+- Guardar as regras num objeto que nasce com o programa, ou ler as regras duas vezes na mesma decisão.
+- Aceitar do painel a lista do que muda, ou qualquer mudança nos três campos que só mudam pelo arquivo: eles vêm na proposta, iguais aos atuais.
 - Senha fixa entre programas, mesmo "de teste".
