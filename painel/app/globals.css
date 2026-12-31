@@ -314,7 +314,7 @@ textarea.entrada { min-height: 112px; resize: none; }
 .mudancas li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--e5); align-items: baseline; padding: var(--e3) 0; border-top: 1px solid var(--linha); }
 .mudancas .campo-mudado { grid-column: 1 / -1; }
 .mudancas s { color: var(--apoio); text-decoration: none; margin-right: var(--e3); }
-.mudancas b { font-weight: 650; font-size: var(--t-media); line-height: 1.3; }
+.mudancas b { display: inline-block; font-weight: 650; font-size: var(--t-media); line-height: 1.3; }
 .mudancas .sentido { font-weight: 620; }
 .proposta .mudancas li:nth-child(-n+3) b { font-size: var(--t-valor); line-height: 1.15; letter-spacing: -.03em; }
 .grupo { padding: var(--e5) 0; border-top: 1px solid var(--linha); display: grid; gap: var(--e3); }
@@ -369,6 +369,8 @@ textarea.entrada { min-height: 112px; resize: none; }
 .nova-equipe .campo { flex: 1; max-width: 360px; }
 .nova-equipe .bt { margin-top: 30px; }
 .pe-da-proposta { position: sticky; bottom: 0; z-index: 3; margin-top: auto; padding: var(--e3) 0 max(var(--e3), env(safe-area-inset-bottom)); background: var(--fundo); }
+/* O pé fica por cima da página: o campo que recebe o foco para acima dele. */
+.propor .grupo :is(input, select, button) { scroll-margin-bottom: 220px; }
 .pe-da-proposta > div:last-child:not(.aviso) { display: flex; align-items: center; gap: var(--e3); }
 .pe-da-proposta p[role="status"] { margin-right: auto; font-weight: 600; }
 .pe-da-proposta .aviso { min-height: 0; margin-bottom: var(--e3); }

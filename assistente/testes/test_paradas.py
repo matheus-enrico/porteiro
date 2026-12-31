@@ -142,6 +142,38 @@ async def test_parou_no_meio_mostra_o_que_ja_foi_feito_e_o_motivo(c: Cena) -> No
 
 
 @roda
+async def test_as_regras_mudam_no_meio_a_consulta_seguinte_e_negada_e_o_modelo_nao_e_mais_chamado(c: Cena) -> None:
+    nao_pode = "Sua equipe não pode usar o assistente."
+    consulta = [modelo(usa("consultar_pedido", f"c{n}", pedido=n)) for n in (120, 121)]
+    c.porteiro.das_ferramentas = [
+        devolve("concluído", "Pedido encontrado."),
+        devolve("negado", "A equipe suporte não pode consultar pedidos pelo assistente."),
+    ]
+    c.porteiro.do_modelo = [*consulta, recusa(403, "sem_permissao", nao_pode), modelo(diz("Não devia chegar aqui."))]
+    m = await c.mensagem("consulte os pedidos 120 e 121", "ana")
+    assert [a["resultado"] for a in m["feito"]] == ["concluído", "negado"]
+    assert (m["resposta"], m["aviso"]) == (None, {"tipo": "sem_permissao", "texto": nao_pode, "volta_em": None})
+    assert len(c.porteiro.perguntas) == 3  # a terceira é a que a central recusou, e não houve outra
+    # O que foi feito continua na conversa enquanto a Ana puder fazer mais alguma coisa por aqui.
+    assert (await c.conversa("ana"))["mensagens"] == [m]
+
+
+@roda
+async def test_sem_a_tela_do_assistente_a_mensagem_seguinte_e_recusada_sem_nada_feito(c: Cena) -> None:
+    await c.mensagem("olá", "ana")
+    # A equipe ainda consulta pelas outras IAs, mas por aqui a central já não oferece nada.
+    c.porteiro.ferramentas = []
+    c.porteiro.do_modelo = [recusa(403, "sem_permissao", "Sua equipe não pode usar o assistente.")]
+    r = await c.manda("consulte o pedido 120", "ana")
+    assert (r.status_code, r.json()["motivo"]) == (403, "sem_permissao")
+    assert r.json()["detail"] == "Sua equipe não pode usar o assistente."
+    assert c.porteiro.chamadas == []
+    # As regras voltam: a conversa de antes ainda está lá, sem a mensagem recusada.
+    c.porteiro.ferramentas = [CONSULTAR]
+    assert [m["texto"] for m in (await c.conversa("ana"))["mensagens"]] == ["olá"]
+
+
+@roda
 async def test_no_maximo_seis_perguntas(c: Cena) -> None:
     c.porteiro.do_modelo = [lambda _: modelo(reembolso(valor=len(c.porteiro.perguntas)))]
     m = await c.mensagem("reembolse sem parar")

@@ -295,6 +295,43 @@ test("bloqueado no meio da resposta: a tela diz, mostra o que foi feito e não s
   await waitFor(() => expect(vai).toHaveBeenCalledWith("/?acesso=bloqueado"));
 });
 
+test("as regras mudam no meio da resposta: a tela mostra o que foi feito e o motivo, e a sessão continua", async () => {
+  const consulta: Acao = { ...reembolso, ferramenta: "consultar_pedido", valor: null };
+  const nao = "Sua equipe não pode usar o assistente.";
+  respondeCom({
+    resposta: null, aviso: { tipo: "sem_permissao", texto: nao, volta_em: null },
+    feito: [{ ...consulta, mensagem: "Pedido encontrado" }, { ...consulta, pedido: "121", resultado: "negado", mensagem: "A equipe suporte não pode consultar pedidos." }],
+  });
+  await abre();
+
+  await userEvent.type(campo(), "consulte os pedidos 120 e 121{Enter}");
+
+  expect(await screen.findByText(nao)).toBeVisible();
+  expect(screen.getByRole("region", { name: "Consulta do pedido 120" })).toBeVisible();
+  expect(screen.getByRole("region", { name: "Consulta do pedido 121" })).toHaveTextContent("não pode consultar pedidos");
+
+  // A mensagem seguinte é recusada inteira: a pessoa lê por quê, e continua no painel com o que escreveu.
+  const recusado = () => json({ motivo: "sem_permissao", detail: nao }, 403);
+  responde({ "/conversa/mensagens": recusado, "/conversa": recusado, "/api/gastos/hoje": () => json({ motivo: "sem_permissao" }, 403) });
+  await userEvent.type(campo(), "e o 122?{Enter}");
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(nao);
+  expect(campo()).toHaveValue("e o 122?");
+  expect(vai).not.toHaveBeenCalled();
+});
+
+test("o teto cai para menos do que já foi gasto: a tela mostra o gasto e o teto novos", async () => {
+  respondeCom({ resposta: null, feito: [], aviso: { tipo: "teto_do_dia", texto: "O limite do dia acabou.", volta_em: null } });
+  await abre();
+  expect(screen.getByText("Hoje: 12.400 de 100.000 tokens")).toBeVisible();
+  responde({ "/api/gastos/hoje": () => json({ tokens: 12400, teto: 1000 }) });
+
+  await userEvent.type(campo(), "olá{Enter}");
+
+  expect(await screen.findByText("O limite do dia acabou.")).toBeVisible();
+  expect(screen.getByText("Hoje: 12.400 de 1.000 tokens")).toBeVisible();
+});
+
 test.each([
   ["pessoa_bloqueada", "bloqueada"],
   ["sem_permissao", "sem-permissao"],
