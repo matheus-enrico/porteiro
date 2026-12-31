@@ -89,7 +89,7 @@ services:
     volumes:
       - dados-keycloak:/opt/keycloak/data/h2
       - segredos-keycloak:/segredos:ro
-    networks: [fora, frente]
+    networks: [fora, frente, assistente-entrada]
     depends_on: {segredos: {condition: service_completed_successfully}}
     healthcheck:
       <<: *saude
@@ -157,12 +157,35 @@ services:
       URL_ENTRADA: *url-entrada
       URL_CENTRAL: *url-central
       URL_ASSISTENTE: http://assistente:8083
+      # O arquivo chave/gemini é opcional. Sem ele, responde o modelo de demonstração, e nada sai deste computador.
+      GEMINI_API_KEY_ARQUIVO: /chave/gemini
+      GEMINI_MODELO: ${GEMINI_MODELO:-}
     mem_limit: 128m
     cpus: 1
     ports: ["127.0.0.1:${PORTA_ENTRADA:-8090}:8089"]
-    networks: [fora, frente]
+    # A pasta, e não o arquivo: se ele não existisse, o Docker criaria uma pasta com o nome dele.
+    volumes: ["./chave:/chave:ro"]
+    networks: [fora, frente, assistente-entrada]
     # Ela sobe sem os dois. Esperar só evita que a primeira chamada ouça "tente de novo".
     depends_on: {central: {condition: service_healthy}, keycloak: {condition: service_healthy}}
+
+  # A IA do projeto. Alcança a entrada, como qualquer IA, e o Keycloak. O painel o alcança, e ele não tem o que pedir ao painel.
+  assistente:
+    <<: *endurecido
+    build: assistente
+    environment:
+      KEYCLOAK_ISSUER: *emissor
+      KEYCLOAK_POR_DENTRO: *keycloak-por-dentro
+      URL_ENTRADA: *url-entrada
+      URL_ENTRADA_POR_DENTRO: http://entrada:8089
+    tmpfs: ["/tmp:mode=1777,size=16m"]
+    mem_limit: 256m
+    cpus: 1
+    networks: [assistente-entrada, assistente-painel]
+    depends_on: {entrada: {condition: service_started}}
+    healthcheck:
+      <<: *saude
+      test: [CMD, python, -c, 'import urllib.request as u; u.urlopen("http://127.0.0.1:8083/saude", timeout=3)']
 
   painel:
     <<: *endurecido
@@ -177,13 +200,19 @@ services:
     mem_limit: 512m
     cpus: 1
     ports: ["127.0.0.1:${PORTA_PAINEL:-3000}:3000"]
-    networks: [fora, frente]
+    # Só atende por "fora", que é por onde o navegador chega. Nas outras redes ele chama, e ninguém o chama: nem o assistente.
+    command: [node, node_modules/next/dist/bin/next, start, --port, "3000", --hostname, painel-de-fora]
+    networks:
+      fora: {aliases: [painel-de-fora]}
+      frente: {}
+      assistente-painel: {}
     depends_on: {central: {condition: service_healthy}, keycloak: {condition: service_healthy}}
     healthcheck:
       <<: *saude
-      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:3000/"]
+      test: [CMD, wget, -q, -O, /dev/null, "http://painel-de-fora:3000/"]
 
 # Só "fora" sai do Docker. Nas outras não há caminho nem para a internet, nem para este computador (isolated).
+# O assistente tem uma rede com quem ele chama (entrada e Keycloak) e outra com quem o chama (painel).
 # Cada sala tem uma rede com a central e outra com o banco: não há onde ela encontre a outra sala.
 x-fechada: &fechada
   internal: true
@@ -192,6 +221,8 @@ x-fechada: &fechada
 networks:
   fora: {}
   frente: *fechada
+  assistente-entrada: *fechada
+  assistente-painel: *fechada
   so-pedidos: *fechada
   so-reembolsos: *fechada
   banco-central: *fechada
