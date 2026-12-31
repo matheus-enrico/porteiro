@@ -8,13 +8,13 @@ const CORPO_MAXIMO = 64 * 1024;
 const nao = (mensagem: string, status: number) => Response.json({ erro: "recusado", mensagem }, { status });
 
 /** Lê só até o limite: o tamanho escrito no cabeçalho pode faltar ou mentir. Nulo quando passa dele. */
-async function corpoCurto(pedido: Request) {
+async function corpoCurto(pedido: Request, maximo: number) {
   const partes: Uint8Array[] = [];
   let tamanho = 0;
   const leitor = pedido.body?.getReader();
   for (let parte = await leitor?.read(); parte?.value; parte = await leitor?.read()) {
     tamanho += parte.value.length;
-    if (tamanho > CORPO_MAXIMO) {
+    if (tamanho > maximo) {
       await leitor?.cancel();
       return null;
     }
@@ -35,14 +35,14 @@ function camposDe<Nome extends string>(corpo: string, nomes: Nome[]) {
   }
 }
 
-type Formato<Nome extends string> = { id?: string; campos: Nome[]; naoAchou?: string };
+type Formato<Nome extends string> = { id?: string; campos: Nome[]; naoAchou?: string; maximo?: number };
 type Pedido<Nome extends string> = Formato<Nome> & { faz: (campos: Record<Nome, string>) => Promise<Lido<{ mensagem: string }>> };
 
 /** Os campos, ou a recusa. A origem é conferida antes de tudo: outro site não usa a sessão aberta aqui. */
-export async function leCampos<Nome extends string>(pedido: Request, { id, campos, naoAchou = "Não encontrado." }: Formato<Nome>) {
+export async function leCampos<Nome extends string>(pedido: Request, { id, campos, naoAchou = "Não encontrado.", maximo = CORPO_MAXIMO }: Formato<Nome>) {
   if (!mesmoSite(pedido)) return nao("Este pedido veio de outro site.", 403);
   if (id !== undefined && !UUID.test(id)) return nao(naoAchou, 404);
-  const corpo = await corpoCurto(pedido);
+  const corpo = await corpoCurto(pedido, maximo);
   if (corpo === null) return nao("O texto é grande demais.", 413);
   return camposDe(corpo, campos) ?? nao("O que foi enviado não está no formato certo.", 400);
 }

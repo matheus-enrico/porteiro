@@ -3,7 +3,8 @@ import type { Acao, PaginaDeSolicitacoes } from "@/lib/aprovacoes";
 import type { GastoDeHoje } from "@/lib/assistente";
 import type { AlvoSugerido, PaginaDeBloqueios } from "@/lib/bloqueios";
 import type { PaginaDeGastos } from "@/lib/gastos";
-import type { Eu, LinhaDoHistorico, PaginaDoHistorico, PessoaSugerida } from "@/lib/historico";
+import type { Eu, LinhaDoHistorico, Mudanca, PaginaDoHistorico, PessoaSugerida } from "@/lib/historico";
+import type { ConteudoDasRegras, PaginaDeVersoes, RegrasDaTela } from "@/lib/regras";
 import { pede as pedeA, type Destino, type Opcoes } from "./chamada";
 
 export type { Falha, Lido, Recusa } from "./chamada";
@@ -29,3 +30,10 @@ export const desbloqueia = (id: string, motivo: string) => pede<Feito>(`bloqueio
 export const lerGastoDeHoje = (semUso = false) => pede<GastoDeHoje>("gastos/hoje", { semUso });
 export const lerGastos = (pergunta: URLSearchParams) => pede<PaginaDeGastos>(`gastos?${pergunta}`);
 export const sugereQuemGastou = (comeca: string) => pede<PessoaSugerida[]>(`gastos/pessoas?${new URLSearchParams({ comeca })}`);
+export const lerRegras = () => pede<RegrasDaTela>("regras");
+export const lerVersoes = (pagina: number) => pede<PaginaDeVersoes>(`regras/versoes?pagina=${pagina}`);
+export type ComoFicou = { id: string; situacao: string; mensagem: string; mudancas: Mudanca[] };
+export const propoeRegras = (pedido: { partida: number; regras: ConteudoDasRegras; motivo: string }) =>
+  pede<ComoFicou>("regras/propostas", { metodo: "POST", corpo: pedido });
+export const resolveProposta = (id: string, acao: "aprovar" | "negar" | "retirar", motivo?: string) =>
+  pede<ComoFicou>(`regras/propostas/${id}/${acao}`, { metodo: "POST", corpo: motivo ? { motivo } : undefined });

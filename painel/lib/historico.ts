@@ -13,7 +13,8 @@ export type LinhaDoHistorico = {
   equipe: string | null;
   ia: string | null;
   ferramenta: string | null;
-  parametros: { pedido?: string; valor?: string; motivo?: string; id?: string };
+  /** `motivo_da_proposta` é o texto de quem propôs mudar as regras. */
+  parametros: { pedido?: string; valor?: string; motivo?: string; id?: string; proposta?: string; proposta_por?: string; motivo_da_proposta?: string };
   evento: string;
   motivo: string;
   versaoRegras: string;
@@ -45,6 +46,10 @@ const EVENTOS: Record<string, { nome: string; cor: string }> = {
   falhou: { nome: "Falhou", cor: "nao" },
   bloqueado: { nome: "Bloqueado", cor: "nao" },
   desbloqueado: { nome: "Desbloqueado", cor: "" },
+  regras_propostas: { nome: "Regras propostas", cor: "espera" },
+  regras_mudadas: { nome: "Regras mudadas", cor: "sim" },
+  regras_negadas: { nome: "Regras negadas", cor: "nao" },
+  regras_canceladas: { nome: "Regras canceladas", cor: "nao" },
 };
 const EQUIPES: Record<string, string> = { gerencia: "gerência", direcao: "direção", seguranca: "segurança" };
 const IAS: Record<string, string> = { "claude-code": "Claude Code", codex: "Codex", assistente: "Assistente", painel: "Painel" };
@@ -62,6 +67,11 @@ export const PERIODOS = [
 
 export const decisao = (evento: string) => naTabela(EVENTOS, evento) ?? { nome: evento, cor: "" };
 export const nomeDaEquipe = (equipe: string) => naTabela(EQUIPES, equipe) ?? equipe;
+/** O inverso: quem escreve "Claude Code" ou "gerência" fala da que já existe. */
+const codigoEm = (tabela: Record<string, string>, escrito: string) =>
+  Object.entries(tabela).find(([, nome]) => nome.toLowerCase() === escrito.toLowerCase())?.[0] ?? escrito;
+export const codigoDaEquipe = (escrito: string) => codigoEm(EQUIPES, escrito);
+export const codigoDaIa = (escrito: string) => codigoEm(IAS, escrito);
 export const nomeDaIa = (ia: string) => naTabela(IAS, ia) ?? ia;
 
 /** Só rearruma o texto, sem fazer conta. O que a IA mandou errado aparece como veio. */
@@ -78,6 +88,9 @@ export function hora(quando: string, fuso: string) {
   const p = Object.fromEntries(formato.formatToParts(new Date(quando)).map((parte) => [parte.type, parte.value]));
   return { dia: `${p.day}/${p.month}`, ano: p.year, minuto: `${p.hour}:${p.minute}`, segundo: `${p.hour}:${p.minute}:${p.second}` };
 }
+
+/** Quem fez. Sem ninguém, a mudança das regras veio do arquivo, e o resto é crachá recusado. */
+export const quemFez = ({ nome, evento }: LinhaDoHistorico) => nome ?? (evento.startsWith("regras_") ? "Pelo arquivo" : "Sem crachá válido");
 
 export function porque(linha: LinhaDoHistorico) {
   if (linha.resultadoDesconhecido) return "Resultado desconhecido";
