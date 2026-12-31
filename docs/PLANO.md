@@ -9,7 +9,7 @@ Aqui nascem o `assistente`, a rota do modelo na `entrada` e a conta do gasto na 
 
 Prova combinada: com o crachá do Bruno para o `assistente`, a mensagem "reembolse 50 € do pedido 120, veio com defeito" paga 50 €, e a Carla vê no histórico a IA "Assistente". A mesma mensagem da Ana é negada. Com o teto em 30.000 tokens, 20 perguntas ao mesmo tempo em `POST /modelo` da `entrada`, com a prova do `assistente` e o crachá do Bruno, nunca passam dele: feitas pela conversa, a trava de uma mensagem por vez esconderia o erro.
 
-## [ ] 2. As telas do assistente e dos gastos
+## [x] 2. As telas do assistente e dos gastos
 Critérios: 4.8 (os dois critérios sobre a primeira tela e a troca de telas), o que é de tela em 4.12 e 4.13, e os caminhos cruzados vistos pelo painel. O desenho segue `docs/DESIGN.md`, que descreve as duas em palavras.
 Risco: sim
 
