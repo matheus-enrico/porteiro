@@ -180,3 +180,155 @@ O commit do login com as cores do painel (`a5a725f`) mudou esse arquivo, que só
 
 ### Dois roteiros sem navegador: `negar` e `desbloquear`
 No GitHub não há navegador, e os roteiros de tela são pulados. Negar, bloquear e desbloquear só eram usados por eles, e a conferência de permissões não sabia o que mandar. Escrevi roteiros em vez de pôr "corpo" em `permissoes.json`, porque assim o GitHub também prova que a função funciona. Os de tela continuam. Fácil de desfazer: sim.
+
+# Entrega 2
+
+## Parte 1: as duas salas
+
+### Dependência nova: `spring-security-oauth2-jose`, na `sala-reembolsos`
+Confere a prova da `central` (assinatura, prazo, emissor e destino) com a mesma biblioteca que a `central` já usa. Conferir assinatura à mão seria pior. A `sala-pedidos` usa só a biblioteca padrão do Go. Fácil de desfazer: sim.
+
+### A chave da prova nasce com a `central` e nunca é guardada
+Assim não existe senha entre os programas. As salas a buscam em `GET /interno/chaves`, no máximo 2 vezes a cada 30 segundos. Fácil de desfazer: sim.
+
+### A trava do bloqueio dura enquanto a sala paga
+Bloquear espera os pagamentos que já saíram, até 1,5 segundo. É o que garante que, depois de "bloqueado", nada mais sai. No máximo 20 pagamentos falam com a sala de cada vez, para sobrarem conexões do banco para o resto. Fácil de desfazer: não, porque a garantia do SPEC depende disto.
+
+### Aprovar pergunta o valor do pedido de novo
+Com a `sala-pedidos` parada, Elisa lê "tente de novo", e a solicitação continua aguardando. Fácil de desfazer: sim.
+
+### Consulta de pedido que não existe tem duas linhas
+"Permitido" e depois "negado: pedido não encontrado": a decisão é gravada antes de se perguntar à sala. Fácil de desfazer: sim.
+
+### Quem repete rápido espera, e às vezes ouve "tente de novo"
+Se a primeira chamada acabou sem pagar, a repetição que esperava não decide sozinha: recebe "nada foi pago, tente de novo". Fácil de desfazer: sim.
+
+### Os dados de teste antigos foram levados
+Os reembolsos da entrega 1 viraram pagamentos na `central`, para continuarem contando nos limites. A `sala-reembolsos` começa vazia. Fácil de desfazer: não, porque as tabelas antigas foram apagadas.
+
+### Testes antigos que mudaram
+- As tabelas `pedidos` e `reembolsos` saíram da `central`. Os testes contam agora o que uma sala de mentira de fato pagou, com os mesmos números esperados.
+- `semHistoricoNaoHaAcao` e `semHistoricoAAprovacaoNaoPaga`: antes, se o resultado não pudesse ser gravado, o pagamento era desfeito. Com outro programa pagando, isso não existe. Agora exigem que, sem a decisão gravada, a sala não receba nada; e que, só sem o resultado, o pagamento seja um só e se esclareça depois.
+- `seARespostaSePerde...`: a resposta se perde de verdade, em vez de o teste apagar a linha do histórico. A repetição ganhou a sua própria linha.
+- `duas-abas.sh` aceita "já foi aprovada": a segunda aba pode chegar enquanto a sala ainda paga.
+
+### Ordem dos testes na `central`
+Nas duas salas e no painel, os testes falharam antes do código. Na `central`, os de `SalasTests` foram escritos depois dele. Para compensar, estraguei oito defesas de propósito, uma por vez, e os testes pegaram as oito.
+
+### Caminhos cruzados sem roteiro
+Um roteiro só fala de fora, e não consegue parar uma sala. "Dois de 150 €", "bloqueado com pagamento sem resposta" e "resposta perdida na aprovação" estão em `SalasTests`. Parar e religar a `sala-reembolsos`, e matar a `central` no meio de uma aprovação, foram provados à mão com os programas de verdade.
+
+### Limites conhecidos da parte 1
+- Depois que a `central` reinicia, provas inventadas em massa contra uma sala podem atrasar em até 30 segundos a chave nova.
+- Com a `sala-reembolsos` parada, cada reembolso tentado conta no limite do dia até ela voltar.
+- Com mais de 20 pagamentos ao mesmo tempo e a sala lenta, os que sobram recebem "nada foi pago, tente de novo".
+- Com 100 ou mais pagamentos sem resposta, esclarecer todos pode levar mais de 20 segundos: são 100 por vez.
+- `scripts/produto.sh ataques` avisa que não pôde atacar as rotas das salas: nenhum pedido de fora entra nelas. Entrada estranha está nos testes de cada sala.
+
+## Parte 2: a entrada
+
+### A frequência saiu da `central`
+Só a `entrada` conta as chamadas. A `central` confere de novo o crachá, mas não a frequência: duas contas diferentes dariam duas respostas. Fácil de desfazer: sim.
+
+### Mensagem que a `entrada` não entende conta como uso de ferramenta
+Antes contava com as do protocolo (entrar, listar). Como a `entrada` lê o texto e a `central` o interpreta, um JSON que só a segunda entendesse daria o dobro do limite. Fácil de desfazer: sim.
+
+### Chamada direta à `central` entra no histórico
+O SPEC pede só o 403. Carla também vê "Chamada direta, sem passar pela entrada". Se quem levou o 403 foi a própria `entrada` (prova não reconhecida), a IA recebe 503 "tente de novo", porque o erro não é dela. Fácil de desfazer: sim.
+
+### Como as recusas viajam
+- A `entrada` soma na memória e manda a cada 4 segundos, até 200 linhas por envio. O id do envio não muda até a `central` confirmar, e ela lembra os ids por 7 dias: nada é somado duas vezes.
+- Acima de 10.000 linhas à espera, o que é novo se soma em "muitos endereços", para um ataque não encher a memória.
+- A `central` fecha cada minuto 15 segundos depois, e não mais 5. Recusas que chegam atrasadas entram com o último instante do minuto em que aconteceram, e por isso ficam depois das chamadas que as causaram. Antes era o segundo 59 em ponto, e a linha podia sumir na segunda página.
+
+Fácil de desfazer: sim.
+
+### O endereço antigo deixou de valer
+O crachá feito para `<central>/mcp` recebe 401, e `/.well-known` da `central` dá 404. Quem já tinha ligado uma IA precisa trocar o endereço e entrar de novo. Fácil de desfazer: sim.
+
+### Só alguns cabeçalhos passam
+Uma lista diz o que passa (tipo do conteúdo, `Retry-After`, os `Mcp-` e poucos mais). Cabeçalho novo não vaza endereço interno. Fácil de desfazer: sim.
+
+### A `central` desiste em 4 segundos, e não em 4,3
+Assim ela responde antes dos 4,5 da `entrada`. Fácil de desfazer: sim.
+
+### Nenhuma dependência nova
+A `entrada` confere o crachá e assina a prova só com a biblioteca padrão do Go. Só aceita RS256, que é o que o Keycloak usa aqui. Fácil de desfazer: sim.
+
+### A carga com o caminho completo é `provas/carga.sh`
+`desempenho.json` repete um crachá só, e a 61ª chamada seria recusada. O script cria 200 pessoas num Keycloak de teste. Resultado: 100 pessoas ao mesmo tempo, 5.000 chamadas, 95% em até 0,21 s, nenhum erro. Fácil de desfazer: sim.
+
+### Testes antigos que mudaram
+- `a61aChamadaDoMinutoEspera` e `mensagemMalformadaTambemGastaOLimite` saíram da `central` e foram para `entrada/entrada_test.go`, junto com a frequência.
+- `LoginTests`, `PortaTests`, `CrachaTests` e `SalasContratoTests` passaram a usar o endereço da `entrada` e a sua prova.
+- `SalasTests` e `FalhasTests` exigem agora 4,5 segundos, e não 5.
+
+### Ordem dos testes na `entrada`
+Os testes das rotas falharam antes do código. O miolo (crachá, chaves, frequência, soma) foi escrito antes dos seus testes. Para compensar, estraguei 19 pontos de propósito: os testes pegaram 18, e o que escapou ganhou um teste.
+
+### Limites conhecidos da parte 2
+- Só pode haver uma cópia da `entrada`: a frequência e as recusas ficam na memória dela. Reiniciá-la zera a frequência e perde as recusas ainda não mandadas.
+- Crachás ou provas inventados em massa podem atrasar em até 30 segundos uma chave nova.
+- Se a `central` cai no meio de um minuto, ele pode ter mais de uma linha no histórico. A soma continua certa.
+- Num ataque vindo de milhares de endereços, as recusas demoram mais de 5 segundos para aparecer: são 200 por envio.
+- Se a própria `central` recusa um crachá que a `entrada` deixou passar, o histórico mostra o endereço da `entrada`.
+- `scripts/produto.sh ataques` avisa que não pôde atacar as rotas que exigem prova. O 403 delas está em `roteiros/pular-a-porta.sh` e em `AtaquesDaIaTests`.
+
+## Parte 3: tudo com um comando
+
+### O programa acha o Keycloak e a entrada por um endereço, e a pessoa, por outro
+No Docker, `localhost` de dentro não é o de fora. Entraram `KEYCLOAK_POR_DENTRO` (`central`, `painel` e `entrada`) e `URL_ENTRADA_POR_DENTRO` (`central`), usadas só para buscar chaves e trocar o código do login. O crachá continua conferido contra os endereços de fora. Sem elas, vale o de antes. Fácil de desfazer: sim.
+
+### Go 1.26.12 em `go.mod`, e não 1.27.5
+A imagem escolhida para montar é a `golang:1.26`. Com 1.27.5 em `go.mod`, ela recusa ou baixa outro Go. Nada no código precisava do 1.27, e os testes passam. Fácil de desfazer: sim, trocando a imagem.
+
+### Cada usuário do banco pode criar papéis (`CREATEROLE`)
+As migrações criam o papel com menos poder que cada programa usa. No PostgreSQL 18, quem tem isso só manda nos papéis que criou: `provas/compose.sh` confere que nenhum abre o banco do outro nem vira o outro. Fácil de desfazer: sim, criando os papéis antes, com uma migração nova.
+
+### O Keycloak guarda os dados num arquivo, num volume dele
+O SPEC pede um banco por programa do projeto, e o Keycloak não é um deles. Fácil de desfazer: não, porque mudar de banco perde o que ele guardou.
+
+### `realm.json` só entra na primeira vez
+Pessoas, clientes e endereços ficam no volume. Mudar o arquivo ou uma porta pede `docker compose down -v`. Fácil de desfazer: sim.
+
+### As redes fechadas também não alcançam este computador
+Uma rede `internal` ainda deixa chegar ao que o computador atende em todas as interfaces. A opção `isolated` tira isso, e pede Docker 28. Fácil de desfazer: sim.
+
+### Portas de fora trocáveis
+`PORTA_ENTRADA`, `PORTA_PAINEL` e `PORTA_KEYCLOAK`. Sem elas valem 8090, 3000 e 8180. Motivo: o Keycloak da esteira já ocupa a 8180 na máquina onde se constrói. Fácil de desfazer: sim.
+
+### `provas/compose.sh` confere o que já está no ar
+Ela não constrói nem apaga nada seu, mas derruba e sobe de novo o projeto uma vez, para provar que os dados ficam. O `down -v` é provado num projeto à parte, só com o banco. Para saber se ela reclama, estraguei nove pontos de propósito, e ela apontou os nove. Fácil de desfazer: sim.
+
+### O filtro de IA com ferramenta precisou de uma estatística, e não só do índice
+Só com o índice, o banco continuava lendo 1 milhão de linhas: ele supunha que toda ferramenta é usada por toda IA. A migração V6 traz os dois. Medida em `docs/RELATORIO.md`. Fácil de desfazer: sim.
+
+### `minimatch` 11.0.25 fica para a entrega 3
+A versão é de 2026-12-25 às 21:29 (UTC), e `painel/.npmrc` recusa pacote com menos de 7 dias, de propósito. O dono preferiu manter a proteção e esperar (2026-12-31). A partir de 2027-01-01 às 21:30 (UTC), basta `npm update minimatch` em `painel/`. É usada só pelas ferramentas de desenvolvimento, e o alerta é moderado.
+
+### "Falta telas.json" não é defeito do projeto
+O arquivo está no repositório. Quem o apaga é `como_no_github`, no programa `esteira`: na cópia sem os roteiros de navegador, ele faz `rm -f telas.json`, e `scripts/produto.sh` reprova quem tem visual escolhido e não tem o arquivo. No GitHub o arquivo existe, e as telas são só puladas. Prova (2026-12-31): `scripts/produto.sh` inteiro, com `telas.json` e sem `navegador` nem `telas` no PATH, termina em "Produto ok.". O dono trocou por `echo '[]' > telas.json` no `esteira` em 2026-12-31, e a conferência passou.
+
+### Dois estragos da conferência ficam sem teste, porque não mudam nada
+- `Prazo.ate`, `<` por `<=`: só difere quando o que resta é igual ao máximo, e aí os dois lados devolvem a mesma duração.
+- `PagamentoService.paga`, `<` por `<=` no mínimo de 300 ms: só difere se restarem exatos 300.000.000 nanossegundos no relógio do computador. O SPEC não distingue esse instante, e provocá-lo pediria trocar o relógio só para o teste.
+
+Os outros dois da mesma lista (o id da solicitação na recusa e o esquecimento dos envios) eram falta de teste, e ganharam um cada. Para isso, `esqueceEnviosAntigos` ficou público, como `fechaMinutos`.
+
+### Limites conhecidos da parte 3
+- Sem HTTPS: só serve no próprio computador.
+- `entrada`, `painel` e Keycloak ainda alcançam a internet: estão na rede que publica as portas.
+- Quem manda no Docker deste computador lê as senhas nos volumes.
+- Apagar só um dos volumes de senhas, e não todos, deixa um programa sem entrar no banco. `docker compose down -v` resolve.
+
+## Fechamento da entrega 2
+
+### Sugestões da revisão que ficaram para depois
+Nenhuma reprovou a entrega.
+- **Volume vazio que sobra.** O passo `segredos` usa a imagem do PostgreSQL, que cria um volume sem nome, e ele sobra depois de `docker compose down -v`. Aconteceu de novo no fechamento. Um `tmpfs: [/var/lib/postgresql]` nesse passo deve resolver.
+- **Senha pela metade.** Se o computador desligar no meio de `compose/segredos.sh`, a próxima subida pode falhar até um `docker compose down -v`. Um `rm -f "$1.novo"` antes de gravar evita. Ninguém provocou: foi visto só lendo o código.
+- **Corpo grande na `sala-pedidos`.** Ela responde 200, e não 413, porque as rotas dela não leem o corpo. Não gasta memória.
+- **Intermediário (proxy) nos programas em Java.** `central` e `sala-reembolsos` seguem o que a máquina Java tiver configurado. Num ambiente mal configurado, a prova passaria por ele.
+- **Histórico.** Na tela, "Chamada" aparece vazio nas recusas, e o id do pagamento não vem na resposta.
+- `ProvaDaEntradaService` e `ProvaService` são quase iguais, em programas separados: conserto em um precisa ir ao outro.
+- `SolicitacaoTests` está com 393 linhas, e o limite é 400: teste novo vai em outra classe.

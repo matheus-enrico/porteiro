@@ -4,8 +4,6 @@ import com.exemplo.app.model.EntradaInvalida;
 import com.exemplo.app.model.Ferramenta;
 import com.exemplo.app.model.Quem;
 import com.exemplo.app.service.ChamadaService;
-import com.exemplo.app.service.FrequenciaService;
-import com.exemplo.app.service.RecusaService;
 import io.modelcontextprotocol.common.McpTransportContext;
 import io.modelcontextprotocol.json.McpJsonMapper;
 import io.modelcontextprotocol.json.jackson3.JacksonMcpJsonMapper;
@@ -16,17 +14,12 @@ import io.modelcontextprotocol.spec.McpSchema.JSONRPCNotification;
 import io.modelcontextprotocol.spec.McpSchema.JSONRPCRequest;
 import io.modelcontextprotocol.spec.McpSchema.JSONRPCResponse;
 import io.modelcontextprotocol.spec.McpStatelessServerTransport;
-import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -39,7 +32,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * A porta das IAs. O protocolo (MCP sem sessão) é do SDK. Esta classe só faz a ponte com o HTTP, no lugar do transporte pronto
- * do Spring AI, porque ele não limita a frequência por pessoa e responde 500 a um corpo como "null".
+ * do Spring AI, porque ele responde 500 a um corpo como "null". Só a entrada chega aqui, e a frequência é ela quem conta.
  */
 @RestController
 public class McpController implements McpStatelessServerTransport {
@@ -54,14 +47,10 @@ public class McpController implements McpStatelessServerTransport {
     private static final Map<String, Class<?>> FORMATOS = Map.of(McpSchema.METHOD_TOOLS_CALL, McpSchema.CallToolRequest.class,
             McpSchema.METHOD_INITIALIZE, McpSchema.InitializeRequest.class);
 
-    private final FrequenciaService frequencia;
-    private final RecusaService recusas;
     private final ChamadaService chamadas;
     private McpStatelessServerHandler protocolo;
 
-    McpController(FrequenciaService frequencia, RecusaService recusas, ChamadaService chamadas) {
-        this.frequencia = frequencia;
-        this.recusas = recusas;
+    McpController(ChamadaService chamadas) {
         this.chamadas = chamadas;
     }
 
@@ -80,24 +69,9 @@ public class McpController implements McpStatelessServerTransport {
     }
 
     @PostMapping("/mcp")
-    ResponseEntity<?> recebe(@AuthenticationPrincipal Jwt cracha, @RequestBody(required = false) byte[] corpo, HttpServletRequest pedido) {
+    ResponseEntity<?> recebe(@AuthenticationPrincipal Jwt cracha, @RequestBody(required = false) byte[] corpo) {
         Quem quem = Cracha.quem(cracha);
-        JSONRPCMessage mensagem;
-        try {
-            mensagem = le(corpo);
-        } catch (EntradaInvalida e) {
-            // O que não dá para entender também gasta o limite: senão, bastaria mandar lixo para não ter limite nenhum.
-            Optional<ResponseEntity<?>> demais = demais(quem, false, pedido);
-            if (demais.isPresent()) {
-                return demais.get();
-            }
-            throw e;
-        }
-        boolean ferramenta = mensagem instanceof JSONRPCRequest r && McpSchema.METHOD_TOOLS_CALL.equals(r.method());
-        Optional<ResponseEntity<?>> demais = demais(quem, ferramenta, pedido);
-        if (demais.isPresent()) {
-            return demais.get();
-        }
+        JSONRPCMessage mensagem = le(corpo);
         McpTransportContext contexto = contexto(quem, mensagem);
         if (mensagem instanceof JSONRPCNotification aviso) {
             protocolo.handleNotification(contexto, aviso).block();
@@ -117,14 +91,6 @@ public class McpController implements McpStatelessServerTransport {
 
     static boolean podeVer(McpTransportContext contexto, String ferramenta) {
         return ((List<?>) contexto.get(PERMITIDAS)).contains(ferramenta);
-    }
-
-    /** Conta a chamada. Se passou do limite, devolve a recusa, que já ficou no histórico. */
-    private Optional<ResponseEntity<?>> demais(Quem quem, boolean ferramenta, HttpServletRequest pedido) {
-        return frequencia.espera(quem, ferramenta).map(espera -> {
-            recusas.conta("Chamadas demais em um minuto", pedido.getRemoteAddr(), quem);
-            return devagar(espera);
-        });
     }
 
     private JSONRPCResponse responde(Quem quem, McpTransportContext contexto, JSONRPCRequest chamada) {
@@ -172,12 +138,5 @@ public class McpController implements McpStatelessServerTransport {
         } catch (IOException e) {
             throw new IllegalStateException(e);
         }
-    }
-
-    private static ResponseEntity<?> devagar(Duration espera) {
-        long segundos = Math.max(1, espera.plusMillis(999).toSeconds());
-        ProblemDetail corpo = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, "Espere " + segundos + " segundos e tente de novo.");
-        corpo.setTitle("Chamadas demais");
-        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).header("Retry-After", String.valueOf(segundos)).body(corpo);
     }
 }

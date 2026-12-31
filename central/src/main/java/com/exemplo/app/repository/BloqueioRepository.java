@@ -17,6 +17,9 @@ public class BloqueioRepository {
     public record Ativo(String tipo, String alvo) {
     }
 
+    public record Feito(String tipo, String alvo, String por) {
+    }
+
     private final JdbcClient banco;
 
     BloqueioRepository(JdbcClient banco) {
@@ -30,6 +33,19 @@ public class BloqueioRepository {
                 and (tipo, alvo) in (('pessoa', :pessoa), ('ia', :ia), ('ferramenta', :ferramenta))""")
                 .param("pessoa", pessoa).param("ia", ia, java.sql.Types.VARCHAR).param("ferramenta", ferramenta, java.sql.Types.VARCHAR)
                 .query((r, n) -> new Ativo(r.getString("tipo"), r.getString("alvo"))).list();
+    }
+
+    /**
+     * Quem fez o primeiro bloqueio que atinge esta chamada entre os dois instantes, mesmo que já não valha: desbloquear não traz de
+     * volta o que ele cancelou.
+     */
+    public Optional<Feito> entre(String pessoa, String ia, String ferramenta, Instant desde, Instant ate) {
+        return banco.sql("""
+                select tipo, alvo, bloqueado_por from bloqueios where bloqueado_em >= :desde and bloqueado_em < :ate
+                and (tipo, alvo) in (('pessoa', :pessoa), ('ia', :ia), ('ferramenta', :ferramenta)) order by bloqueado_em limit 1""")
+                .param("desde", desde.atOffset(ZoneOffset.UTC)).param("ate", ate.atOffset(ZoneOffset.UTC))
+                .param("pessoa", pessoa).param("ia", ia).param("ferramenta", ferramenta)
+                .query((r, n) -> new Feito(r.getString("tipo"), r.getString("alvo"), r.getString("bloqueado_por"))).optional();
     }
 
     public int quantos() {

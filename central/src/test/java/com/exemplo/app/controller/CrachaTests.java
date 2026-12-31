@@ -1,7 +1,6 @@
 package com.exemplo.app.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.exemplo.app.KeycloakDeMentira;
 import com.exemplo.app.PorteiroTeste;
@@ -34,7 +33,7 @@ class CrachaTests extends PorteiroTeste {
     }
 
     private MockHttpServletResponse usa(String cracha, String origem) throws Exception {
-        return mvc.perform(post("/mcp").header("Authorization", "Bearer " + cracha).content(CONSULTA).with(p -> {
+        return mvc.perform(porMcp().header("Authorization", "Bearer " + cracha).content(CONSULTA).with(p -> {
             p.setRemoteAddr(origem);
             return p;
         })).andReturn().getResponse();
@@ -55,7 +54,9 @@ class CrachaTests extends PorteiroTeste {
     @Test
     void oCertoEntra() throws Exception {
         assertThat(usa(KEYCLOAK.assinado(d -> { }), "aqui").getStatus()).isEqualTo(200);
-        assertThat(usa(KEYCLOAK.assinado(d -> d.audience("http://localhost:8080/mcp")), "aqui").getStatus()).isEqualTo(200);
+        assertThat(usa(KEYCLOAK.assinado(d -> d.audience(ENTRADA.endereco() + "/mcp")), "aqui").getStatus()).isEqualTo(200);
+        // O endereço antigo, de quando a IA chamava a central, deixou de valer.
+        assertThat(usa(KEYCLOAK.assinado(d -> d.audience("http://localhost:8080/mcp")), "aqui").getStatus()).isEqualTo(401);
     }
 
     @Test

@@ -5,7 +5,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -21,6 +20,8 @@ public class Solicitacao {
     public static final String VENCIDA = "vencida";
     public static final String NEGADA = "negada";
     public static final String CANCELADA = "cancelada";
+    /** Alguém aprovou, e a sala ainda não disse se pagou. */
+    public static final String APROVADA = "aprovada";
     public static final String CONCLUIDA = "concluida";
 
     @Id
@@ -28,6 +29,7 @@ public class Solicitacao {
     private String idChamada;
     private Long pedido;
     private BigDecimal valor;
+    private BigDecimal valorDoPedido;
     private String motivo;
     private String pessoa;
     private String equipe;
@@ -42,11 +44,12 @@ public class Solicitacao {
     protected Solicitacao() {
     }
 
-    public Solicitacao(PedidoDeReembolso pedido, Quem quem, String porque, Instant agora, Instant venceEm) {
+    public Solicitacao(PedidoDeReembolso pedido, BigDecimal valorDoPedido, Quem quem, String porque, Instant agora, Instant venceEm) {
         this.id = UUID.randomUUID();
         this.idChamada = pedido.idChamada();
         this.pedido = pedido.pedido();
         this.valor = pedido.valor();
+        this.valorDoPedido = valorDoPedido;
         this.motivo = pedido.motivo();
         this.pessoa = quem.pessoa();
         this.equipe = quem.equipe().orElseThrow();
@@ -69,6 +72,16 @@ public class Solicitacao {
         this.resolvidaEm = quando;
     }
 
+    /** A sala confirmou: quem aprovou continua sendo quem resolveu. */
+    public void conclui(Instant quando) {
+        encerra(CONCLUIDA, resolvidaPor, quando);
+    }
+
+    /** Aprovada, mas nada foi pago: volta à fila com o prazo de antes. Se ele já passou, está vencida. */
+    public void reabre() {
+        encerra(AGUARDANDO, null, null);
+    }
+
     /** O prazo já diz quando foi: {@code resolvidaEm} fica vazio. */
     public void marcaVencida() {
         this.situacao = VENCIDA;
@@ -81,12 +94,7 @@ public class Solicitacao {
 
     /** O que a IA enviou, como fica no histórico. */
     public Map<String, String> parametros() {
-        Map<String, String> campos = new LinkedHashMap<>();
-        campos.put("pedido", pedido.toString());
-        campos.put("valor", valor.toPlainString());
-        campos.put("motivo", motivo);
-        campos.put("id", idChamada);
-        return campos;
+        return Pagamento.parametros(pedido, valor, motivo, idChamada);
     }
 
     public UUID id() {
@@ -103,6 +111,18 @@ public class Solicitacao {
 
     public String pessoa() {
         return pessoa;
+    }
+
+    public String motivo() {
+        return motivo;
+    }
+
+    public String resolvidaPor() {
+        return resolvidaPor;
+    }
+
+    public Instant resolvidaEm() {
+        return resolvidaEm;
     }
 
     public String equipe() {

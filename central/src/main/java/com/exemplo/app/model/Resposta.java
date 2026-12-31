@@ -14,17 +14,24 @@ public record Resposta(String resultado, String mensagem, DadosDoPedido pedido, 
     }
 
     public static final String NEGADO = "negado";
+    private static final String FALHOU = "falhou";
+    private static final String CONCLUIDO = "concluído";
 
     public static Resposta negado(String mensagem) {
         return new Resposta(NEGADO, mensagem, null, null, null);
     }
 
     public static Resposta concluido(String mensagem) {
-        return new Resposta("concluído", mensagem, null, null, null);
+        return new Resposta(CONCLUIDO, mensagem, null, null, null);
+    }
+
+    /** Não deu para fazer, ou para saber se foi feito. A mensagem manda tentar de novo. */
+    public static Resposta falhou(String mensagem) {
+        return new Resposta(FALHOU, mensagem, null, null, null);
     }
 
     public static Resposta consulta(Pedido pedido) {
-        return new Resposta("concluído", "Pedido encontrado", new DadosDoPedido(pedido.numero(), pedido.situacao(), pedido.data(),
+        return new Resposta(CONCLUIDO, "Pedido encontrado", new DadosDoPedido(pedido.numero(), pedido.situacao(), pedido.data(),
                 pedido.valor().toPlainString()), null, null);
     }
 
@@ -32,7 +39,13 @@ public record Resposta(String resultado, String mensagem, DadosDoPedido pedido, 
         return new Resposta(situacao, mensagem, null, solicitacao.id(), solicitacao.venceEm());
     }
 
-    public boolean negada() {
-        return NEGADO.equals(resultado);
+    /** A solicitação que já foi paga. */
+    public static Resposta concluida(Solicitacao solicitacao, String mensagem) {
+        return solicitacao(solicitacao, CONCLUIDO, mensagem);
+    }
+
+    /** A IA precisa ver que não conseguiu o que pediu. */
+    public boolean semSucesso() {
+        return NEGADO.equals(resultado) || FALHOU.equals(resultado);
     }
 }

@@ -34,10 +34,9 @@ public class FilaRepository {
     /** As abertas, da que vence primeiro à última, e depois as encerradas desde {@code desde}, da mais nova à mais antiga. */
     public List<SolicitacaoNaFila> pagina(Instant agora, Instant desde, long pula, int quantas) {
         return banco.sql("""
-                select f.*, p.valor as valor_do_pedido, coalesce(quem.nome, f.pessoa) as nome, coalesce(outra.nome, f.resolvida_por) as nome_de_quem_resolveu
+                select f.*, coalesce(quem.nome, f.pessoa) as nome, coalesce(outra.nome, f.resolvida_por) as nome_de_quem_resolveu
                 from (select s.*, s.situacao = 'aguardando' and s.vence_em > :agora as aberta, coalesce(s.resolvida_em, s.vence_em) as encerrada_em
                       from solicitacoes s where coalesce(s.resolvida_em, s.vence_em) > :desde) f
-                join pedidos p on p.numero = f.pedido
                 left join pessoas quem on quem.pessoa = f.pessoa
                 left join pessoas outra on outra.pessoa = f.resolvida_por
                 order by f.aberta desc, case when f.aberta then f.vence_em end, f.encerrada_em desc, f.id limit :quantas offset :pula""")

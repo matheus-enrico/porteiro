@@ -25,20 +25,22 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.TransactionException;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Responde a quem veio sem crachá, com um que não vale (401) ou com um do lugar errado (403), e conta a recusa para o histórico. */
+/** Responde a quem veio sem a prova da entrada (403), sem crachá, com um que não vale (401) ou com um do lugar errado (403), e conta a recusa para o histórico. */
 @Component
 public class RecusaDeCracha implements AuthenticationEntryPoint, AccessDeniedHandler {
 
+    /** Onde vem a prova. Na resposta, diz à entrada que o recusado foi ela, e não a pessoa. */
+    public static final String PROVA = "X-Prova";
     private static final Logger LOG = LoggerFactory.getLogger(RecusaDeCracha.class);
 
     private final RecusaService recusas;
     private final JsonMapper json;
     private final String ondeEntrar;
 
-    RecusaDeCracha(RecusaService recusas, JsonMapper json, @Value("${porteiro.url}") String url) {
+    RecusaDeCracha(RecusaService recusas, JsonMapper json, @Value("${porteiro.entrada}") String entrada) {
         this.recusas = recusas;
         this.json = json;
-        this.ondeEntrar = "Bearer resource_metadata=\"" + url + "/.well-known/oauth-protected-resource\"";
+        this.ondeEntrar = "Bearer resource_metadata=\"" + entrada + "/.well-known/oauth-protected-resource\"";
     }
 
     @Override
@@ -61,6 +63,13 @@ public class RecusaDeCracha implements AuthenticationEntryPoint, AccessDeniedHan
             conta("Crachá de " + quem.ia() + " usado no lugar errado", pedido.getRemoteAddr(), quem);
         }
         responde(resposta, HttpStatus.FORBIDDEN, "Sem permissão", "Este crachá não serve aqui.");
+    }
+
+    /** Quem chamou não é a entrada, ou não conseguiu provar que é. */
+    public void semProva(HttpServletRequest pedido, HttpServletResponse resposta) throws IOException {
+        conta("Chamada direta, sem passar pela entrada", pedido.getRemoteAddr(), null);
+        resposta.setHeader(PROVA, "recusada");
+        responde(resposta, HttpStatus.FORBIDDEN, "Sem permissão", "Aqui só a entrada chama.");
     }
 
     private static String motivo(AuthenticationException erro) {

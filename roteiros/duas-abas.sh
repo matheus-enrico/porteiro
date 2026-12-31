@@ -9,6 +9,6 @@ for aba in 1 2; do
 done
 wait
 [ "$(tail -qn1 "$pasta"/* | sort | paste -sd' ')" = '200 409' ]
-grep -q 'já foi concluída' "$pasta"/*
+grep -Eq 'já foi (concluída|aprovada)' "$pasta"/*
 carla="Authorization: Bearer $("$aqui/_cracha.sh" carla painel)"
 [ "$(curl -s "$URL_CENTRAL/api/historico?pessoa=marta&evento=concluido&ferramenta=reembolsar_pedido" -H "$carla" | jq --arg s "$id" '[.linhas[] | select(.solicitacao == $s)] | length')" = 1 ]

@@ -9,7 +9,7 @@ consulta ana 12a | jq -r .mensagem | grep -q 'só tem algarismos, como 120'
 consulta elisa 120 | jq -r .mensagem | grep -q 'a equipe direcao não pode consultar'
 
 lista() {
-  curl -s "$URL_CENTRAL/mcp" -H "Authorization: Bearer $("$aqui/_cracha.sh" "$1" claude-code)" -H 'Content-Type: application/json' \
+  curl -s "$URL_ENTRADA/mcp" -H "Authorization: Bearer $("$aqui/_cracha.sh" "$1" claude-code)" -H 'Content-Type: application/json' \
     -H 'Accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | jq -c '[.result.tools[].name] | sort'
 }
 [ "$(lista ana)" = '["consultar_pedido"]' ]

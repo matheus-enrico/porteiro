@@ -1,7 +1,7 @@
 package com.exemplo.app.config;
 
 import com.exemplo.app.controller.RecusaDeCracha;
-import org.springframework.beans.factory.annotation.Value;
+import com.exemplo.app.service.ProvaDaEntradaService;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -16,17 +16,21 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AuthenticationEntryPointFailureHandler;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.NegatedRequestMatcher;
 
 @Configuration
 class SegurancaConfig {
 
     @Bean
     SecurityFilterChain portas(HttpSecurity http, RecusaDeCracha recusa, Converter<Jwt, AbstractAuthenticationToken> papeis,
-            @Value("${porteiro.url}") String url,
-            @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}") String emissor) throws Exception {
+            ProvaDaEntradaService provas) throws Exception {
         AuthenticationEntryPointFailureHandler falha = new AuthenticationEntryPointFailureHandler(recusa);
         falha.setRethrowAuthenticationServiceException(false);
         return http
+                // O Spring anuncia sozinho onde entrar. Quem diz isso à IA é a entrada: aqui o endereço não existe.
+                .securityMatcher(new NegatedRequestMatcher(PathPatternRequestMatcher.withDefaults().matcher("/.well-known/**")))
+                .addFilterBefore(new SoDaEntrada(provas, recusa), BearerTokenAuthenticationFilter.class)
                 // Não há cookie: cada pedido traz o crachá no cabeçalho, e outro site não consegue mandá-lo.
                 .csrf(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
@@ -35,15 +39,13 @@ class SegurancaConfig {
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/mcp", "/mcp/**").hasRole("IA")
                         .requestMatchers("/api", "/api/**").hasRole("PAINEL")
-                        // O resto é /saude, ou não existe e responde 404.
+                        // O resto é /saude, /interno, que já exigiu a prova, ou não existe e responde 404.
                         .anyRequest().permitAll())
                 .exceptionHandling(e -> e.authenticationEntryPoint(recusa).accessDeniedHandler(recusa))
                 .oauth2ResourceServer(o -> o
                         .jwt(j -> j.jwtAuthenticationConverter(papeis))
                         .authenticationEntryPoint(recusa)
                         .accessDeniedHandler(recusa)
-                        .protectedResourceMetadata(m -> m.protectedResourceMetadataCustomizer(
-                                b -> b.resource(url + "/mcp").authorizationServer(emissor).scope("openid").scope("profile").resourceName("Porteiro")))
                         .withObjectPostProcessor(new ObjectPostProcessor<BearerTokenAuthenticationFilter>() {
                             @Override
                             public <O extends BearerTokenAuthenticationFilter> O postProcess(O filtro) {

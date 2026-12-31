@@ -1,0 +1,12 @@
+# As imagens de base do Docker Compose, já baixadas na máquina onde se constrói. Use o nome inteiro, com o resumo.
+maven:3.9-eclipse-temurin-25@sha256:93b8a14ea2f412782e4e842651273b4d903e35cc496284f178fbbe2d67d00976   montar Java
+eclipse-temurin:25-jre@sha256:daac5882d913911e9e6a8636545b89fa774963a97a2f18f57825d288246ff15a          rodar Java
+golang:1.26-alpine@sha256:4d2cf55d41880773be5cf6ad35fbdd53d3555d44e476a7892594482eac973bbe              montar Go
+gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5   rodar Go
+node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f                  montar e rodar Next.js
+# PostgreSQL e Keycloak: as mesmas de scripts/servicos.sh.
+#
+# Só nesta máquina, a internet passa por um intermediário. Ao montar: docker compose build --build-arg HTTPS_PROXY --build-arg HTTP_PROXY
+# O Docker já conhece esses dois nomes, e eles não ficam na imagem. O Maven não os lê: precisa de JAVA_TOOL_OPTIONS, só na etapa de montar.
+# Nada disso vai no compose.yaml nem nos Dockerfiles como valor fixo: num computador comum, "docker compose up" tem de bastar.
+# Dentro de um contêiner, apt e apk não funcionam aqui.

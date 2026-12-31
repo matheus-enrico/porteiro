@@ -65,8 +65,7 @@ class CargaTests extends PorteiroTeste {
         Files.writeString(Path.of("target", "carga.txt"), linha + "\n");
         assertThat(p95).as(linha).isLessThanOrEqualTo((long) limite);
         // 25 reembolsos de 5 € cada uma, e nenhum a mais.
-        assertThat(banco().sql("select coalesce(sum(valor), 0) from reembolsos where pessoa like 'gente-%'").query(BigDecimal.class).single())
-                .isEqualByComparingTo("12500.00");
+        assertThat(totalPago("gente-%")).isEqualByComparingTo("12500.00");
     }
 
     private List<Callable<List<Long>>> turma(String quem) throws Exception {
@@ -89,7 +88,7 @@ class CargaTests extends PorteiroTeste {
                 String corpo = json.writeValueAsString(Map.of("jsonrpc", "2.0", "id", i, "method", "tools/call",
                         "params", Map.of("name", i % 2 == 0 ? "consultar_pedido" : "reembolsar_pedido", "arguments", campos)));
                 HttpRequest chamada = HttpRequest.newBuilder(URI.create("http://localhost:" + porta + "/mcp")).header("Authorization", "Bearer " + cracha)
-                        .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(corpo)).build();
+                        .header("X-Prova", ENTRADA.prova()).header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(corpo)).build();
                 long inicio = System.nanoTime();
                 HttpResponse<String> resposta = rede.send(chamada, HttpResponse.BodyHandlers.ofString());
                 tempos.add((System.nanoTime() - inicio) / 1_000_000);

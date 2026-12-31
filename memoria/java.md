@@ -25,7 +25,7 @@ Pacote base: `com.exemplo.app`.
 - Controller recebe e devolve DTO (`record`), nunca a entidade.
 - Validação de entrada com Bean Validation no DTO; regra de negócio no Service.
 - Erros viram resposta HTTP num `@RestControllerAdvice`, no formato `ProblemDetail`.
-- JSON com mais de 1 MB é recusado (`application.properties`). Vai receber arquivo? O limite é outro: `spring.servlet.multipart.max-file-size`.
+- Corpo com mais de 64 KB é recusado com 413 em `config/TamanhoDoCorpo`, que é o que o SPEC manda. Vai receber arquivo? Mude ali também, além de `spring.servlet.multipart.max-file-size`.
 
 ## Testes
 - Pela rota, com a aplicação inteira: `@SpringBootTest` e `MockMvc`.

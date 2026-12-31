@@ -2,6 +2,7 @@ package com.exemplo.app.controller;
 
 import com.exemplo.app.model.Ferramenta;
 import com.exemplo.app.model.Resposta;
+import com.exemplo.app.model.SalaSemResposta;
 import com.exemplo.app.service.ChamadaService;
 import io.modelcontextprotocol.server.McpServer.StatelessSyncSpecification;
 import io.modelcontextprotocol.server.McpStatelessServerFeatures.SyncToolSpecification;
@@ -63,15 +64,14 @@ class Ferramentas {
         return new SyncToolSpecification(Tool.builder(qual.nome(), formato).description(descricao).build(), (contexto, pedido) -> {
             try {
                 return resultado(chamadas.chama(McpController.quem(contexto), qual.nome(), pedido.arguments() == null ? Map.of() : pedido.arguments()));
-            } catch (DataAccessException | TransactionException e) {
-                LOG.error("Uma chamada ficou sem resposta, porque o banco falhou", e);
-                return resultado(new Resposta("falhou", "Sistema fora do ar. Tente de novo com o mesmo id: nunca é pago duas vezes.", null, null, null));
+            } catch (DataAccessException | TransactionException | SalaSemResposta e) {
+                LOG.error("Uma chamada ficou sem resposta, porque o banco ou a sala falhou", e);
+                return resultado(Resposta.falhou("Sistema fora do ar. Tente de novo com o mesmo id: nunca é pago duas vezes."));
             }
         });
     }
 
     static CallToolResult resultado(Resposta resposta) {
-        boolean erro = resposta.negada() || "falhou".equals(resposta.resultado());
-        return CallToolResult.builder(List.of(TextContent.builder(JSON.writeValueAsString(resposta)).build())).isError(erro).build();
+        return CallToolResult.builder(List.of(TextContent.builder(JSON.writeValueAsString(resposta)).build())).isError(resposta.semSucesso()).build();
     }
 }

@@ -99,6 +99,17 @@ test("aprovar paga, avisa e tira da fila", async () => {
   expect(naCentral("/aprovar")[0].cabecalhos.get("authorization")).toBe("Bearer cracha-1");
 });
 
+test("aprovar sem a confirmação da sala diz isso, e a solicitação sai da fila como aprovada", async () => {
+  responde({ [`/api/solicitacoes/${UM}/aprovar`]: () => json({ situacao: "aprovada", mensagem: "Aprovado. O pagamento ainda não foi confirmado" }) });
+  await abre();
+  mostra([outra(), solicitacao({ situacao: "aprovada", encerradaEm: daquiA(0), resolvidaPor: "elisa", nomeDeQuemResolveu: "Elisa Duarte" })]);
+
+  clica("Aprovar 300,00 €");
+
+  expect(await screen.findByText("Aprovado. O pagamento ainda não foi confirmado")).toBeVisible();
+  expect(await screen.findByRole("heading", { name: "1 reembolso aguardando" })).toBeVisible();
+});
+
 test("o segundo clique de um clique duplo não aprova a próxima, que tomou o lugar", async () => {
   responde({
     [`/api/solicitacoes/${UM}/aprovar`]: () => json({ situacao: "concluida", mensagem: "Feito." }),
@@ -215,6 +226,8 @@ test("as encerradas dizem como acabaram e por quem", async () => {
     fechada(2, { situacao: "negada", resolvidaPor: "rita", nomeDeQuemResolveu: "Rita Luz" }),
     fechada(3, { situacao: "negada" }),
     fechada(4, { situacao: "cancelada", encerradaEm: daquiA(-15 * 60) }),
+    fechada(5, { situacao: "aprovada", resolvidaPor: "elisa", nomeDeQuemResolveu: "Elisa Duarte" }),
+    fechada(6, { situacao: "aprovada", resolvidaPor: "rita", nomeDeQuemResolveu: "Rita Luz" }),
   ]);
 
   await abre();
@@ -224,6 +237,8 @@ test("as encerradas dizem como acabaram e por quem", async () => {
     "Negada às 14:28. 300,00 € do pedido 120, de Bruno Sá. Rita Luz negou. Nada foi pago.",
     "Negada às 14:28. 300,00 € do pedido 120, de Bruno Sá. As regras não deixaram aprovar. Nada foi pago.",
     "Cancelada às 23:30 de 28/12. 300,00 € do pedido 120, de Bruno Sá. Nada foi pago.",
+    "Aprovada às 14:28. 300,00 € do pedido 120, de Bruno Sá. Você aprovou. O pagamento ainda não foi confirmado.",
+    "Aprovada às 14:28. 300,00 € do pedido 120, de Bruno Sá. Rita Luz aprovou. O pagamento ainda não foi confirmado.",
   ]);
 });
 

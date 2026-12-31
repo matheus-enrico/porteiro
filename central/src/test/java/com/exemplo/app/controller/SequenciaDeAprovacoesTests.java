@@ -46,10 +46,9 @@ class SequenciaDeAprovacoesTests extends PorteiroTeste {
 
     private void confere(long[] pedidos, String onde) {
         for (long pedido : pedidos) {
-            assertThat(conta("select coalesce(sum(r.valor), 0) <= least(p.valor, 1000) from pedidos p left join reembolsos r on r.pedido = p.numero "
-                    + "where p.numero = :p group by p.valor", pedido)).as(onde).isTrue();
+            assertThat(SALAS.pagoNoPedido(pedido)).as(onde).isLessThanOrEqualTo(SALAS.valorDoPedido(pedido).min(new BigDecimal("1000")));
             // Concluída e paga andam sempre juntas, uma para uma.
-            assertThat(conta("select count(*) = 0 from solicitacoes s full join reembolsos r on r.solicitacao_id = s.id "
+            assertThat(conta("select count(*) = 0 from solicitacoes s full join pagamentos r on r.solicitacao_id = s.id and r.situacao = 'pago' "
                     + "where coalesce(s.pedido, r.pedido) = :p and (s.id is not null or r.solicitacao_id is not null) "
                     + "and (s.situacao = 'concluida') is distinct from (r.id is not null)", pedido)).as(onde).isTrue();
         }

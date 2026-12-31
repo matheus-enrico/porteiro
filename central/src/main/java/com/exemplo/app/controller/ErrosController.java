@@ -4,6 +4,7 @@ import com.exemplo.app.controller.dto.PedidoDeBloqueio;
 import com.exemplo.app.model.Conflito;
 import com.exemplo.app.model.EntradaInvalida;
 import com.exemplo.app.model.Quem;
+import com.exemplo.app.model.SalaSemResposta;
 import com.exemplo.app.model.SemPermissao;
 import com.exemplo.app.service.FalhaService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -65,9 +66,9 @@ class ErrosController {
         return problema(HttpStatus.NOT_FOUND, "Não encontrado", "Este endereço não existe.");
     }
 
-    @ExceptionHandler({DataAccessException.class, TransactionException.class})
-    ProblemDetail banco(Exception e, HttpServletRequest pedido) {
-        LOG.error("O banco falhou", e);
+    @ExceptionHandler({DataAccessException.class, TransactionException.class, SalaSemResposta.class})
+    ProblemDetail foraDoAr(Exception e, HttpServletRequest pedido) {
+        LOG.error("O banco ou a sala falhou", e);
         if ("POST".equals(pedido.getMethod()) && pedido.getUserPrincipal() instanceof JwtAuthenticationToken cracha) {
             guarda(Cracha.quem(cracha.getToken()), pedido, e);
         }

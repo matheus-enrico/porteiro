@@ -33,6 +33,18 @@ test("manda ao Keycloak com PKCE e um state que ninguém adivinha", async () => 
   expect(destino.searchParams.get("code_challenge")).toHaveLength(43);
 });
 
+test("com o Keycloak em outro endereço por dentro, o servidor usa esse, e o navegador, o de fora", async () => {
+  vi.stubEnv("KEYCLOAK_POR_DENTRO", "http://keycloak.dentro/realms/loja");
+  const ida = await entrar();
+  expect(ida.headers.get("location")).toMatch(`${EMISSOR}/protocol/openid-connect/auth?`);
+
+  await entra();
+  await pedeSair(PAINEL);
+
+  const caminhos = pedidos.filter((p) => p.url.pathname.startsWith("/realms/")).map((p) => p.url.origin + p.url.pathname.split("/").at(-1));
+  expect(new Set(caminhos)).toEqual(new Set(["http://keycloak.dentroopenid-configuration", "http://keycloak.dentrotoken", "http://keycloak.dentrologout"]));
+});
+
 test("o navegador recebe só um cookie HttpOnly, e nunca o crachá", async () => {
   const chegada = await entra();
 

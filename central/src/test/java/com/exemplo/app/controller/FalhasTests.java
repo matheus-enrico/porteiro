@@ -1,7 +1,6 @@
 package com.exemplo.app.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.exemplo.app.BancoNoMeio;
 import com.exemplo.app.KeycloakDeMentira;
@@ -28,7 +27,7 @@ class FalhasTests extends PorteiroTeste {
     private static final KeycloakDeMentira KEYCLOAK = new KeycloakDeMentira();
     private static final String CONSULTA = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"consultar_pedido\",\"arguments\":{\"pedido\":120}}}";
     private static final String LISTA = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}";
-    private static final long CINCO_SEGUNDOS = 5000;
+    private static final long ANTES_DA_ENTRADA = 4500;
 
     @DynamicPropertySource
     static void noMeio(DynamicPropertyRegistry propriedades) {
@@ -87,7 +86,7 @@ class FalhasTests extends PorteiroTeste {
         tarefas.add(mede("bloquear", () -> codigo(envia("/api/bloqueios", "{\"tipo\":\"pessoa\",\"alvo\":\"" + bruno + "\",\"motivo\":\"x\"}", "diego", "seguranca"))));
         tarefas.add(mede("histórico", () -> codigo(painel("/api/historico", "carla", "auditoria"))));
         tarefas.add(mede("quem sou", () -> codigo(painel("/api/eu", "carla", "auditoria"))));
-        tarefas.add(mede("sem crachá", () -> codigo(mvc.perform(post("/mcp").content(CONSULTA)).andReturn().getResponse())));
+        tarefas.add(mede("sem crachá", () -> codigo(mvc.perform(porMcp().content(CONSULTA)).andReturn().getResponse())));
         tarefas.add(mede("listar ferramentas", () -> codigo(mcp(gerente(bruno), LISTA))));
         falha.run();
         List<Medida> medidas = juntas(tarefas);
@@ -96,7 +95,7 @@ class FalhasTests extends PorteiroTeste {
                 "quem sou", "503", "sem crachá", "401", "listar ferramentas", "503");
         assertThat(medidas).allSatisfy(m -> {
             assertThat(m.resposta()).as(m.toString()).isEqualTo(esperado.get(m.oque()));
-            assertThat(m.ms()).as(m.toString()).isLessThan(CINCO_SEGUNDOS);
+            assertThat(m.ms()).as(m.toString()).isLessThan(ANTES_DA_ENTRADA);
         });
         assertThat(reembolsosPagos(bruno)).isZero();
 
@@ -128,11 +127,11 @@ class FalhasTests extends PorteiroTeste {
         long pedido = pedidoNovo("480.00");
         try (var outro = java.sql.DriverManager.getConnection(DE_VERDADE, System.getenv("SPRING_DATASOURCE_USERNAME"), "")) {
             outro.setAutoCommit(false);
-            outro.createStatement().execute("select 1 from pedidos where numero = " + pedido + " for update");
+            outro.createStatement().execute("select pg_advisory_xact_lock(3, hashint8(" + pedido + "))");
             Medida medida = mede("reembolsar", () -> resultado(reembolsa(gerente(bruno), pedido, "10.00"))).call();
 
             assertThat(medida.resposta()).isEqualTo("falhou");
-            assertThat(medida.ms()).isLessThan(CINCO_SEGUNDOS);
+            assertThat(medida.ms()).isLessThan(ANTES_DA_ENTRADA);
         }
         assertThat(resultado(reembolsa(gerente(bruno), pedido, "10.00"))).isEqualTo("concluído");
     }
@@ -154,7 +153,7 @@ class FalhasTests extends PorteiroTeste {
     }
 
     private int entra(String cracha) throws Exception {
-        return mvc.perform(post("/mcp").header("Authorization", "Bearer " + cracha).content(CONSULTA)).andReturn().getResponse().getStatus();
+        return mvc.perform(porMcp().header("Authorization", "Bearer " + cracha).content(CONSULTA)).andReturn().getResponse().getStatus();
     }
 
     /** As chaves guardadas (aqui, por 1 segundo) vencem com o Keycloak parado, e o crachá que ainda vale continua entrando. */

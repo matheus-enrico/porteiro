@@ -16,6 +16,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 
 class HistoricoTests extends PorteiroTeste {
@@ -106,6 +108,27 @@ class HistoricoTests extends PorteiroTeste {
         assertThat(ids(pagina("pessoa=" + pessoa + "&dias=1"))).isEmpty();
     }
 
+    /** Muitas linhas da IA, muitas da ferramenta, e quase nenhuma das duas: a busca não pode ler todas para achar esta. */
+    @Test
+    void filtrarPorIaEFerramentaNaoLeOAnoInteiro() {
+        String nome = pessoaNova("rara");
+        var dono = donoDasTabelas();
+        String busca = "from historico h where h.quando >= now() - interval '365 days' and h.ia = '" + nome + "' and h.ferramenta = '" + nome
+                + "' order by h.quando desc, h.id desc limit 51";
+        var transacao = new TransactionTemplate(new DataSourceTransactionManager(dono));
+        String plano = transacao.execute(situacao -> {
+            situacao.setRollbackOnly();
+            JdbcClient banco = JdbcClient.create(dono);
+            banco.sql("insert into historico (quando, ia, ferramenta, evento, versao_regras) select now() - interval '30 days' - n * interval '1 second',"
+                    + " case when n % 2 = 0 or n = 20001 then :nome else 'outra' end, case when n % 2 = 1 then :nome else 'outra' end, 'negado', 'v'"
+                    + " from generate_series(1, 20001) n").param("nome", nome).update();
+            banco.sql("analyze historico").update();
+            assertThat(banco.sql("select count(*) from (select 1 " + busca + ") achadas").query(Integer.class).single()).isEqualTo(1);
+            return String.join("\n", banco.sql("explain (analyze, costs off, timing off) select * " + busca).query(String.class).list());
+        });
+        assertThat(plano).contains("Index Scan").doesNotContain("Rows Removed by Filter");
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"dias=0", "dias=99999", "dias=abc", "dias=", "antes=x", "antes=1&depois=2", "evento=pago", "pessoa=%00"})
     void perguntaErradaVira400(String pergunta) throws Exception {
@@ -167,20 +190,38 @@ class HistoricoTests extends PorteiroTeste {
     void semHistoricoNaoHaAcao() throws Exception {
         String bruno = pessoaNova("bruno");
         long pedido = pedidoNovo("2400.00");
-        // Primeiro nenhuma linha entra; depois só a decisão entra, e o resultado não.
-        for (String proibido : List.of("true", "evento = 'concluido'")) {
-            banco().sql("alter table historico add constraint defeito check (pessoa <> '" + bruno + "' or not (" + proibido + ")) not valid").update();
-            try {
-                assertThat(resultado(reembolsa(gerente(bruno), pedido, "50.00"))).isEqualTo("falhou");
-                assertThat(resultado(chama(gerente(bruno), "consultar_pedido", Map.of("pedido", pedido)))).isEqualTo("falhou");
-            } finally {
-                banco().sql("alter table historico drop constraint defeito").update();
-            }
+        // Nenhuma linha entra: a decisão não pode ser gravada, e a sala nem fica sabendo.
+        int consultas = SALAS.consultas();
+        naoEntram(bruno, "true", () -> {
+            assertThat(resultado(chama(gerente(bruno), "consultar_pedido", Map.of("pedido", pedido)))).isEqualTo("falhou");
+            assertThat(SALAS.consultas()).isEqualTo(consultas);
+            assertThat(resultado(reembolsa(gerente(bruno), pedido, "50.00"))).isEqualTo("falhou");
+        });
+        assertThat(pagamentosDe(bruno)).isEmpty();
+        assertThat(eventosDe(bruno)).isEmpty();
+
+        // Só a decisão entra, e o resultado não: ela já está no histórico quando a sala paga, e o resultado chega depois.
+        Map<String, Object> campos = reembolso(pedido, 50, "sem-resultado");
+        naoEntram(bruno, "evento = 'concluido'", () -> assertThat(resultado(chama(gerente(bruno), "reembolsar_pedido", campos))).isEqualTo("falhou"));
+        assertThat(eventosDe(bruno)).containsExactly("falhou", "permitido");
+        assertThat(reembolsosPagos(bruno)).isEqualTo(1);
+        passamCincoSegundos(bruno);
+        assertThat(resultado(chama(gerente(bruno), "reembolsar_pedido", campos))).isEqualTo("concluído");
+        assertThat(eventosDe(bruno)).filteredOn("concluido"::equals).hasSize(1);
+        assertThat(reembolsosPagos(bruno)).isEqualTo(1);
+    }
+
+    private interface Acao {
+        void faz() throws Exception;
+    }
+
+    private void naoEntram(String pessoa, String quais, Acao acao) throws Exception {
+        banco().sql("alter table historico add constraint defeito check (pessoa <> '" + pessoa + "' or not (" + quais + ")) not valid").update();
+        try {
+            acao.faz();
+        } finally {
+            banco().sql("alter table historico drop constraint defeito").update();
         }
-        assertThat(reembolsosPagos(bruno)).isZero();
-        // Nenhuma decisão ficou pela metade. Na segunda volta o histórico aceitava "falhou", e as duas tentativas deixaram esse rastro.
-        assertThat(eventosDe(bruno)).containsExactly("falhou", "falhou");
-        assertThat(resultado(reembolsa(gerente(bruno), pedido, "50.00"))).isEqualTo("concluído");
     }
 
     @Test
@@ -199,7 +240,7 @@ class HistoricoTests extends PorteiroTeste {
     void recusasRepetidasNoMinutoViramUmaLinhaSo() throws Exception {
         String origem = pessoaNova("origem");
         for (int i = 0; i < 30; i++) {
-            mvc.perform(post("/mcp").with(p -> {
+            mvc.perform(porMcp().with(p -> {
                 p.setRemoteAddr(origem);
                 return p;
             }));

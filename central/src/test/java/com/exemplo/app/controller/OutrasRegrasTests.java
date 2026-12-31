@@ -34,8 +34,8 @@ class OutrasRegrasTests extends PorteiroTeste {
     void naAprovacaoValeARegraNovaEOHistoricoMostraAsDuasVersoes() throws Exception {
         String bruno = pessoaNova("bruno");
         String id = UUID.randomUUID().toString();
-        banco().sql("insert into solicitacoes (id, id_chamada, pedido, valor, motivo, pessoa, equipe, ia, situacao, criada_em, vence_em) "
-                + "values (:id::uuid, 'antes', :p, 300, 'x', :b, 'gerencia', 'claude-code', 'aguardando', now(), now() + interval '30 minutes')")
+        banco().sql("insert into solicitacoes (id, id_chamada, pedido, valor, valor_do_pedido, motivo, pessoa, equipe, ia, situacao, criada_em, vence_em) "
+                + "values (:id::uuid, 'antes', :p, 300, 480, 'x', :b, 'gerencia', 'claude-code', 'aguardando', now(), now() + interval '30 minutes')")
                 .param("id", id).param("p", pedidoNovo("480.00")).param("b", bruno).update();
         banco().sql("insert into historico (solicitacao_id, quando, pessoa, ia, ferramenta, evento, motivo, versao_regras) "
                 + "values (:id::uuid, now(), :b, 'claude-code', 'reembolsar_pedido', 'aguardando', 'x', 'regra-antiga')").param("id", id).param("b", bruno).update();

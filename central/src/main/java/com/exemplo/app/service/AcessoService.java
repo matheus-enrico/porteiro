@@ -1,5 +1,6 @@
 package com.exemplo.app.service;
 
+import com.exemplo.app.model.Ferramenta;
 import com.exemplo.app.model.Quem;
 import com.exemplo.app.model.Regras;
 import com.exemplo.app.model.SemPermissao;
@@ -34,6 +35,22 @@ public class AcessoService {
         return bloqueio(quem, ferramenta, "a pessoa " + quem.pessoa() + " está com bloqueio da segurança");
     }
 
+    /** O que impede agora a chamada que já tinha sido aceita. */
+    Optional<String> impedeQuemPediu(Quem quem, Ferramenta ferramenta) {
+        return bloqueioDeQuemPediu(quem, ferramenta.nome()).or(() -> regras.recusa(quem, ferramenta));
+    }
+
+    /** Sem regra para a equipe, quem recusa é {@link #impedeQuemPediu}, com o motivo certo. */
+    boolean aprovaOsDaEquipe(Quem quem, String equipe) {
+        return regras.reembolsoDe(equipe).map(r -> quem.equipe().equals(Optional.of(r.aprovadores()))).orElse(true);
+    }
+
+    /** Só a pessoa, seja qual for a IA ou a ferramenta: quem resolve no painel não usa nenhuma. */
+    Optional<String> bloqueioDaPessoa(Quem quem) {
+        return bloqueios.ativos(quem.pessoa(), null, null).isEmpty() ? Optional.empty()
+                : Optional.of("a pessoa " + quem.pessoa() + " está com bloqueio da segurança");
+    }
+
     private Optional<String> bloqueio(Quem quem, String ferramenta, String daPessoa) {
         List<String> tipos = bloqueios.ativos(quem.pessoa(), quem.ia(), ferramenta).stream().map(BloqueioRepository.Ativo::tipo).toList();
         if (tipos.contains("pessoa")) {
@@ -46,7 +63,7 @@ public class AcessoService {
     }
 
     public void exigePessoaLivre(Quem quem) {
-        if (!bloqueios.ativos(quem.pessoa(), null, null).isEmpty()) {
+        if (bloqueioDaPessoa(quem).isPresent()) {
             throw new SemPermissao("Você está bloqueado pela segurança.", true);
         }
     }
