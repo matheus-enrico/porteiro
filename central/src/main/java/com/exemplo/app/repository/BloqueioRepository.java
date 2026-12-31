@@ -35,6 +35,15 @@ public class BloqueioRepository {
                 .query((r, n) -> new Ativo(r.getString("tipo"), r.getString("alvo"))).list();
     }
 
+    /** O mesmo para várias ferramentas, numa consulta só. A lista não pode ser vazia. */
+    public List<Ativo> ativosEntre(String pessoa, String ia, List<String> ferramentas) {
+        return banco.sql("""
+                select tipo, alvo from bloqueios where desbloqueado_em is null
+                and ((tipo, alvo) in (('pessoa', :pessoa), ('ia', :ia)) or (tipo = 'ferramenta' and alvo in (:ferramentas)))""")
+                .param("pessoa", pessoa).param("ia", ia).param("ferramentas", ferramentas)
+                .query((r, n) -> new Ativo(r.getString("tipo"), r.getString("alvo"))).list();
+    }
+
     /**
      * Quem fez o primeiro bloqueio que atinge esta chamada entre os dois instantes, mesmo que já não valha: desbloquear não traz de
      * volta o que ele cancelou.

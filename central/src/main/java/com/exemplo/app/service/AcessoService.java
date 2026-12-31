@@ -39,6 +39,20 @@ public class AcessoService {
         return bloqueio(quem, ferramenta, "a pessoa " + quem.pessoa() + " está com bloqueio da segurança");
     }
 
+    /** O que a pessoa pode usar agora, com esta IA. */
+    List<String> liberadas(Quem quem) {
+        List<String> daEquipe = Stream.of(Ferramenta.values()).filter(f -> regras.recusa(quem, f).isEmpty()).map(Ferramenta::nome).toList();
+        if (daEquipe.isEmpty()) {
+            return daEquipe;
+        }
+        List<BloqueioRepository.Ativo> ativos = bloqueios.ativosEntre(quem.pessoa(), quem.ia(), daEquipe);
+        if (ativos.stream().anyMatch(a -> !"ferramenta".equals(a.tipo()))) {
+            return List.of();
+        }
+        List<String> bloqueadas = ativos.stream().map(BloqueioRepository.Ativo::alvo).toList();
+        return daEquipe.stream().filter(f -> !bloqueadas.contains(f)).toList();
+    }
+
     /** O que impede agora a chamada que já tinha sido aceita. */
     Optional<String> impedeQuemPediu(Quem quem, Ferramenta ferramenta) {
         return bloqueioDeQuemPediu(quem, ferramenta.nome()).or(() -> regras.recusa(quem, ferramenta));
