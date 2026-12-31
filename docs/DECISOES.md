@@ -239,7 +239,7 @@ O SPEC pede só o 403. Carla também vê "Chamada direta, sem passar pela entrad
 ### Como as recusas viajam
 - A `entrada` soma na memória e manda a cada 4 segundos, até 200 linhas por envio. O id do envio não muda até a `central` confirmar, e ela lembra os ids por 7 dias: nada é somado duas vezes.
 - Acima de 10.000 linhas à espera, o que é novo se soma em "muitos endereços", para um ataque não encher a memória.
-- A `central` fecha cada minuto 15 segundos depois, e não mais 5. Recusas que chegam atrasadas entram com a hora em que aconteceram.
+- A `central` fecha cada minuto 15 segundos depois, e não mais 5. Recusas que chegam atrasadas entram com o último instante do minuto em que aconteceram, e por isso ficam depois das chamadas que as causaram. Antes era o segundo 59 em ponto, e a linha podia sumir na segunda página.
 
 Fácil de desfazer: sim.
 
@@ -305,6 +305,9 @@ Só com o índice, o banco continuava lendo 1 milhão de linhas: ele supunha que
 
 ### `minimatch` 11.0.25 fica para a entrega 3
 A versão é de 2026-12-25 às 21:29 (UTC), e `painel/.npmrc` recusa pacote com menos de 7 dias, de propósito. O dono preferiu manter a proteção e esperar (2026-12-31). A partir de 2027-01-01 às 21:30 (UTC), basta `npm update minimatch` em `painel/`. É usada só pelas ferramentas de desenvolvimento, e o alerta é moderado.
+
+### "Falta telas.json" não é defeito do projeto
+O arquivo está no repositório. Quem o apaga é `como_no_github`, no programa `esteira`: na cópia sem os roteiros de navegador, ele faz `rm -f telas.json`, e `scripts/produto.sh` reprova quem tem visual escolhido e não tem o arquivo. No GitHub o arquivo existe, e as telas são só puladas. Prova (2026-12-31): `scripts/produto.sh` inteiro, com `telas.json` e sem `navegador` nem `telas` no PATH, termina em "Produto ok.". O conserto é do dono, no `esteira`: trocar por `echo '[]' > telas.json`. Até lá, essa conferência reprova sempre.
 
 ### Limites conhecidos da parte 3
 - Sem HTTPS: só serve no próprio computador.
