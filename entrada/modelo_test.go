@@ -93,6 +93,7 @@ func TestQuemNaoEOAssistenteNaoUsaOModelo(t *testing.T) {
 		"de outro programa":  c.provas.prova(map[string]any{"iss": "entrada"}),
 		"de outra chave":     c.provas.provaCom(novaChaveES384(t), certo, nil),
 		"sem assinatura":     b64([]byte(`{"alg":"none"}`)) + "." + b64([]byte(`{"iss":"assistente","aud":"entrada"}`)) + ".",
+		"de outro algoritmo": c.provas.provaCom(c.provas.chave, map[string]any{"alg": "ES256", "kid": "dele"}, nil),
 		"de chave inventada": c.provas.provaCom(c.provas.chave, map[string]any{"alg": "ES384", "kid": "outra"}, nil),
 	}
 	for nome, prova := range provas {

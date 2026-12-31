@@ -343,6 +343,10 @@ A primeira fala com a `entrada` e o Keycloak. A segunda confere o crachá e assi
 ### A prova do `assistente` usa a curva P-384
 As varreduras recusam a P-256 em Python, e a chave é nova, sem ninguém antigo para acompanhar. A `entrada` só aceita ES384 dele. As provas da `entrada` e da `central` continuam em ES256. Fácil de desfazer: sim.
 
+Três testes escritos nesta parte mudaram com o conserto das varreduras:
+- `imitacoes_do_modelo_test.go` e `modelo_test.go`, da `entrada`: a prova que tem de ser aceita passou de ES256 com SHA-256 para ES384 com SHA-384. O teste antigo não estava errado quanto ao produto: ele fixava um algoritmo que o SPEC não pede. `docs/SPEC.md`, linha 397, seção 6: "A prova é um token assinado por quem chama, com uma chave que nasce quando o programa sobe e nunca sai dele: não há senha para guardar. Diz quem chama e para quem é, e vale 30 segundos." O ES256 vinha de `docs/ARQUITETURA.md`, corrigido no mesmo commit. Voltar a ele traria de volta a curva que a varredura recusa. O que era cobrado continua cobrado (assinatura, chave, prazo, quem chama e para quem), e há um caso a mais: a prova em ES256 feita com a chave certa é recusada.
+- `test_crachas.py`, do `assistente`: o caso do crachá sem assinatura, só com `azp` igual a `assistente`, estava certo e voltou, montado sem segredo nenhum. O que o substituiu, certo em tudo menos na assinatura, ficou também.
+
 ### O campo `bloqueada` virou `motivo`
 Todo 403 da `central` diz `pessoa_bloqueada`, `ia_bloqueada`, `ferramenta_bloqueada` ou `sem_permissao`, e o painel só encerra a sessão no primeiro. O campo antigo saiu: dois dizendo a mesma coisa um dia discordariam. Fácil de desfazer: sim.
 

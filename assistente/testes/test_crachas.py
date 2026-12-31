@@ -16,14 +16,15 @@ ROTAS = [("GET", "/conversa"), ("POST", "/conversa/mensagens"), ("POST", "/conve
 MENSAGEM = {"id": "6d6b7a52-58c7-4c57-9c0f-3b8f4f1f6a11", "texto": "olá"}
 
 
-def _sem_assinatura() -> str:
-    """Um crachá certo em tudo, menos que diz não precisar de assinatura."""
+def _sem_assinatura(dados: str) -> str:
+    """Um crachá que diz não precisar de assinatura."""
     topo = base64.urlsafe_b64encode(b'{"alg":"none","typ":"JWT","kid":"k1"}').rstrip(b"=").decode()
-    return f"{topo}.{cracha().split('.')[1]}."
+    return f"{topo}.{dados}."
 
 
 @roda
 async def test_so_entra_com_o_cracha_emitido_para_o_assistente(c: Cena) -> None:
+    so_a_ia = base64.urlsafe_b64encode(json.dumps({"azp": "assistente"}).encode()).rstrip(b"=").decode()
     casos = {
         "sem crachá": (None, 401),
         "qualquer coisa": ("abc", 401),
@@ -35,7 +36,8 @@ async def test_so_entra_com_o_cracha_emitido_para_o_assistente(c: Cena) -> None:
         "para outro sistema": (cracha(aud="central-painel"), 401),
         "sem pessoa": (cracha(preferred_username=None), 401),
         "pessoa vazia": (cracha(preferred_username=""), 401),
-        "sem assinatura": (_sem_assinatura(), 401),
+        "sem assinatura": (_sem_assinatura(so_a_ia), 401),
+        "certo em tudo, mas sem assinatura": (_sem_assinatura(cracha().split(".")[1]), 401),
         "do painel": (cracha(azp="painel"), 403),
         "de outra IA": (cracha(azp="claude-code"), 403),
     }

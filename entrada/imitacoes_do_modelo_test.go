@@ -5,6 +5,7 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"crypto/sha256"
 	"crypto/sha512"
 	"encoding/json"
 	"io"
@@ -58,8 +59,13 @@ func (a *assistente) provaCom(chave *ecdsa.PrivateKey, topo, muda map[string]any
 	x, _ := json.Marshal(topo)
 	y, _ := json.Marshal(dados)
 	texto := b64(x) + "." + b64(y)
-	resumo := sha512.Sum384([]byte(texto))
-	r, s, err := ecdsa.Sign(rand.Reader, chave, resumo[:])
+	inteiro := sha512.Sum384([]byte(texto))
+	resumo := inteiro[:]
+	if topo["alg"] == "ES256" {
+		menor := sha256.Sum256([]byte(texto))
+		resumo = menor[:]
+	}
+	r, s, err := ecdsa.Sign(rand.Reader, chave, resumo)
 	if err != nil {
 		a.t.Fatal(err)
 	}
