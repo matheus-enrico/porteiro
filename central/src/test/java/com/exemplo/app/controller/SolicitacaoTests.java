@@ -213,6 +213,9 @@ class SolicitacaoTests extends PorteiroTeste {
         assertThat(reembolsosPagos(elisa)).isZero();
         assertThat(naLista(id).path("situacao").asString()).isEqualTo("aguardando");
         assertThat(eventosDe(elisa)).containsExactly("negado", "negado", "aguardando");
+        // A tentativa fica fora do caminho da solicitação: sem o id dela, quem audita não saberia qual se tentou resolver.
+        assertThat(historicoDe(elisa).get(0).at("/parametros/solicitacao").asString()).isEqualTo(id);
+        assertThat(historicoDe(elisa).get(1).at("/parametros/solicitacao").asString()).isEqualTo(id);
     }
 
     @Test

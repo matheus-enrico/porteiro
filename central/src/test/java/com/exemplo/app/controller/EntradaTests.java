@@ -116,6 +116,23 @@ class EntradaTests extends PorteiroTeste {
         assertThat(quantidadesDe(origem)).containsExactlyInAnyOrder(1, 3);
     }
 
+    /** Lembrar para sempre encheria o banco; esquecer cedo demais somaria duas vezes o envio que a entrada repete. */
+    @Test
+    void oEnvioEEsquecidoDepoisDeSeteDias() throws Exception {
+        String novo = UUID.randomUUID().toString();
+        String velho = UUID.randomUUID().toString();
+        for (String id : List.of(novo, velho)) {
+            manda(lote(id, recusa(agora(), "Chamada sem crachá", pessoaNova("origem"), null, 1)));
+        }
+        chegouHa("6 days 23 hours", novo);
+        chegouHa("7 days 1 hour", velho);
+
+        recusas.esqueceEnviosAntigos();
+
+        assertThat(banco().sql("select id::text from envios_de_recusas where id::text in (:ids)").param("ids", List.of(novo, velho))
+                .query(String.class).list()).containsExactly(novo);
+    }
+
     /** A central ficou parada: a contagem chega depois, e o histórico diz a hora em que as recusas aconteceram. */
     @Test
     void recusaAtrasadaEntraComAHoraDela() throws Exception {
@@ -173,6 +190,10 @@ class EntradaTests extends PorteiroTeste {
 
     private int manda(String lote) throws Exception {
         return com(ENTRADA.prova(), post("/interno/recusas").contentType("application/json").content(lote)).getStatus();
+    }
+
+    private void chegouHa(String tempo, String envio) {
+        banco().sql("update envios_de_recusas set recebido_em = now() - :t::interval where id = :id::uuid").param("t", tempo).param("id", envio).update();
     }
 
     private void fechaOMinutoDe(String origem) {

@@ -82,7 +82,7 @@ public class RecusaService {
 
     @Scheduled(fixedDelay = 3_600_000)
     @Transactional
-    void esqueceEnviosAntigos() {
+    public void esqueceEnviosAntigos() {
         recusas.esqueceEnvios(relogio.instant().minus(LEMBRA_ENVIOS));
     }
 
