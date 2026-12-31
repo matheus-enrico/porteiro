@@ -1,0 +1,8 @@
+# As regras moram no banco
+
+- Regra lida para decidir vem de `regras.agora()`, uma vez e só depois de segurar a trava. Lida antes, pode já ser outra quando a trava chega.
+- Regra nova? Ponha em `Regras`, `LeitorDeRegras`, `ConferenciaDasRegras`, `ConteudoDasRegras` e `MudancasDasRegras`. Esquecer a última esconde a mudança de quem aprova.
+- Editar `politicas.yaml` e reiniciar troca as regras do banco e cancela a proposta aberta.
+- Teste da `central` que muda regra ou usa outro arquivo precisa de banco próprio (`usaBancoNovo`, ou estender `RegrasTeste`): senão estraga os outros.
+- Roteiro que muda regra começa com `source` de `roteiros/_regras.sh`, que devolve as de antes ao sair.
+- Ver também [[tarefas/2026-12-29-bloquear-e-aguentar]].

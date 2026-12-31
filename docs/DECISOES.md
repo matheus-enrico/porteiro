@@ -546,3 +546,48 @@ Nenhuma reprovou a entrega.
 - **Exemplos na tela da Ana.** O suporte vê sugestões de reembolso que a equipe não pode fazer. O Porteiro recusa.
 - **`fimDoPedido`, em `intencao.go`,** usa "pedido" para a mensagem, e no glossário a palavra é só da compra.
 - **README com o Gemini.** Quando houver a primeira medição, o resultado vai para lá também.
+
+# Entrega 7
+
+## Parte 1: as regras mudam com duas pessoas
+
+### O número da versão é perguntado ao banco a cada chamada
+É uma consulta própria e curta, e não vai junto com a dos bloqueios. O conteúdo de cada versão nunca muda, então fica na memória. Depois que a decisão segura a trava das ações, a primeira leitura vale até o fim dela: uma decisão nunca usa duas versões. Antes da trava nada se guarda, porque as regras ainda podem mudar durante a espera. Fácil de desfazer: sim.
+
+### Aprovar espera as chamadas em curso
+Usa a mesma trava do bloqueio. Quem já começou termina com a regra antiga, e quem chega espera e encontra a nova.
+
+### `telas.regras` e `aprovadores_das_regras` não podem ficar vazias
+Com uma delas vazia, ninguém mudaria as regras pela tela. A central recusa o arquivo. Nome com letra invisível ou espaço na ponta também é recusado, porque quem aprova leria um nome e aprovaria outro.
+
+### Dinheiro sai como texto
+`GET /api/regras` devolve `"200.00"`, para nenhum programa arredondar. Na proposta, vale número ou texto. Motivo errado ao propor é 422 com o campo, como os outros erros da proposta.
+
+### O que o histórico guarda
+Os eventos são `regras_propostas`, `regras_mudadas`, `regras_negadas` e `regras_canceladas`. As linhas de uma proposta têm o mesmo id de chamada, e a lista do que muda fica numa coluna nova, `mudancas`. A linha `regras_mudadas` traz a versão nova; a da proposta, a antiga. Quem tenta aprovar sem poder vira uma linha "negado". O filtro de IA junta as das regras com as que já têm linhas.
+
+### Proposta de uma versão antiga é cancelada ao aprovar
+Se as regras já são outras, ela nunca mais poderia valer, e ainda impediria uma nova.
+
+### Arquivo que mudou e ficou igual ao que já vale também vira versão
+O SPEC manda o arquivo valer quando muda desde a última leitura. A lista do que mudou sai vazia, e a proposta aberta é cancelada. Fácil de desfazer: sim.
+
+### `REGRAS_DO_ARQUIVO` só aceita "sim"
+Outro valor é ignorado, com um aviso no registro. Se as regras guardadas não servirem mais para o programa, o arquivo vale sem precisar dela.
+
+### `LeitorDeRegras` foi para `service`
+Agora ele também lê a proposta, e não só o arquivo ao iniciar.
+
+### Testes antigos que mudaram
+- `PortaTests` e `GastosTests`: Elisa, Diego e Bruno têm mais uma tela, "regras" (SPEC 4.16).
+- `AtaquesDaIaTests`: de 24 para 27 ataques.
+- `LeitorDeRegrasTests` mudou de pasta com o leitor.
+- `GastosTests` e `OutrasRegrasTests` usam um banco só deles: com as regras no banco, duas centrais com arquivos diferentes trocariam as regras uma da outra.
+
+### Ordem dos testes
+Os do leitor falharam antes do código (21 de 53). Parte dos testes das rotas, de aprovar e de iniciar foi escrita depois.
+
+### Limites conhecidos da parte 1
+- Se `REGRAS_DO_ARQUIVO=sim` ficar ligada, cada início desfaz o que foi mudado pela tela.
+- As 50 equipes estão num teste, e não em `desempenho.json`.
+- `roteiros/regras-telas.sh` prova que quem perdeu a tela não gasta mais, mas não a frase que a pessoa lê: isso é da parte 2.
