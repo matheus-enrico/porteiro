@@ -295,6 +295,34 @@ test("bloqueado no meio da resposta: a tela diz, mostra o que foi feito e não s
   await waitFor(() => expect(vai).toHaveBeenCalledWith("/?acesso=bloqueado"));
 });
 
+test.each([
+  ["pessoa_bloqueada", "bloqueada"],
+  ["sem_permissao", "sem-permissao"],
+])("a tela que se atualiza não entrega a conversa a quem a central recusa: %s", async (motivo, erro) => {
+  comConversa([mensagem()]);
+  await entra();
+  await entraNoAssistente();
+  responde({ "/api/gastos/hoje": () => json({ motivo }, 403) });
+
+  const resposta = await conversaDeNovo();
+
+  expect(resposta.status).toBe(403);
+  const lido = await resposta.json();
+  expect(lido).toMatchObject({ erro });
+  expect(lido).not.toHaveProperty("mensagens");
+});
+
+test("bloqueado com a conversa aberta: Começar de novo é recusado, e a pessoa sai sabendo por quê", async () => {
+  comConversa([mensagem()]);
+  await abre();
+  const recusado = () => json({ motivo: "sem_permissao", detail: "Você não pode usar o assistente." }, 403);
+  responde({ "/conversa": recusado, "/conversa/limpar": recusado, "/api/gastos/hoje": () => json({ motivo: "pessoa_bloqueada" }, 403) });
+
+  await userEvent.click(screen.getByRole("button", { name: "Começar de novo" }));
+
+  await waitFor(() => expect(vai).toHaveBeenCalledWith("/?acesso=bloqueado"));
+});
+
 test("a IA bloqueada: a pessoa lê isso e continua no painel", async () => {
   await abre();
   responde({ "/conversa/mensagens": () => json({ motivo: "ia_bloqueada", detail: "A IA assistente está bloqueada pela segurança." }, 403) });
