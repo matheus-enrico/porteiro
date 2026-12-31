@@ -20,7 +20,7 @@ Quem usa define a interface: `negocio` diz do que precisa, `dados` implementa.
 ## Padrões
 - Erro se devolve com contexto: `fmt.Errorf("salvar usuário: %w", err)`. `panic` só para erro de programação.
 - `context.Context` é o primeiro parâmetro do que faz rede ou banco.
-- Pedido com mais de 1 MB é recusado em `internal/rotas/rotas.go`. Vai receber arquivo? Aumente ali, para o tamanho que está no SPEC.
+- Pedido com mais de 64 KB é recusado em `internal/rotas/` (`mcp.go` na `entrada`, `rotas.go` na `sala-pedidos`), como o SPEC manda. O `MaxBytesHandler` da `sala-pedidos` só age se a rota ler o corpo.
 
 ## Testes
 - Pela rota, com `httptest`. Casos parecidos viram tabela, com `t.Run`.

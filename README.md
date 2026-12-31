@@ -2,7 +2,7 @@
 
 Quando uma IA age em nome de uma pessoa, o Porteiro confere quem é, aplica as regras da empresa e registra tudo.
 Se a regra pedir, uma pessoa aprova antes, no painel. Cada reembolso é pago uma vez só.
-Esta primeira versão funciona numa loja inventada: IAs consultam pedidos e pedem reembolsos.
+Esta versão funciona numa loja inventada: IAs consultam pedidos e pedem reembolsos.
 
 | Parte | O que faz | Endereço |
 |---|---|---|
@@ -93,6 +93,8 @@ As medidas estão em `docs/RELATORIO.md`.
 
 - **Só para demonstração local.** Sem HTTPS, e com pessoas inventadas cuja senha é o nome. O Keycloak e o PostgreSQL de `scripts/` são de teste e não têm senha de verdade; os do Docker Compose têm.
 - **Uma cópia de cada programa.** A frequência de chamadas e as sessões do painel ficam na memória. Reiniciar o painel pede novo login.
+- **Com a `sala-reembolsos` parada, cada reembolso tentado conta no limite do dia** até ela voltar e dizer se pagou.
+- **`docker compose down -v` deixa para trás um volume sem nome e vazio.** Não tem dado nem senha.
 - **O identificador da IA pode ser imitado** por outro programa. A garantia forte é a pessoa.
 - **Mudar alguém de equipe leva até 5 minutos para valer.** Para cortar na hora, use o bloqueio.
 - **Só dá para bloquear quem já apareceu no Porteiro.** Quem nunca entrou se impede no Keycloak.

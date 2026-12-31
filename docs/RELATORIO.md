@@ -1,6 +1,19 @@
 # Relatório da qualidade
 
-Medido em 2026-12-29, num computador de 10 núcleos. As duas primeiras partes se repetem com:
+## Entrega 2: o caminho completo
+
+Medido em 2026-12-31, num computador de 10 núcleos, com `entrada`, `central`, as duas salas e o Keycloak de teste.
+
+| O que se mede | Meta | Resultado | Como repetir |
+|---|---|---|---|
+| 100 pessoas ao mesmo tempo, 5.000 chamadas em 3,2 s | 95% em até 300 ms, sem erro | 95% em até 118 ms, a pior em 168 ms, 0 erros | `provas/carga.sh` |
+| Ataques de uma IA já enganada | 24 de 24 | 24 de 24 | `scripts/rodar.sh central mvn -q test -Dtest=AtaquesDaIaTests` |
+
+Os 4 ataques novos tentam pular a porta: chamar uma sala ou o `/mcp` da `central` direto. O filtro do histórico foi medido no fim deste arquivo.
+
+# Entrega 1
+
+Medido em 2026-12-29, no mesmo computador, com a IA chamando a `central` direto. As duas primeiras partes se repetem com:
 
     scripts/rodar.sh central mvn -q test -Dtest=CargaTests,AtaquesDaIaTests
 

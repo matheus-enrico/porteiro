@@ -307,7 +307,7 @@ Só com o índice, o banco continuava lendo 1 milhão de linhas: ele supunha que
 A versão é de 2026-12-25 às 21:29 (UTC), e `painel/.npmrc` recusa pacote com menos de 7 dias, de propósito. O dono preferiu manter a proteção e esperar (2026-12-31). A partir de 2027-01-01 às 21:30 (UTC), basta `npm update minimatch` em `painel/`. É usada só pelas ferramentas de desenvolvimento, e o alerta é moderado.
 
 ### "Falta telas.json" não é defeito do projeto
-O arquivo está no repositório. Quem o apaga é `como_no_github`, no programa `esteira`: na cópia sem os roteiros de navegador, ele faz `rm -f telas.json`, e `scripts/produto.sh` reprova quem tem visual escolhido e não tem o arquivo. No GitHub o arquivo existe, e as telas são só puladas. Prova (2026-12-31): `scripts/produto.sh` inteiro, com `telas.json` e sem `navegador` nem `telas` no PATH, termina em "Produto ok.". O conserto é do dono, no `esteira`: trocar por `echo '[]' > telas.json`. Até lá, essa conferência reprova sempre.
+O arquivo está no repositório. Quem o apaga é `como_no_github`, no programa `esteira`: na cópia sem os roteiros de navegador, ele faz `rm -f telas.json`, e `scripts/produto.sh` reprova quem tem visual escolhido e não tem o arquivo. No GitHub o arquivo existe, e as telas são só puladas. Prova (2026-12-31): `scripts/produto.sh` inteiro, com `telas.json` e sem `navegador` nem `telas` no PATH, termina em "Produto ok.". O dono trocou por `echo '[]' > telas.json` no `esteira` em 2026-12-31, e a conferência passou.
 
 ### Dois estragos da conferência ficam sem teste, porque não mudam nada
 - `Prazo.ate`, `<` por `<=`: só difere quando o que resta é igual ao máximo, e aí os dois lados devolvem a mesma duração.
@@ -320,3 +320,15 @@ Os outros dois da mesma lista (o id da solicitação na recusa e o esquecimento 
 - `entrada`, `painel` e Keycloak ainda alcançam a internet: estão na rede que publica as portas.
 - Quem manda no Docker deste computador lê as senhas nos volumes.
 - Apagar só um dos volumes de senhas, e não todos, deixa um programa sem entrar no banco. `docker compose down -v` resolve.
+
+## Fechamento da entrega 2
+
+### Sugestões da revisão que ficaram para depois
+Nenhuma reprovou a entrega.
+- **Volume vazio que sobra.** O passo `segredos` usa a imagem do PostgreSQL, que cria um volume sem nome, e ele sobra depois de `docker compose down -v`. Aconteceu de novo no fechamento. Um `tmpfs: [/var/lib/postgresql]` nesse passo deve resolver.
+- **Senha pela metade.** Se o computador desligar no meio de `compose/segredos.sh`, a próxima subida pode falhar até um `docker compose down -v`. Um `rm -f "$1.novo"` antes de gravar evita. Ninguém provocou: foi visto só lendo o código.
+- **Corpo grande na `sala-pedidos`.** Ela responde 200, e não 413, porque as rotas dela não leem o corpo. Não gasta memória.
+- **Intermediário (proxy) nos programas em Java.** `central` e `sala-reembolsos` seguem o que a máquina Java tiver configurado. Num ambiente mal configurado, a prova passaria por ele.
+- **Histórico.** Na tela, "Chamada" aparece vazio nas recusas, e o id do pagamento não vem na resposta.
+- `ProvaDaEntradaService` e `ProvaService` são quase iguais, em programas separados: conserto em um precisa ir ao outro.
+- `SolicitacaoTests` está com 393 linhas, e o limite é 400: teste novo vai em outra classe.
