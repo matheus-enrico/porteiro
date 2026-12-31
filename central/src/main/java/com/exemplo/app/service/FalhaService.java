@@ -85,8 +85,8 @@ public class FalhaService {
         }, erro);
     }
 
-    /** Bloquear ou desbloquear. Só entram os parâmetros que chegaram a ser lidos. */
-    public void doBloqueio(Quem quem, String acao, Map<String, String> parametros, Exception erro) {
+    /** Bloquear, desbloquear ou mudar as regras. Só entram os parâmetros que chegaram a ser lidos. */
+    public void doPainel(Quem quem, String acao, Map<String, String> parametros, Exception erro) {
         Map<String, String> limpos = new LinkedHashMap<>();
         parametros.forEach((campo, valor) -> limpos.put(campo, Texto.curto(valor, TEXTO_MAXIMO)));
         guarda(() -> new Chamada(UUID.randomUUID(), quem, null, limpos).etapa(Evento.FALHOU, acao + ": " + MOTIVO), erro);

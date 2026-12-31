@@ -5,12 +5,9 @@ import com.exemplo.app.model.Chamada;
 import com.exemplo.app.model.Conflito;
 import com.exemplo.app.model.EntradaInvalida;
 import com.exemplo.app.model.Evento;
-import com.exemplo.app.model.Ferramenta;
 import com.exemplo.app.model.Quem;
-import com.exemplo.app.model.Solicitacao;
 import com.exemplo.app.model.TipoDeBloqueio;
 import com.exemplo.app.repository.BloqueioRepository;
-import com.exemplo.app.repository.SolicitacaoRepository;
 import com.exemplo.app.repository.TravaRepository;
 import java.time.Clock;
 import java.time.Instant;
@@ -44,17 +41,17 @@ public class BloqueioService {
     private final AcessoService acesso;
     private final AlvoService alvos;
     private final BloqueioRepository bloqueios;
-    private final SolicitacaoRepository solicitacoes;
+    private final CancelamentoService cancelamentos;
     private final HistoricoService historico;
     private final Clock relogio;
 
-    BloqueioService(TravaRepository travas, AcessoService acesso, AlvoService alvos, BloqueioRepository bloqueios, SolicitacaoRepository solicitacoes,
+    BloqueioService(TravaRepository travas, AcessoService acesso, AlvoService alvos, BloqueioRepository bloqueios, CancelamentoService cancelamentos,
             HistoricoService historico, Clock relogio) {
         this.travas = travas;
         this.acesso = acesso;
         this.alvos = alvos;
         this.bloqueios = bloqueios;
-        this.solicitacoes = solicitacoes;
+        this.cancelamentos = cancelamentos;
         this.historico = historico;
         this.relogio = relogio;
     }
@@ -89,7 +86,7 @@ public class BloqueioService {
             throw new Conflito("Este bloqueio já existe: " + nome + " já está bloqueado.");
         }
         historico.registra(chamada.etapa(Evento.BLOQUEADO, qual.titulo() + " " + alvo + ": " + porque));
-        return new Feito(chamada.id(), "Bloqueio de " + nome + " feito. " + canceladas(cancela(quem, qual, alvo, agora)));
+        return new Feito(chamada.id(), "Bloqueio de " + nome + " feito. " + cancelamentos.cancela(quem, qual, alvo, agora));
     }
 
     /** Vazio quando o bloqueio não existe. */
@@ -118,28 +115,5 @@ public class BloqueioService {
     /** Bloqueio e desbloqueio têm o mesmo id no histórico: um leva ao outro. */
     private static Chamada chamada(UUID id, Quem quem, TipoDeBloqueio tipo, String alvo) {
         return new Chamada(id, quem, null, Map.of("tipo", tipo.nome(), "alvo", alvo));
-    }
-
-    /** As que já venceram ficam para a rotina delas: o prazo decidiu antes do bloqueio. */
-    private int cancela(Quem quem, TipoDeBloqueio tipo, String alvo, Instant agora) {
-        List<Solicitacao> abertas = switch (tipo) {
-            case PESSOA -> solicitacoes.abertasDaPessoa(alvo, agora);
-            case IA -> solicitacoes.abertasDaIa(alvo, agora);
-            // Só reembolsar cria solicitação.
-            case FERRAMENTA -> Ferramenta.REEMBOLSAR_PEDIDO.nome().equals(alvo) ? solicitacoes.abertas(agora) : List.of();
-        };
-        for (Solicitacao s : abertas) {
-            s.encerra(Solicitacao.CANCELADA, quem.pessoa(), agora);
-            historico.registra(SolicitacaoService.chamadaQueCriou(s).etapa(Evento.CANCELADO, "Cancelada pelo bloqueio " + tipo.dela() + " " + alvo, s.id()));
-        }
-        return abertas.size();
-    }
-
-    private static String canceladas(int quantas) {
-        return switch (quantas) {
-            case 0 -> "Não havia solicitação aberta.";
-            case 1 -> "1 solicitação aberta foi cancelada.";
-            default -> quantas + " solicitações abertas foram canceladas.";
-        };
     }
 }

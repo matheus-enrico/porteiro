@@ -10,6 +10,7 @@ import com.exemplo.app.repository.PagamentoRepository;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
@@ -22,9 +23,9 @@ import org.springframework.transaction.annotation.Transactional;
 class LimiteService {
 
     private final PagamentoRepository pagamentos;
-    private final Regras regras;
+    private final RegrasService regras;
 
-    LimiteService(PagamentoRepository pagamentos, Regras regras) {
+    LimiteService(PagamentoRepository pagamentos, RegrasService regras) {
         this.pagamentos = pagamentos;
         this.regras = regras;
     }
@@ -45,7 +46,7 @@ class LimiteService {
             return Optional.of(new Demais(false, "Passa de " + euros(regra.valorDireto()) + " no pedido"));
         }
         BigDecimal hoje = pagamentos.somaDiretaDesde(quem.pessoa(), comecoDoDia(agora));
-        return hoje.add(pedido.valor()).compareTo(regras.reembolsoDiretoPorDia()) > 0
+        return hoje.add(pedido.valor()).compareTo(regras.agora().reembolsoDiretoPorDia()) > 0
                 ? Optional.of(new Demais(false, "Já fez " + euros(hoje) + " diretos hoje")) : Optional.empty();
     }
 
@@ -60,11 +61,11 @@ class LimiteService {
     }
 
     Duration prazoDaAprovacao() {
-        return Duration.ofMinutes(regras.prazoDaSolicitacaoMinutos());
+        return Duration.ofMinutes(regras.agora().prazoDaSolicitacaoMinutos());
     }
 
     private Regras.Reembolso regraDa(Quem quem) {
-        return regras.reembolsoDe(quem.equipe().orElseThrow()).orElseThrow();
+        return regras.agora().reembolsoDe(quem.equipe().orElseThrow()).orElseThrow();
     }
 
     private static Optional<String> naoCabe(BigDecimal soma, BigDecimal valorDoPedido, Regras.Reembolso regra) {
@@ -76,6 +77,7 @@ class LimiteService {
     }
 
     private Instant comecoDoDia(Instant agora) {
-        return ZonedDateTime.ofInstant(agora, regras.fuso()).toLocalDate().atStartOfDay(regras.fuso()).toInstant();
+        ZoneId fuso = regras.agora().fuso();
+        return ZonedDateTime.ofInstant(agora, fuso).toLocalDate().atStartOfDay(fuso).toInstant();
     }
 }

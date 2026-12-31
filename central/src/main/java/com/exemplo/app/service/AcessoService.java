@@ -8,6 +8,7 @@ import com.exemplo.app.model.SemPermissao;
 import com.exemplo.app.repository.BloqueioRepository;
 import com.exemplo.app.repository.PessoaRepository;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
@@ -21,9 +22,9 @@ public class AcessoService {
 
     private final BloqueioRepository bloqueios;
     private final PessoaRepository pessoas;
-    private final Regras regras;
+    private final RegrasService regras;
 
-    AcessoService(BloqueioRepository bloqueios, PessoaRepository pessoas, Regras regras) {
+    AcessoService(BloqueioRepository bloqueios, PessoaRepository pessoas, RegrasService regras) {
         this.bloqueios = bloqueios;
         this.pessoas = pessoas;
         this.regras = regras;
@@ -41,7 +42,7 @@ public class AcessoService {
 
     /** O que a pessoa pode usar agora, com esta IA. */
     List<String> liberadas(Quem quem) {
-        List<String> daEquipe = Stream.of(Ferramenta.values()).filter(f -> regras.recusa(quem, f).isEmpty()).map(Ferramenta::nome).toList();
+        List<String> daEquipe = daEquipe(quem).stream().map(Ferramenta::nome).toList();
         if (daEquipe.isEmpty()) {
             return daEquipe;
         }
@@ -53,20 +54,42 @@ public class AcessoService {
         return daEquipe.stream().filter(f -> !bloqueadas.contains(f)).toList();
     }
 
+    private List<Ferramenta> daEquipe(Quem quem) {
+        Regras agora = regras.agora();
+        return Stream.of(Ferramenta.values()).filter(f -> agora.recusa(quem, f).isEmpty()).toList();
+    }
+
     /** O que impede agora a chamada que já tinha sido aceita. */
     Optional<String> impedeQuemPediu(Quem quem, Ferramenta ferramenta) {
-        return bloqueioDeQuemPediu(quem, ferramenta.nome()).or(() -> regras.recusa(quem, ferramenta));
+        return bloqueioDeQuemPediu(quem, ferramenta.nome()).or(() -> regras.agora().recusa(quem, ferramenta));
     }
 
     /** Sem regra para a equipe, quem recusa é {@link #impedeQuemPediu}, com o motivo certo. */
     boolean aprovaOsDaEquipe(Quem quem, String equipe) {
-        return regras.reembolsoDe(equipe).map(r -> quem.equipe().equals(Optional.of(r.aprovadores()))).orElse(true);
+        return regras.agora().reembolsoDe(equipe).map(r -> quem.equipe().equals(Optional.of(r.aprovadores()))).orElse(true);
+    }
+
+    /**
+     * As equipes de que esta pessoa não vê nem resolve as solicitações: as que outra equipe aprova. A que já não pode reembolsar não entra
+     * aqui, porque ninguém mais a aprova, e as solicitações dela não podem ficar esquecidas.
+     */
+    public List<String> equipesQueOutraAprova(Quem quem) {
+        return regras.agora().equipes().entrySet().stream().filter(e -> e.getValue().reembolsarPedido() != null)
+                .filter(e -> !quem.equipe().equals(Optional.of(e.getValue().reembolsarPedido().aprovadores()))).map(Map.Entry::getKey).toList();
+    }
+
+    /** Se a equipe resolve propostas de regras. Que a proposta é de outra pessoa, quem confere é PropostaService. */
+    boolean aprovaRegras(Quem quem) {
+        return quem.equipe().filter(regras.agora().aprovadoresDasRegras()::contains).isPresent();
+    }
+
+    boolean bloqueioDe(String pessoa) {
+        return !bloqueios.ativos(pessoa, null, null).isEmpty();
     }
 
     /** Só a pessoa, seja qual for a IA ou a ferramenta: quem resolve no painel não usa nenhuma. */
     Optional<String> bloqueioDaPessoa(Quem quem) {
-        return bloqueios.ativos(quem.pessoa(), null, null).isEmpty() ? Optional.empty()
-                : Optional.of("a pessoa " + quem.pessoa() + " está com bloqueio da segurança");
+        return bloqueioDe(quem.pessoa()) ? Optional.of("a pessoa " + quem.pessoa() + " está com bloqueio da segurança") : Optional.empty();
     }
 
     private Optional<String> bloqueio(Quem quem, String ferramenta, String daPessoa) {
@@ -90,7 +113,7 @@ public class AcessoService {
         return new SemPermissao("Você está bloqueado pela segurança.", MotivoDaRecusa.PESSOA_BLOQUEADA);
     }
 
-    /** Quem pode usar o modelo: só o assistente, em nome de quem tem com ele alguma ação que não esteja bloqueada. */
+    /** Quem pode usar o modelo: só o assistente, em nome de quem abre a tela dele e tem com ele alguma ação que não esteja bloqueada. */
     void exigeAssistente(Quem quem) {
         List<String> tipos = tiposBloqueados(quem, null);
         if (tipos.contains("pessoa")) {
@@ -99,11 +122,12 @@ public class AcessoService {
         if (tipos.contains("ia")) {
             throw new SemPermissao("A IA " + quem.ia() + " está bloqueada pela segurança.", MotivoDaRecusa.IA_BLOQUEADA);
         }
+        exigeTela(quem, ASSISTENTE);
         exigeAlgumaAcao(quem);
     }
 
     private void exigeAlgumaAcao(Quem quem) {
-        List<Ferramenta> liberadas = Stream.of(Ferramenta.values()).filter(f -> regras.recusa(quem, f).isEmpty()).toList();
+        List<Ferramenta> liberadas = daEquipe(quem);
         if (!ASSISTENTE.equals(quem.ia()) || liberadas.isEmpty()) {
             throw new SemPermissao("Sua equipe não pode usar o assistente.", MotivoDaRecusa.SEM_PERMISSAO);
         }
@@ -120,11 +144,11 @@ public class AcessoService {
     @Transactional
     public List<String> chegou(Quem quem) {
         pessoas.lembra(quem);
-        return regras.telasDe(quem);
+        return regras.agora().telasDe(quem);
     }
 
     public void exigeTela(Quem quem, String tela) {
-        if (!regras.telasDe(quem).contains(tela)) {
+        if (!regras.agora().telasDe(quem).contains(tela)) {
             throw new SemPermissao("Sua equipe não tem permissão para esta tela.", MotivoDaRecusa.SEM_PERMISSAO);
         }
     }

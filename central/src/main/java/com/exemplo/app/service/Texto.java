@@ -28,9 +28,17 @@ final class Texto {
     }
 
     static String euros(BigDecimal valor) {
+        return formato("#,##0.00").format(valor.setScale(2, RoundingMode.HALF_UP)) + " €";
+    }
+
+    static String inteiro(long valor) {
+        return formato("#,##0").format(valor);
+    }
+
+    private static DecimalFormat formato(String qual) {
         DecimalFormatSymbols simbolos = new DecimalFormatSymbols();
         simbolos.setGroupingSeparator('.');
         simbolos.setDecimalSeparator(',');
-        return new DecimalFormat("#,##0.00", simbolos).format(valor.setScale(2, RoundingMode.HALF_UP)) + " €";
+        return new DecimalFormat(qual, simbolos);
     }
 }

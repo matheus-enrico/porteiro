@@ -7,9 +7,10 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 
-/** O conteúdo de politicas.yaml, já conferido. {@code versao} identifica o arquivo e vai em cada linha do histórico. */
+/** O que a empresa permite, já conferido. {@code versao} é o resumo do conteúdo e vai em cada linha do histórico. */
 public record Regras(String versao, ZoneId fuso, int prazoDaSolicitacaoMinutos, int chamadasPorMinuto,
-        BigDecimal reembolsoDiretoPorDia, int tokensPorPessoaPorDia, Map<String, List<String>> telas, Map<String, Equipe> equipes) {
+        BigDecimal reembolsoDiretoPorDia, int tokensPorPessoaPorDia, Map<String, List<String>> telas,
+        List<String> aprovadoresDasRegras, Map<String, Equipe> equipes) {
 
     public record Equipe(Consulta consultarPedido, Reembolso reembolsarPedido, Consulta verSolicitacao) {
 
@@ -26,6 +27,11 @@ public record Regras(String versao, ZoneId fuso, int prazoDaSolicitacaoMinutos, 
     }
 
     public record Reembolso(List<String> ias, BigDecimal valorDireto, BigDecimal valorComAprovacao, String aprovadores) {
+    }
+
+    public Regras comVersao(String outra) {
+        return new Regras(outra, fuso, prazoDaSolicitacaoMinutos, chamadasPorMinuto, reembolsoDiretoPorDia, tokensPorPessoaPorDia, telas,
+                aprovadoresDasRegras, equipes);
     }
 
     /** Por que esta pessoa, com esta IA, não pode usar a ferramenta. Vazio quer dizer que pode. */

@@ -15,6 +15,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +24,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class HistoricoService {
 
     public static final int POR_PAGINA = 50;
+    /** As ações das pessoas no painel usam este nome, que não é de nenhuma IA. */
+    private static final String PAINEL = "painel";
     private static final Duration ESPERA_DO_RESULTADO = Duration.ofMinutes(1);
 
     /** Uma página. {@code maisNovas} e {@code maisAntigas} dizem se há outra para cada lado. */
@@ -31,10 +34,10 @@ public class HistoricoService {
 
     private final HistoricoRepository historico;
     private final PessoaRepository pessoas;
-    private final Regras regras;
+    private final RegrasService regras;
     private final Clock relogio;
 
-    HistoricoService(HistoricoRepository historico, PessoaRepository pessoas, Regras regras, Clock relogio) {
+    HistoricoService(HistoricoRepository historico, PessoaRepository pessoas, RegrasService regras, Clock relogio) {
         this.historico = historico;
         this.pessoas = pessoas;
         this.regras = regras;
@@ -44,18 +47,18 @@ public class HistoricoService {
     /** Sempre dentro da transação da ação: se a linha não puder ser gravada, a ação também não acontece. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void registra(Etapa etapa) {
-        historico.grava(etapa, relogio.instant(), regras.versao(), 1);
+        historico.grava(etapa, relogio.instant(), regras.agora().versao(), 1);
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void registraRecusa(Etapa etapa, Instant quando, int quantidade) {
-        historico.grava(etapa, quando, regras.versao(), quantidade);
+        historico.grava(etapa, quando, regras.agora().versao(), quantidade);
     }
 
     /** A ação já foi desfeita: aqui só fica o rastro, com a hora em que ela falhou. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void registraFalha(Etapa etapa, Instant quando) {
-        historico.grava(etapa, quando, regras.versao(), 1);
+        historico.grava(etapa, quando, regras.agora().versao(), 1);
     }
 
     /** Guarda o nome de quem apareceu, para as telas não mostrarem só o login. */
@@ -81,6 +84,12 @@ public class HistoricoService {
             return new Pagina(sobrou ? linhas.subList(1, linhas.size()) : linhas, sobrou, true);
         }
         return new Pagina(sobrou ? linhas.subList(0, POR_PAGINA) : linhas, antes != null, sobrou);
+    }
+
+    /** As opções do filtro: as das regras de agora e as que já apareceram, porque as linhas de uma IA que saiu continuam aqui. */
+    @Transactional(readOnly = true)
+    public List<String> ias(Regras agora) {
+        return Stream.concat(agora.ias().stream(), historico.ias().stream().filter(ia -> !PAINEL.equals(ia))).distinct().sorted().toList();
     }
 
     @Transactional(readOnly = true)

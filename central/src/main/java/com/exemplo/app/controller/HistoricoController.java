@@ -10,6 +10,7 @@ import com.exemplo.app.model.Linha;
 import com.exemplo.app.model.Regras;
 import com.exemplo.app.service.AcessoService;
 import com.exemplo.app.service.HistoricoService;
+import com.exemplo.app.service.RegrasService;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,9 +35,9 @@ class HistoricoController {
 
     private final HistoricoService historico;
     private final AcessoService acesso;
-    private final Regras regras;
+    private final RegrasService regras;
 
-    HistoricoController(HistoricoService historico, AcessoService acesso, Regras regras) {
+    HistoricoController(HistoricoService historico, AcessoService acesso, RegrasService regras) {
         this.historico = historico;
         this.acesso = acesso;
         this.regras = regras;
@@ -51,8 +52,9 @@ class HistoricoController {
             throw new EntradaInvalida("dias vai de 1 a " + DIAS_MAXIMOS);
         }
         HistoricoService.Pagina pagina = historico.pagina(dias, filtros(todos), antes, depois);
+        Regras agora = regras.agora();
         return new PaginaDoHistorico(pagina.linhas().stream().map(LinhaDoHistorico::de).toList(), pagina.maisNovas(), pagina.maisAntigas(),
-                regras.ias(), Stream.of(Ferramenta.values()).map(Ferramenta::nome).toList(), regras.fuso().getId());
+                historico.ias(agora), Stream.of(Ferramenta.values()).map(Ferramenta::nome).toList(), agora.fuso().getId());
     }
 
     /** O caminho da chamada desta linha: todas as etapas, da primeira à última. */

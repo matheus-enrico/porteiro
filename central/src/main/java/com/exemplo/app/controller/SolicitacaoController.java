@@ -4,12 +4,13 @@ import com.exemplo.app.controller.dto.Negacao;
 import com.exemplo.app.controller.dto.PaginaDeSolicitacoes;
 import com.exemplo.app.controller.dto.Resolvida;
 import com.exemplo.app.controller.dto.SolicitacaoDaTela;
-import com.exemplo.app.model.Regras;
 import com.exemplo.app.model.MotivoDaRecusa;
+import com.exemplo.app.model.Quem;
 import com.exemplo.app.model.Resolucao;
 import com.exemplo.app.model.SemPermissao;
 import com.exemplo.app.service.AcessoService;
 import com.exemplo.app.service.AprovacaoService;
+import com.exemplo.app.service.RegrasService;
 import com.exemplo.app.service.SolicitacaoService;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -34,9 +35,9 @@ class SolicitacaoController {
     private final SolicitacaoService solicitacoes;
     private final AprovacaoService aprovacoes;
     private final AcessoService acesso;
-    private final Regras regras;
+    private final RegrasService regras;
 
-    SolicitacaoController(SolicitacaoService solicitacoes, AprovacaoService aprovacoes, AcessoService acesso, Regras regras) {
+    SolicitacaoController(SolicitacaoService solicitacoes, AprovacaoService aprovacoes, AcessoService acesso, RegrasService regras) {
         this.solicitacoes = solicitacoes;
         this.aprovacoes = aprovacoes;
         this.acesso = acesso;
@@ -45,10 +46,11 @@ class SolicitacaoController {
 
     @GetMapping
     PaginaDeSolicitacoes pagina(@AuthenticationPrincipal Jwt cracha, @RequestParam(defaultValue = "1") int pagina) {
-        acesso.exigeTela(Cracha.quem(cracha), "aprovacoes");
-        SolicitacaoService.Pagina lida = solicitacoes.pagina(pagina);
+        Quem quem = Cracha.quem(cracha);
+        acesso.exigeTela(quem, "aprovacoes");
+        SolicitacaoService.Pagina lida = solicitacoes.pagina(quem, pagina);
         return new PaginaDeSolicitacoes(lida.solicitacoes().stream().map(SolicitacaoDaTela::de).toList(), lida.mais(), lida.aguardando(),
-                lida.total().toPlainString(), lida.agora(), regras.fuso().getId());
+                lida.total().toPlainString(), lida.agora(), regras.agora().fuso().getId());
     }
 
     @PostMapping("/{id}/aprovar")

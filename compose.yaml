@@ -110,6 +110,8 @@ services:
       URL_SALA_PEDIDOS: http://sala-pedidos:8081
       URL_SALA_REEMBOLSOS: http://sala-reembolsos:8082
       POLITICAS: /app/politicas.yaml
+      # REGRAS_DO_ARQUIVO=sim docker compose up -d central: desfaz um estrago feito pela tela e volta às regras do arquivo.
+      REGRAS_DO_ARQUIVO: ${REGRAS_DO_ARQUIVO:-}
     cpus: 2
     volumes:
       - segredos-central:/segredos:ro

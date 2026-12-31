@@ -4,6 +4,7 @@ import com.exemplo.app.model.Chamada;
 import com.exemplo.app.model.EntradaInvalida;
 import com.exemplo.app.model.Evento;
 import com.exemplo.app.model.Ferramenta;
+import com.exemplo.app.model.Quem;
 import com.exemplo.app.model.Solicitacao;
 import com.exemplo.app.model.SolicitacaoNaFila;
 import com.exemplo.app.repository.FilaRepository;
@@ -26,17 +27,20 @@ public class SolicitacaoService {
     private static final int PAGINA_MAXIMA = 10_000;
     private static final Duration ENCERRADAS_HA_POUCO = Duration.ofHours(24);
 
-    /** {@code aguardando} e {@code total} são de todas as abertas, e não só das desta página. */
+    /** {@code aguardando} e {@code total} são de todas as abertas que a pessoa vê, e não só das desta página. */
     public record Pagina(List<SolicitacaoNaFila> solicitacoes, boolean mais, int aguardando, BigDecimal total, Instant agora) {
     }
 
+    private final AcessoService acesso;
     private final FilaRepository fila;
     private final SolicitacaoRepository solicitacoes;
     private final TravaRepository travas;
     private final HistoricoService historico;
     private final Clock relogio;
 
-    SolicitacaoService(FilaRepository fila, SolicitacaoRepository solicitacoes, TravaRepository travas, HistoricoService historico, Clock relogio) {
+    SolicitacaoService(AcessoService acesso, FilaRepository fila, SolicitacaoRepository solicitacoes, TravaRepository travas, HistoricoService historico,
+            Clock relogio) {
+        this.acesso = acesso;
         this.fila = fila;
         this.solicitacoes = solicitacoes;
         this.travas = travas;
@@ -45,13 +49,14 @@ public class SolicitacaoService {
     }
 
     @Transactional(readOnly = true)
-    public Pagina pagina(int numero) {
+    public Pagina pagina(Quem quem, int numero) {
         if (numero < 1 || numero > PAGINA_MAXIMA) {
             throw new EntradaInvalida("pagina vai de 1 a " + PAGINA_MAXIMA);
         }
+        List<String> deOutras = acesso.equipesQueOutraAprova(quem);
         Instant agora = relogio.instant();
-        List<SolicitacaoNaFila> achadas = fila.pagina(agora, agora.minus(ENCERRADAS_HA_POUCO), (numero - 1L) * POR_PAGINA, POR_PAGINA + 1);
-        FilaRepository.Aguardando abertas = fila.aguardando(agora);
+        List<SolicitacaoNaFila> achadas = fila.pagina(deOutras, agora, agora.minus(ENCERRADAS_HA_POUCO), (numero - 1L) * POR_PAGINA, POR_PAGINA + 1);
+        FilaRepository.Aguardando abertas = fila.aguardando(deOutras, agora);
         boolean mais = achadas.size() > POR_PAGINA;
         return new Pagina(mais ? achadas.subList(0, POR_PAGINA) : achadas, mais, abertas.quantas(), abertas.total(), agora);
     }

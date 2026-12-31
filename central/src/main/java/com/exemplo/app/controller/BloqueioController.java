@@ -6,10 +6,10 @@ import com.exemplo.app.controller.dto.BloqueioDaTela;
 import com.exemplo.app.controller.dto.Desbloqueio;
 import com.exemplo.app.controller.dto.PaginaDeBloqueios;
 import com.exemplo.app.controller.dto.PedidoDeBloqueio;
-import com.exemplo.app.model.Regras;
 import com.exemplo.app.service.AcessoService;
 import com.exemplo.app.service.AlvoService;
 import com.exemplo.app.service.BloqueioService;
+import com.exemplo.app.service.RegrasService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.UUID;
@@ -35,9 +35,9 @@ class BloqueioController {
     private final BloqueioService bloqueios;
     private final AlvoService alvos;
     private final AcessoService acesso;
-    private final Regras regras;
+    private final RegrasService regras;
 
-    BloqueioController(BloqueioService bloqueios, AlvoService alvos, AcessoService acesso, Regras regras) {
+    BloqueioController(BloqueioService bloqueios, AlvoService alvos, AcessoService acesso, RegrasService regras) {
         this.bloqueios = bloqueios;
         this.alvos = alvos;
         this.acesso = acesso;
@@ -49,7 +49,7 @@ class BloqueioController {
         acesso.exigeTela(Cracha.quem(cracha), TELA);
         BloqueioService.Pagina lida = bloqueios.pagina(pagina);
         return new PaginaDeBloqueios(lida.bloqueios().stream().map(BloqueioDaTela::de).toList(), lida.mais(), lida.quantos(), lida.agora(),
-                regras.fuso().getId());
+                regras.agora().fuso().getId());
     }
 
     @GetMapping("/alvos")

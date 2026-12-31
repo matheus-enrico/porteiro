@@ -38,6 +38,7 @@ class GastosTests extends PorteiroTeste {
         Path arquivo = Files.createTempFile("politicas", ".yaml");
         Files.writeString(arquivo, Files.readString(Path.of("politicas.yaml")).replace("tokens_por_pessoa_por_dia: 100000", "tokens_por_pessoa_por_dia: " + TETO));
         propriedades.add("porteiro.politicas", arquivo::toString);
+        usaBancoNovo(propriedades, "gastos");
     }
 
     private RequestPostProcessor pelo(String pessoa, String equipe) {
@@ -304,7 +305,7 @@ class GastosTests extends PorteiroTeste {
             assertThat(motivo(resposta)).isEqualTo("sem_permissao");
         }
         String telas = painel("/api/eu", pessoaNova("bruno"), "gerencia").getContentAsString();
-        assertThat(json.readTree(telas).path("telas")).extracting(JsonNode::asString).containsExactly("assistente", "gastos");
+        assertThat(json.readTree(telas).path("telas")).extracting(JsonNode::asString).containsExactly("assistente", "gastos", "regras");
     }
 
     /** A gerência não abre o histórico: aqui ela só acha quem já gastou. */

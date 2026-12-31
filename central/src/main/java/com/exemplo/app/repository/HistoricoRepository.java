@@ -2,6 +2,7 @@ package com.exemplo.app.repository;
 
 import com.exemplo.app.model.Etapa;
 import com.exemplo.app.model.Linha;
+import com.exemplo.app.model.Mudanca;
 import com.exemplo.app.model.Quem;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -30,6 +31,7 @@ public class HistoricoRepository {
 
     // Os únicos nomes que entram no texto da consulta. O valor vai sempre como parâmetro.
     private static final List<String> COLUNAS = List.of("pessoa", "ia", "ferramenta", "evento");
+    private static final int IAS_MAXIMAS = 1000;
     private static final String LINHAS = """
             select h.*, p.nome, h.evento in ('permitido', 'aprovado') and h.quando < :limite and case when h.pagamento_id is null
                 then not exists (select 1 from historico r where r.chamada_id = h.chamada_id and r.evento in ('concluido', 'falhou', 'negado'))
@@ -49,8 +51,8 @@ public class HistoricoRepository {
     public void grava(Etapa etapa, Instant quando, String versao, int quantidade) {
         Quem quem = etapa.quem();
         banco.sql("""
-                insert into historico (chamada_id, solicitacao_id, pagamento_id, quando, pessoa, equipe, ia, ferramenta, parametros, evento, motivo, versao_regras, quantidade)
-                values (:chamada, :solicitacao, :pagamento, :quando, :pessoa, :equipe, :ia, :ferramenta, :parametros::jsonb, :evento, :motivo, :versao, :quantidade)""")
+                insert into historico (chamada_id, solicitacao_id, pagamento_id, quando, pessoa, equipe, ia, ferramenta, parametros, evento, motivo, versao_regras, quantidade, mudancas)
+                values (:chamada, :solicitacao, :pagamento, :quando, :pessoa, :equipe, :ia, :ferramenta, :parametros::jsonb, :evento, :motivo, :versao, :quantidade, :mudancas::jsonb)""")
                 .param("chamada", etapa.chamadaId(), Types.OTHER)
                 .param("solicitacao", etapa.solicitacaoId(), Types.OTHER)
                 .param("pagamento", etapa.pagamentoId(), Types.OTHER)
@@ -64,6 +66,7 @@ public class HistoricoRepository {
                 .param("motivo", etapa.motivo(), Types.VARCHAR)
                 .param("versao", versao)
                 .param("quantidade", quantidade)
+                .param("mudancas", etapa.mudancas().isEmpty() ? null : json.writeValueAsString(etapa.mudancas()), Types.VARCHAR)
                 .update();
     }
 
@@ -73,6 +76,14 @@ public class HistoricoRepository {
                 select evento = 'concluido' from historico where chamada_id = :id and evento in ('concluido', 'falhou')
                 order by quando desc, id desc limit 1""")
                 .param("id", chamadaId).query(Boolean.class).optional().orElse(false);
+    }
+
+    /** As IAs de todas as linhas. Salta de uma para a próxima pelo índice: ler o ano inteiro para achar meia dúzia de nomes demoraria. */
+    public List<String> ias() {
+        return banco.sql("""
+                with recursive nomes(ia) as (select min(ia) from historico
+                    union all select (select min(h.ia) from historico h where h.ia > nomes.ia) from nomes where nomes.ia is not null)
+                select ia from nomes where ia is not null limit :quantas""").param("quantas", IAS_MAXIMAS).query(String.class).list();
     }
 
     /** Sempre da mais nova para a mais antiga, também quando se volta uma página. */
@@ -113,7 +124,12 @@ public class HistoricoRepository {
                 r.getObject("quando", OffsetDateTime.class).toInstant(), r.getString("pessoa"), r.getString("nome"), r.getString("equipe"),
                 r.getString("ia"), r.getString("ferramenta"), json.readValue(r.getString("parametros"), new TypeReference<>() {
                 }), r.getString("evento"), r.getString("motivo"), r.getString("versao_regras"), r.getInt("quantidade"),
-                r.getBoolean("sem_resultado"));
+                r.getBoolean("sem_resultado"), mudancas(r.getString("mudancas")));
+    }
+
+    private List<Mudanca> mudancas(String guardadas) {
+        return guardadas == null ? List.of() : json.readValue(guardadas, new TypeReference<>() {
+        });
     }
 
     private static OffsetDateTime data(Instant instante) {
