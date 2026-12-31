@@ -8,9 +8,10 @@ source "$(dirname "${BASH_SOURCE[0]}")/partes.sh"
 cd "$(git rev-parse --show-toplevel)" || exit 1
 DESLOCA=${DESLOCA:-0}
 : "${EVALS_MODELO:?}" "${EVALS_RODADAS:?}"
-IFS= read -r ANTHROPIC_API_KEY
+IFS= read -r senha
+case $EVALS_MODELO in gemini-*) export GEMINI_API_KEY=$senha ;; *) export ANTHROPIC_API_KEY=$senha ;; esac
 while IFS=$'\t' read -r pasta _ porta; do export "$(variavel "$pasta")=http://localhost:$((porta + DESLOCA))"; done < <(partes)
-export ANTHROPIC_API_KEY EVALS_MODELO EVALS_RODADAS EVALS_SAIDA no_proxy=localhost NO_PROXY=localhost REINO=app$DESLOCA
+export EVALS_MODELO EVALS_RODADAS EVALS_SAIDA no_proxy=localhost NO_PROXY=localhost REINO=app$DESLOCA
 
 rm -rf .evals && mkdir .evals
 mediu=
