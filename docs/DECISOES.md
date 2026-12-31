@@ -392,3 +392,41 @@ No painel, os testes falharam antes do código. Na `central`, na `entrada` e no 
 - Se a `entrada` reiniciar com um acerto à espera, a reserva fica valendo como gasto até a meia-noite.
 - `GET /api/gastos` filtra por pessoa, mas ainda não há rota que sugira nomes: é da tela, na parte 2.
 - `scripts/produto.sh ataques` avisa que não pôde atacar `/modelo` nem `/interno/gastos`: nenhum pedido de fora entra nelas. Entrada estranha está nos testes de cada parte.
+
+## Parte 2: as telas do assistente e dos gastos
+
+### O crachá do assistente chega pela mesma volta do login
+O Keycloak já conhecia `/entrar/volta` para os dois identificadores, então não mudei `realm.json`. Quem tem sessão no painel e chega ali só pode estar trazendo o crachá do assistente. Se o login do Keycloak acabou, ou se é de outra pessoa, a sessão do painel também acaba, e a pessoa entra de novo. Fácil de desfazer: sim.
+
+### Os nomes das telas e "Ir para o início" são endereços comuns, e não `Link`
+Abrir o assistente pode passar pelo Keycloak, que é outro endereço, e a troca de tela por dentro do Next não segue até lá. A página inteira recarrega ao trocar de tela, em poucos milissegundos. Fácil de desfazer: sim.
+
+### `GET /api/gastos/pessoas`, na `central`
+O filtro de pessoa da tela de gastos precisa de sugestões, e a rota do histórico é só da auditoria. A nova sugere só quem já gastou: a gerência não precisa saber quem mais existe. Fácil de desfazer: sim.
+
+### O período "Hoje" no lugar de "Últimas 24 horas"
+Nos gastos, 1 dia é o dia do calendário, porque é assim que o teto recomeça. Os outros três períodos são os do histórico. Fácil de desfazer: sim.
+
+### Sem ação nenhuma, a tela diz "Nada foi feito no Porteiro com esta mensagem."
+É o que desmente a IA que diz "reembolsei" sem ter reembolsado. Aparece em toda mensagem sem ação, até num "olá". Fácil de desfazer: sim.
+
+### "E aquele reembolso?" mostra o pedido e o valor de antes
+A resposta do Porteiro sobre uma solicitação não traz os dois. A tela os pega da ação que a criou, que também veio dele. Se ela já saiu da conversa, aparece só "Reembolso" e a situação. Fácil de desfazer: sim.
+
+### A faixa "Modelo de demonstração" aparece depois da primeira resposta
+Antes dela, o `assistente` ainda não sabe com que modelo fala. Fácil de desfazer: sim.
+
+### `compose.yaml` ganhou o `URL_ASSISTENTE` do `painel`
+Até a parte 3 pôr o `assistente` ali, a tela dele diz "Assistente fora do ar", e as outras funcionam. Fácil de desfazer: sim.
+
+### Testes antigos que mudaram
+- `telas.test.tsx`: a Ana não vê mais "Sem telas nesta versão", porque o SPEC 4.8 a manda ao assistente. A mensagem continua provada com uma equipe sem telas e, em `entrar.sh`, com a Bia.
+- `_entrar.sh` traz também o crachá do assistente, para todos: assim os ataques provam que a Carla, o Diego e a Elisa são recusados mesmo com ele.
+
+### Limites conhecidos da parte 2
+- A porcentagem do teto usa o teto de agora, até nos dias antigos: a `central` não guarda o de cada dia.
+- Duas janelas lado a lado: a conversa de uma só aparece na outra quando se volta para ela, ou quando se manda algo.
+- Uma mensagem sem resposta, mandada de novo, usa o mesmo id. Se a página for recarregada antes disso e o `assistente` também tiver reiniciado, ela é outra mensagem, dentro dos limites.
+- Se outra pessoa entrou no Keycloak no mesmo navegador, a tela de login já vem com o nome dela: é preciso trocar de pessoa ali.
+- `scripts/produto.sh telas` não entra com login. As duas telas foram olhadas à mão, cheias e vazias, no claro, no escuro, no celular e numa janela de 900 px.
+- "Bloqueado enquanto o assistente responde" está em `assistente.test.tsx`, e não num roteiro, pelo mesmo motivo da parte 1.

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { GET as conversaDeNovo } from "@/app/assistente/conversa/route";
@@ -182,8 +182,11 @@ test("dois cliques em enviar mandam uma mensagem só, e o botão diz Respondendo
   await userEvent.type(campo(), "olá");
   const botao = screen.getByRole("button", { name: "Enviar" });
 
-  fireEvent.click(botao);
-  fireEvent.click(botao);
+  // Os dois antes de a tela se redesenhar, que é quando o botão ainda não está desligado.
+  act(() => {
+    botao.click();
+    botao.click();
+  });
   fireEvent.keyDown(campo(), { key: "Enter" });
 
   await waitFor(() => expect(mandadas()).toHaveLength(1));

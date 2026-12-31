@@ -86,9 +86,9 @@ export function Conversa({ inicial, hojeAoAbrir, recusa }: { inicial: Dita; hoje
         <p className="fraco">{usadoHoje(hoje)}</p>
       </div>
       {demonstracao && <Aviso calmo>Modelo de demonstração: ele só entende consultar um pedido, pedir um reembolso e ver uma solicitação.</Aviso>}
-      <ol className="conversa" role="log" aria-label="Conversa">
-        {mensagens.map((m) => <Fala key={m.id} mensagem={m} todas={todas} />)}
-      </ol>
+      <div role="log" aria-label="Conversa">
+        <ol className="conversa">{mensagens.map((m) => <Fala key={m.id} mensagem={m} todas={todas} />)}</ol>
+      </div>
       {mensagens.length === 0 && <Vazia aoEscolher={preenche} />}
       <div ref={fim} className="fim-da-conversa" />
       <div className="escrever">
