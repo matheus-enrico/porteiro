@@ -54,9 +54,9 @@ class PortaTests extends PorteiroTeste {
     @Test
     void cadaEquipeTemASuaTela() throws Exception {
         assertThat(telas("elisa", "direcao")).isEqualTo("[\"aprovacoes\"]");
-        assertThat(telas("carla", "auditoria")).isEqualTo("[\"historico\"]");
+        assertThat(telas("carla", "auditoria")).isEqualTo("[\"gastos\",\"historico\"]");
         assertThat(telas("diego", "seguranca")).isEqualTo("[\"bloqueios\"]");
-        assertThat(telas("ana", "suporte")).isEqualTo("[]");
+        assertThat(telas("ana", "suporte")).isEqualTo("[\"assistente\"]");
         JsonNode bia = json.readTree(painel("/api/eu", "bia").getContentAsString());
         assertThat(bia.path("aviso").asString()).isEqualTo("você não está em nenhuma equipe");
         assertThat(bia.path("telas").isEmpty()).isTrue();

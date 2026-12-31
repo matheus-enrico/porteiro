@@ -3,5 +3,6 @@
   {"pasta": "central", "linguagem": "java", "porta": 8080, "usa": ["postgres", "keycloak"]},
   {"pasta": "sala-pedidos", "linguagem": "go", "porta": 8081, "usa": ["postgres"]},
   {"pasta": "sala-reembolsos", "linguagem": "java", "porta": 8082, "usa": ["postgres"]},
+  {"pasta": "assistente", "linguagem": "python", "porta": 8083, "usa": ["keycloak"]},
   {"pasta": "painel", "linguagem": "nextjs", "porta": 3000, "usa": ["keycloak"]}
 ]

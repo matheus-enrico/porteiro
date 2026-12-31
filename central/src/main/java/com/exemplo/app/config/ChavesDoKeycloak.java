@@ -13,6 +13,7 @@ import com.nimbusds.jose.jwk.source.RateLimitReachedException;
 import com.nimbusds.jose.proc.SecurityContext;
 import com.nimbusds.jose.util.DefaultResourceRetriever;
 import java.io.IOException;
+import java.net.Proxy;
 import java.net.URI;
 import java.time.Duration;
 import java.util.List;
@@ -40,6 +41,7 @@ final class ChavesDoKeycloak {
     /** Pergunta ao Keycloak onde estão as chaves, e confere que quem respondeu é o emissor esperado. O endereço é por onde a central o acha. */
     static JWKSource<SecurityContext> de(String emissor, String endereco, Duration guardadas) throws IOException {
         DefaultResourceRetriever rede = new DefaultResourceRetriever(ESPERA_MS, ESPERA_MS, TAMANHO_MAXIMO);
+        rede.setProxy(Proxy.NO_PROXY); // nunca pelo proxy do computador: a chave trocada no caminho valeria como a certa
         Map<?, ?> anuncio = JsonMapper.shared().readValue(
                 rede.retrieveResource(URI.create(endereco + "/.well-known/openid-configuration").toURL()).getContent(), Map.class);
         if (!emissor.equals(anuncio.get("issuer")) || !(anuncio.get("jwks_uri") instanceof String chaves)) {

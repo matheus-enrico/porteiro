@@ -3,7 +3,7 @@
 aqui=$(dirname "$0")
 source "$aqui/_navega.sh" historico
 
-pedido=$("$aqui/_pedido.sh")
+pedido=$("$aqui/_pedido.sh" 200 219)
 "$aqui/_chama.sh" ana consultar_pedido "{\"pedido\":\"$pedido\"}" > /dev/null
 "$aqui/_reembolsa.sh" ana "$pedido" 10.00 > /dev/null
 for valor in 10.00 300.00 1500.00; do "$aqui/_reembolsa.sh" bruno "$pedido" $valor > /dev/null; done

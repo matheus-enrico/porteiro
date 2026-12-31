@@ -66,6 +66,7 @@ Uma portaria calma, em cinza quente e grafite, sem branco: a primeira coisa que 
 ## Peças
 
 - **Cabeçalho**: 60 px de altura. À esquerda, a porta em traço de 1,8 (20 px) e "Porteiro"; à direita, nome e equipe em texto suave e o botão "Sair", de 44 px. Igual em todas as telas.
+- **Troca de telas** (só em palavras): só para quem tem mais de uma. Os nomes ficam no cabeçalho, 32 px depois de "Porteiro", em 15 px; a tela atual em peso 600 e com uma linha de 2 px embaixo, as outras em texto suave. No celular, descem para uma segunda linha de 44 px.
 - **Botão**: 48 px de altura (54 px no celular). No destaque e em "Bloquear", 60 px (54 px no celular). Aprovar é cheio, em verde; Bloquear é cheio, em vermelho apagado; os outros têm só a borda de 1,5 px. Com o mouse em cima, clareia 12%.
 - **Aprovar e Negar**: separados por 48 px na fila e por 32 px no celular. No destaque do computador, um em cima do outro, com pelo menos 32 px entre eles.
 - **Campo**: pelo menos 48 px de altura, borda de 1 px, nome em cima e ajuda embaixo. Com o mouse, a borda fica da cor do texto.
@@ -98,6 +99,19 @@ Uma portaria calma, em cinza quente e grafite, sem branco: a primeira coisa que 
 - No computador: duas colunas, na proporção 1,15 para 0,95, com 48 px entre elas. À esquerda, "Bloquear agora" no bloco em destaque: tipo, alvo, motivo e botão. À direita, sem cartão, a quantidade de ativos em 80 px e a lista, com nome, situação, motivo, quem bloqueou e "Desbloquear", que abre o motivo obrigatório ali mesmo.
 - No celular: o formulário primeiro e a lista embaixo.
 - Vazia (só em palavras): "0" e "Ninguém está bloqueado", sem lista.
+
+**Assistente (Ana e Bruno)** (só em palavras):
+- Uma coluna de até 720 px, no meio. Em cima, o título "Assistente" e, à direita, "Hoje: 12.400 de 100.000 tokens", em texto suave. Com o modelo de demonstração, uma faixa de aviso diz isso.
+- A mensagem da pessoa fica à direita, em cartão. O texto da IA fica à esquerda, com a mesma borda tracejada do texto não conferido e "Escrito pela IA" em cima.
+- **O que foi feito** é o que mais aparece: um bloco em destaque por ação, com o valor em 38 px, o pedido e a situação escrita (concluído, aguardando aprovação, negado). Vem do Porteiro, e o bloco diz isso.
+- Embaixo, sempre à vista, o campo de escrever, de até 5 linhas, com "Enviar" ao lado. Enter envia, Shift+Enter quebra a linha. Enquanto espera, o botão diz "Respondendo". "Começar de novo" é um botão só com borda, perto do título.
+- Vazia: o bloco em destaque, como nas outras telas vazias, com "O que você precisa?" e três exemplos em que se clica para preencher o campo, sem enviar.
+- No celular, igual, com o campo preso embaixo.
+
+**Gastos (Carla e Bruno)** (só em palavras):
+- No bloco em destaque, os tokens de hoje de todas as pessoas, em 80 px, e quantas pessoas usaram. Ao lado, o teto por pessoa.
+- Embaixo, os filtros de período e de pessoa, iguais aos do histórico, e uma tabela: dia, pessoa, chamadas ao modelo, tokens e quanto do teto foi usado, com o número escrito e uma linha de 3 px, como a do relógio, na cor de espera a partir de 80%. "Estimado" escrito quando ainda não houve acerto.
+- No celular, cada linha vira um item de três linhas. Vazia: "Ninguém usou o assistente neste período".
 
 **Em todas** (só em palavras):
 - Carregando: o cabeçalho e o título aparecem logo, e o lugar do conteúdo fica reservado em cor de cartão, sem brilho passando.

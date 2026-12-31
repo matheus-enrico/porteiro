@@ -6,6 +6,7 @@ import com.exemplo.app.model.EntradaInvalida;
 import com.exemplo.app.model.Quem;
 import com.exemplo.app.model.SalaSemResposta;
 import com.exemplo.app.model.SemPermissao;
+import com.exemplo.app.model.TetoDoDia;
 import com.exemplo.app.service.FalhaService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
@@ -33,6 +34,9 @@ class ErrosController {
     /** Onde a rota de bloquear deixa o que leu: o corpo de um pedido só se lê uma vez. */
     static final String BLOQUEIO = "porteiro.bloqueio";
 
+    /** O campo que diz a outro programa por que não deu. */
+    static final String MOTIVO = "motivo";
+
     private final FalhaService falhas;
 
     ErrosController(FalhaService falhas) {
@@ -52,7 +56,15 @@ class ErrosController {
     @ExceptionHandler
     ProblemDetail permissao(SemPermissao e) {
         ProblemDetail corpo = problema(HttpStatus.FORBIDDEN, "Sem permissão", e.getMessage());
-        corpo.setProperty("bloqueada", e.bloqueada());
+        corpo.setProperty(MOTIVO, e.motivo().nome());
+        return corpo;
+    }
+
+    @ExceptionHandler
+    ProblemDetail teto(TetoDoDia e) {
+        ProblemDetail corpo = problema(HttpStatus.TOO_MANY_REQUESTS, "Limite do dia", e.getMessage());
+        corpo.setProperty(MOTIVO, "teto_do_dia");
+        corpo.setProperty("volta_em", e.voltaEm());
         return corpo;
     }
 

@@ -37,9 +37,9 @@ class SegurancaConfig {
                 .requestCache(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
-                        .requestMatchers("/mcp", "/mcp/**").hasRole("IA")
+                        .requestMatchers("/mcp", "/mcp/**", "/interno/gastos").hasRole("IA")
                         .requestMatchers("/api", "/api/**").hasRole("PAINEL")
-                        // O resto é /saude, /interno, que já exigiu a prova, ou não existe e responde 404.
+                        // O resto é /saude, /interno, que já exigiu a prova e só na reserva precisa da pessoa, ou não existe e responde 404.
                         .anyRequest().permitAll())
                 .exceptionHandling(e -> e.authenticationEntryPoint(recusa).accessDeniedHandler(recusa))
                 .oauth2ResourceServer(o -> o

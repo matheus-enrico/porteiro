@@ -4,8 +4,9 @@ import { Topo } from "@/components/Topo";
 import { naTabela, type Eu, type Pergunta } from "@/lib/historico";
 import { lerEu, type Falha } from "@/lib/servidor/central";
 import { fraseDaFalha } from "@/lib/servidor/recusa";
+import { telasDe } from "@/lib/telas";
 
-const LOGIN: Record<string, string> = { fora: "Login fora do ar. Tente entrar de novo daqui a pouco.", recusado: "O login não terminou. Entre de novo." };
+const LOGIN: Record<string, string> = { fora: "Login fora do ar. Tente entrar de novo daqui a pouco.", recusado: "O login não terminou. Entre de novo.", outra: "O login que voltou é de outra pessoa. Entre de novo." };
 
 function Entrar({ login }: { login?: string }) {
   return (
@@ -55,8 +56,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
   if (eu.tipo === "bloqueada" || (eu.tipo === "sem-sessao" && acesso === "bloqueado")) return <Bloqueada />;
   if (eu.tipo === "sem-sessao") return <Entrar login={typeof login === "string" ? naTabela(LOGIN, login) : undefined} />;
   if (eu.tipo !== "ok") return <Problema tipo={eu.tipo} />;
-  if (eu.dados.telas.includes("aprovacoes")) redirect("/aprovacoes");
-  if (eu.dados.telas.includes("historico")) redirect("/historico");
-  if (eu.dados.telas.includes("bloqueios")) redirect("/bloqueios");
+  const [primeira] = telasDe(eu.dados.telas);
+  if (primeira) redirect(primeira.endereco);
   return <SemTela eu={eu.dados} />;
 }

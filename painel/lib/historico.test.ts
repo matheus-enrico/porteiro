@@ -35,6 +35,10 @@ test.each(["toString", "constructor", "__proto__"])("%s, que todo objeto tem, n�
   expect(nomeDaIa(nome)).toBe(nome);
 });
 
+test("cada IA aparece pelo nome, e não pelo identificador", () => {
+  expect(["claude-code", "codex", "assistente"].map(nomeDaIa)).toEqual(["Claude Code", "Codex", "Assistente"]);
+});
+
 test("mudar um filtro volta à primeira página, e guarda os outros", () => {
   const filtros = filtrosDe({ dias: "30", pessoa: "bruno", antes: "77", pagina: "2", linha: "80" });
 

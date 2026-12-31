@@ -1,10 +1,15 @@
+import { chegaOCracha } from "@/lib/servidor/assistente";
 import { LoginForaDoAr, troca } from "@/lib/servidor/keycloak";
-import { abre, cookieDaSessao, gastaLogin, idDoCookie, loginComecado } from "@/lib/servidor/sessoes";
+import { abre, cookieDaSessao, gastaLogin, idDoCookie, loginComecado, usa } from "@/lib/servidor/sessoes";
 import { vaiPara } from "@/lib/servidor/respostas";
 
 export async function GET(pedido: Request) {
   const pergunta = new URL(pedido.url).searchParams;
-  const login = loginComecado(await idDoCookie());
+  const id = await idDoCookie();
+  const sessao = usa(id);
+  // Quem já entrou só volta do Keycloak com o crachá do assistente. O endereço é o mesmo dos dois logins.
+  if (sessao) return chegaOCracha(id, sessao, pergunta);
+  const login = loginComecado(id);
   const codigo = pergunta.get("code");
   if (!login || !codigo || pergunta.get("state") !== login.state) return vaiPara("/?login=recusado");
   try {

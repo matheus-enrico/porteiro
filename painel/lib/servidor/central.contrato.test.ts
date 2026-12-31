@@ -4,7 +4,8 @@ import { beforeAll, expect, test, vi } from "vitest";
 import type { LinhaDoHistorico } from "@/lib/historico";
 import type { Solicitacao } from "@/lib/aprovacoes";
 import type { Bloqueio } from "@/lib/bloqueios";
-import { bloqueia, desbloqueia, lerBloqueios, lerCaminho, lerEu, lerHistorico, lerSolicitacoes, resolveSolicitacao, sugereAlvos, sugerePessoas } from "./central";
+import type { Gasto } from "@/lib/gastos";
+import { bloqueia, desbloqueia, lerBloqueios, lerCaminho, lerEu, lerGastoDeHoje, lerGastos, lerHistorico, lerSolicitacoes, resolveSolicitacao, sugereAlvos, sugerePessoas, sugereQuemGastou } from "./central";
 import { abre } from "./sessoes";
 
 const navegador = vi.hoisted(() => ({ cookie: "" }));
@@ -28,7 +29,7 @@ beforeAll(() => {
 }, 30_000);
 
 test("diz quem é a pessoa e que telas ela tem", async () => {
-  expect(await lerEu()).toEqual({ tipo: "ok", dados: { pessoa: "carla", nome: "Carla Pinto", equipe: "auditoria", telas: ["historico"], aviso: null } });
+  expect(await lerEu()).toEqual({ tipo: "ok", dados: { pessoa: "carla", nome: "Carla Pinto", equipe: "auditoria", telas: ["gastos", "historico"], aviso: null } });
 });
 
 test("a linha do histórico traz cada campo que a tela mostra", async () => {
@@ -42,7 +43,7 @@ test("a linha do histórico traz cada campo que a tela mostra", async () => {
     motivo: expect.stringContaining("Passa de 200,00 €"), versaoRegras: expect.any(String), quantidade: 1, resultadoDesconhecido: false,
   } satisfies Record<keyof LinhaDoHistorico, unknown>);
   expect(Number.isNaN(Date.parse(linha.quando))).toBe(false);
-  expect(pagina).toMatchObject({ maisNovas: false, maisAntigas: expect.any(Boolean), ias: ["claude-code", "codex"], fuso: "Europe/Lisbon" });
+  expect(pagina).toMatchObject({ maisNovas: false, maisAntigas: expect.any(Boolean), ias: ["assistente", "claude-code", "codex"], fuso: "Europe/Lisbon" });
   expect(pagina.ferramentas).toEqual(expect.arrayContaining(["consultar_pedido", "reembolsar_pedido"]));
 });
 
@@ -70,6 +71,23 @@ test("quem não é da auditoria recebe sem permissão", async () => {
 
   expect((await lerHistorico(new URLSearchParams({ dias: "7" }))).tipo).toBe("sem-permissao");
 });
+
+test("os gastos trazem cada campo que a tela mostra", async () => {
+  roteiro("_conversa", "marta", "olá");
+  entra("carla");
+  const numero = expect.any(Number);
+
+  const lido = await lerGastos(new URLSearchParams({ dias: "1", pessoa: "marta" }));
+  expect(lido).toEqual({ tipo: "ok", dados: { linhas: [expect.anything()], mais: false, teto: 100000, hoje: { tokens: numero, pessoas: numero }, fuso: "Europe/Lisbon" } });
+  expect(lido.tipo === "ok" && lido.dados.linhas[0]).toEqual({
+    dia: expect.stringMatching(/^\d{4}-\d\d-\d\d$/), pessoa: "marta", nome: "Marta Sá", equipe: "gerencia", chamadas: numero, tokens: numero, estimado: false,
+  } satisfies Record<keyof Gasto, unknown>);
+  expect(await sugereQuemGastou("mar")).toEqual({ tipo: "ok", dados: [{ pessoa: "marta", nome: "Marta Sá", equipe: "gerencia" }] });
+  expect((await lerGastoDeHoje()).tipo).toBe("sem-permissao");
+
+  entra("marta");
+  expect(await lerGastoDeHoje()).toEqual({ tipo: "ok", dados: { tokens: numero, teto: 100000, estimado: false, voltaEm: expect.any(String) } });
+}, 30_000);
 
 test("a solicitação traz cada campo que a tela mostra, e aprovar e negar respondem", async () => {
   const pede = (pedido: string) =>

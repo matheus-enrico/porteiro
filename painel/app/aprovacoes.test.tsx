@@ -168,7 +168,7 @@ test("central parada ao aprovar: nada aparece como feito, e dá para tentar de n
 });
 
 test.each([
-  [{ bloqueada: true }, 403, "/?acesso=bloqueado"],
+  [{ motivo: "pessoa_bloqueada" }, 403, "/?acesso=bloqueado"],
   [{}, 401, "/"],
 ])("quem perdeu o acesso sai da tela", async (corpo, codigo, destino) => {
   responde({ [`/api/solicitacoes/${UM}/aprovar`]: () => json(corpo, codigo) });
@@ -254,7 +254,7 @@ test("com muitas, a lista vem em páginas", async () => {
 });
 
 test("a central decide quem abre a tela, e parada mantém o título", async () => {
-  responde({ "/api/solicitacoes": () => json({ bloqueada: false }, 403) });
+  responde({ "/api/solicitacoes": () => json({ motivo: "sem_permissao" }, 403) });
   await expect(abre()).rejects.toMatchObject({ digest: "NEXT_HTTP_ERROR_FALLBACK;403" });
 
   responde({ "/api/solicitacoes": () => json({}, 503) });

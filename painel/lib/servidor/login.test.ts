@@ -178,11 +178,21 @@ test("a sessão termina com 8 horas, mesmo em uso", async () => {
 
 test("pessoa bloqueada perde a sessão na hora", async () => {
   await entra();
-  responde({ "/api/eu": () => json({ detail: "bloqueada", bloqueada: true }, 403) });
+  responde({ "/api/eu": () => json({ detail: "bloqueada", motivo: "pessoa_bloqueada" }, 403) });
   expect((await lerEu()).tipo).toBe("bloqueada");
 
   responde({ "/api/eu": () => json(eu()) });
   expect((await lerEu()).tipo).toBe("sem-sessao");
+});
+
+test("com a IA bloqueada, a pessoa continua no painel", async () => {
+  await entra();
+  for (const motivo of ["ia_bloqueada", "ferramenta_bloqueada", "sem_permissao"]) {
+    responde({ "/api/eu": () => json({ detail: "não pode", motivo }, 403) });
+    expect(await lerEu()).toEqual({ tipo: "sem-permissao", detalhe: "não pode" });
+  }
+  responde({ "/api/eu": () => json(eu()) });
+  expect((await lerEu()).tipo).toBe("ok");
 });
 
 test("sair encerra aqui e no Keycloak", async () => {

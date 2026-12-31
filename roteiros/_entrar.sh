@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
 # Escreve os cabeçalhos que identificam a pessoa. Uso: _entrar.sh carla (pelo painel: crachá do painel e cookie) | _entrar.sh ana-ia (pelo Claude Code)
+# _entrar.sh ana-as (crachá que o painel pede para falar com o assistente)
 set -euo pipefail
 aqui=$(dirname "$0")
 if [[ $1 == *-ia ]]; then
   echo "Authorization: Bearer $("$aqui/_cracha.sh" "${1%-ia}" claude-code)"
+  exit
+fi
+if [[ $1 == *-as ]]; then
+  echo "Authorization: Bearer $("$aqui/_cracha.sh" "${1%-as}" assistente)"
   exit
 fi
 echo "Authorization: Bearer $("$aqui/_cracha.sh" "$1" painel)"
@@ -28,6 +33,9 @@ def destino(endereco, corpo=None):
 formulario = html.unescape(re.search(r'action="([^"]+)"', navega.open(destino(painel + "/entrar"), timeout=20).read().decode())[1])
 fim = destino(destino(formulario, urllib.parse.urlencode({"username": pessoa, "password": pessoa}).encode()))
 if fim != painel + "/": sys.exit(f"o login acabou em {fim}")
+# Busca também, sem tela, o crachá com que o painel fala com o assistente. Vai para todos: quem não tem a tela tem de ser recusado mesmo com ele.
+fim = destino(destino(destino(painel + "/assistente/entrar")))
+if fim != painel + "/assistente": sys.exit(f"o login do assistente acabou em {fim}")
 print("Cookie: sessao=" + next(c.value for c in guarda if c.name == "sessao"))
 # Todo navegador diz de que site veio um POST. Sem isto, o painel recusaria pelo site, e não pela pessoa.
 print("Origin: " + painel)

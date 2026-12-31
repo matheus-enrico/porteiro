@@ -63,7 +63,7 @@ class BloquearTests extends PorteiroTeste {
         String id = bloqueio("pessoa", bruno);
 
         assertThat(mensagem(reembolsa(gerente(bruno), pedido, "10.00"))).isEqualTo("você está bloqueado pela segurança");
-        assertThat(corpo(painel("/api/eu", bruno, "gerencia"), 403).path("bloqueada").asBoolean()).isTrue();
+        assertThat(corpo(painel("/api/eu", bruno, "gerencia"), 403).path("motivo").asString()).isEqualTo("pessoa_bloqueada");
         // O que já foi concluído não é desfeito.
         assertThat(reembolsosPagos(bruno)).isEqualTo(1);
         JsonNode b = naLista(id);

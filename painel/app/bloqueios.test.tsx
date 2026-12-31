@@ -188,7 +188,7 @@ test.each([
 
 test.each([
   ["sessão encerrada", 401, {}, "/"],
-  ["Diego foi bloqueado", 403, { bloqueada: true }, "/?acesso=bloqueado"],
+  ["Diego foi bloqueado", 403, { motivo: "pessoa_bloqueada" }, "/?acesso=bloqueado"],
 ])("%s: sai da tela", async (_, codigo, corpo, destino) => {
   recusaAoBloquear(() => json(corpo, codigo));
   await abre();

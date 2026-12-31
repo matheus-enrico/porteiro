@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 # Confere, de fora, o projeto que "docker compose up" deixou no ar (docs/SPEC.md, 4.11): portas, senhas, isolamento, bancos separados,
-# dados guardados, e o caminho do Bruno e da Elisa. Diz o que falhou. Leva cerca de 1 minuto.
+# dados guardados, e o caminho do Bruno e da Elisa. Diz o que falhou. Leva pouco mais de 1 minuto.
 # Uso: provas/compose.sh     na pasta do projeto, já no ar. Precisa também de jq, curl e python3.
 # No meio, derruba e sobe de novo o projeto, sem apagar nada. O "down -v" é provado num projeto à parte, só com o banco.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 unset KEYCLOAK_ISSUER # quem diz onde entrar é a entrada, como para uma IA
 export NO_PROXY=localhost,127.0.0.1 no_proxy=localhost,127.0.0.1
-PROGRAMAS="central entrada painel sala-pedidos sala-reembolsos"
+PROGRAMAS="assistente central entrada painel sala-pedidos sala-reembolsos"
 SERVICOS="$PROGRAMAS postgres keycloak"
 OUTRO="porteiro-prova-$$"
 pasta=$(mktemp -d)
-trap 'docker compose -p "$OUTRO" down -v > /dev/null 2>&1; rm -rf "$pasta"' EXIT
+trap 'docker rm -f "$OUTRO-entrada" > /dev/null 2>&1; docker compose -p "$OUTRO" down -v > /dev/null 2>&1; rm -rf "$pasta"' EXIT
 
 # As conferências não dependem umas das outras: correm juntas, e "espera" mostra os resultados em ordem.
 erros=0 quantas=0
@@ -69,7 +69,7 @@ sem_poder() { # os contêineres do projeto e o que cada um tem a mais do que dev
 }
 de_dentro() { # o mesmo, visto por quem está lá dentro
   local servico
-  for servico in central painel sala-reembolsos; do
+  for servico in assistente central painel sala-reembolsos; do
     [ "$(c exec -T "$servico" id -u)" != 0 ] || echo "$servico roda como root"
     ! c exec -T "$servico" sh -c 'echo x > /app/x' 2> /dev/null || echo "$servico escreveu em /app"
   done
@@ -83,17 +83,32 @@ sem_docker() {
 # As senhas ficam só num arquivo que some no fim. Nunca aparecem na tela nem na linha de um comando.
 c exec -T postgres sh -c 'for f in /segredos/*; do cat "$f"; echo; done' > "$pasta/senhas"
 c exec -T keycloak cat /segredos/administrador >> "$pasta/senhas"; echo >> "$pasta/senhas"
+# A chave do Gemini, se a pessoa pôs uma, é procurada nos mesmos lugares.
+cp "$pasta/senhas" "$pasta/segredos"
+[ ! -s chave/gemini ] || tr -d '[:space:]' < chave/gemini >> "$pasta/segredos"
 senhas_boas() {
   [ "$(grep -cE '^[A-Za-z0-9]{30,}$' "$pasta/senhas")" = 5 ] && [ "$(sort -u "$pasta/senhas" | wc -l)" -eq 5 ] || echo "esperava 5 senhas longas e diferentes"
 }
 senhas_escondidas() {
   local imagem
-  ! grep -qFf "$pasta/senhas" "$pasta/definicoes.json" || echo "há senha em docker inspect"
+  ! grep -qFf "$pasta/segredos" "$pasta/definicoes.json" || echo "há senha em docker inspect"
   for imagem in $(jq -r '.[].Image' "$pasta/definicoes.json" | sort -u); do
-    ! { docker image inspect "$imagem"; docker history --no-trunc "$imagem"; } | grep -qFf "$pasta/senhas" || echo "há senha na imagem $imagem"
+    ! { docker image inspect "$imagem"; docker history --no-trunc "$imagem"; } | grep -qFf "$pasta/segredos" || echo "há senha na imagem $imagem"
   done
-  ! c logs --no-color 2> /dev/null | grep -qFf "$pasta/senhas" || echo "há senha nos logs"
-  ! git grep -qFf "$pasta/senhas" 2> /dev/null || echo "há senha no Git"
+  ! c logs --no-color 2> /dev/null | grep -qFf "$pasta/segredos" || echo "há senha nos logs"
+  ! git grep -qFf "$pasta/segredos" 2> /dev/null || echo "há senha no Git"
+}
+chave_escondida() { # com uma chave inventada, numa entrada à parte. Ela só fala com o Google quando alguém pergunta algo.
+  local inventada=AIzaInventadaPelaProva$RANDOM$RANDOM id
+  jq -r '.[] | .Config.Labels["com.docker.compose.service"] as $s | .Mounts[] | select(.Source | endswith("/chave")) | "\($s) \(.RW)"' "$pasta/definicoes.json" | diff - <(echo "entrada false")
+  mkdir "$pasta/chave" && echo "$inventada" > "$pasta/chave/gemini" && chmod 755 "$pasta/chave" && chmod 644 "$pasta/chave/gemini"
+  id=$(docker run -d --name "$OUTRO-entrada" --network none -v "$pasta/chave:/chave:ro" -e GEMINI_API_KEY_ARQUIVO=/chave/gemini -e KEYCLOAK_ISSUER=http://x -e URL_ENTRADA=http://x \
+    -e URL_CENTRAL=http://x -e URL_ASSISTENTE=http://x "$(docker inspect -f '{{.Image}}' "$(id_de entrada)")")
+  sleep 2
+  [ "$(docker inspect -f '{{.State.Running}}' "$id")" = true ] || { echo "a entrada não subiu com a chave"; docker logs "$id" 2>&1 | grep -vF "$inventada" | tail -3; }
+  ! { docker inspect "$id"; docker logs "$id" 2>&1; } | grep -qF "$inventada" || echo "a chave aparece"
+  ! git check-ignore -q chave/gemini && echo "o Git não ignora chave/gemini"
+  docker rm -f "$id" > /dev/null
 }
 cada_um_a_sua() {
   jq -r '.[] | .Config.Labels["com.docker.compose.service"] as $s | select($s != "segredos") | .Mounts[] | select(.Name // "" | test("segredos")) | "\($s) \(.Name | sub("^.*_segredos-"; "")) \(.RW)"' "$pasta/definicoes.json" |
@@ -108,7 +123,7 @@ Promise.all(alvos.map(async ([nome, host, porta]) => ((porta === "dns" ? await d
 node=$(docker inspect -f '{{.Image}}' "$(id_de painel)")
 alcanca() { # alcanca <de qual serviço>: escreve quem ele alcança, por nome e por cada endereço
   {
-    jq -r --argjson p '{"central":8080,"entrada":8089,"painel":3000,"sala-pedidos":8081,"sala-reembolsos":8082,"postgres":5432,"keycloak":8080}' '
+    jq -r --argjson p '{"assistente":8083,"central":8080,"entrada":8089,"painel":3000,"sala-pedidos":8081,"sala-reembolsos":8082,"postgres":5432,"keycloak":8080}' '
       .[] | .Config.Labels["com.docker.compose.service"] as $s | select($p[$s]) | ($s, (.NetworkSettings.Networks[].IPAddress | select(. != ""))) | "\($s) \(.) \($p[$s])"' "$pasta/definicoes.json"
     printf 'internet 1.1.1.1 443\ninternet 8.8.8.8 53\ninternet example.com 443\ninternet example.com dns\n'
     docker network inspect $(docker network ls -q --filter "label=com.docker.compose.project=$projeto") | jq -r '.[].IPAM.Config[]?.Gateway // empty' |
@@ -157,6 +172,20 @@ caminho() { # Bruno pede, Elisa aprova no painel, e o Bruno fica sabendo. Deixa 
   echo "$solicitacao" > "$pasta/solicitacao"
   situacao_da_solicitacao
 }
+conversa() { # como o navegador faria: o assistente não atende fora do Docker
+  local bruno ana pedido dito
+  pedido=$(roteiros/_pedido.sh)
+  bruno=$(roteiros/_entrar.sh bruno | grep '^Cookie: ') ana=$(roteiros/_entrar.sh ana | grep '^Cookie: ')
+  manda() { # manda <cookie>
+    jq -nc --arg id "$(novo_id)" --arg texto "reembolse 5 € do pedido $pedido, veio com defeito" '$ARGS.named' |
+      curl -s -m 65 "$URL_PAINEL/assistente/mensagens" -H "$1" -H "Origin: $URL_PAINEL" -H 'Content-Type: application/json' -d @-
+  }
+  dito=$(manda "$bruno")
+  jq -e '[.. | objects | select(.ferramenta? == "reembolsar_pedido") | .resultado] | any(. == "concluído" or . == "aguardando")' <<< "$dito" > /dev/null || echo "o reembolso do Bruno: ${dito:0:300}"
+  [ -s chave/gemini ] || jq -e '[.. | objects | .demonstracao?] | any(. == true)' <<< "$dito" > /dev/null || echo "sem chave, não respondeu o modelo de demonstração"
+  dito=$(manda "$ana")
+  jq -e '[.. | objects | select(.ferramenta? == "reembolsar_pedido") | .resultado] | all(. == "negado")' <<< "$dito" > /dev/null || echo "o reembolso da Ana: ${dito:0:300}"
+}
 situacao_da_solicitacao() {
   local visto
   visto=$(roteiros/_chama.sh bruno ver_solicitacao "{\"solicitacao\":\"$(cat "$pasta/solicitacao")\"}" | texto)
@@ -185,13 +214,16 @@ confere "nenhum programa alcança o Docker" sem_docker
 confere "as senhas nasceram, longas e diferentes" senhas_boas
 confere "nenhuma senha em docker inspect, imagem, log ou Git" senhas_escondidas
 confere "cada programa recebe só a própria senha" cada_um_a_sua
+confere "a chave do Gemini só chega à entrada, e não aparece em docker inspect nem no log" chave_escondida
 confere "a sala-pedidos só alcança a central e o banco" so_alcanca sala-pedidos "central postgres sala-pedidos"
 confere "a sala-reembolsos só alcança a central e o banco" so_alcanca sala-reembolsos "central postgres sala-reembolsos"
 # Sem isto, uma sonda quebrada diria que está tudo isolado.
-confere "a mesma sonda, na central, alcança todos os programas" so_alcanca central "central entrada keycloak painel postgres sala-pedidos sala-reembolsos"
+confere "a mesma sonda, na central, alcança todos com quem ela fala" so_alcanca central "central entrada keycloak postgres sala-pedidos sala-reembolsos"
+confere "o assistente só alcança a entrada e o Keycloak" so_alcanca assistente "assistente entrada keycloak"
 confere "no PostgreSQL, ninguém abre o banco de outro" bancos_separados
 confere "outro projeto nasce com outras senhas, e down -v apaga tudo" outro_computador
 confere "o Bruno consulta e reembolsa, a Elisa aprova, e o Bruno fica sabendo" caminho
+confere "o Bruno conversa no painel, o assistente reembolsa, e a Ana é negada" conversa
 espera
 confere "parar e subir de novo guarda os dados e as senhas" volta_igual
 espera

@@ -38,7 +38,18 @@ func Novas(banco Banco, pedidos Pedidos, porteiro Porteiro) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /saude", saude(banco))
 	mux.HandleFunc("GET /pedidos/{numero}", soComProva(porteiro, pedido(pedidos)))
-	return http.MaxBytesHandler(mux, tamanhoMaximo)
+	return ateOTamanho(mux)
+}
+
+// ateOTamanho recusa pelo tamanho declarado, sem ler nada. A central sempre o declara: sem ele, também é recusado.
+func ateOTamanho(depois http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.ContentLength < 0 || r.ContentLength > tamanhoMaximo {
+			recusar(w, http.StatusRequestEntityTooLarge, "o corpo passa de 64 KB, ou não diz o tamanho")
+			return
+		}
+		depois.ServeHTTP(w, r)
+	})
 }
 
 func saude(banco Banco) http.HandlerFunc {

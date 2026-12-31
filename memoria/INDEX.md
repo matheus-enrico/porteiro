@@ -6,6 +6,7 @@
 
 ## Só quando a tarefa envolver...
 - arquitetura.md — camadas e módulos (nova funcionalidade, refatoração)
+- python.md — como escrever, testar e organizar a parte em python
 - go.md — como escrever, testar e organizar a parte em go
 - go-banco.md — tabelas, migrações e testes com banco na parte em go
 - keycloak.md — login, tokens e permissões

@@ -10,7 +10,9 @@ const CIFRA = "aes-256-gcm";
 const [TAMANHO_DO_IV, TAMANHO_DO_SELO] = [12, 16];
 
 export type Entrando = { state: string; prova: string; criada: number };
-export type Sessao = { crachas: Crachas; criada: number; usada: number; renovando?: Promise<void> };
+export type Guardado = { crachas: Crachas; renovando?: Promise<void> };
+/** O crachá do painel, e o do assistente depois que a pessoa abre aquela tela. `pedindo`: a ida ao Keycloak para buscá-lo. */
+export type Sessao = Guardado & { criada: number; usada: number; assistente?: Guardado; pedindo?: { state: string; prova: string } };
 
 // O Next monta páginas e rotas em pacotes separados: só o globalThis é o mesmo para todos.
 // Fica só na memória, de propósito: reiniciar o painel pede novo login.

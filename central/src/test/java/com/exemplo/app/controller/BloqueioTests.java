@@ -69,6 +69,26 @@ class BloqueioTests extends PorteiroTeste {
     }
 
     @Test
+    void aListaSoTrazOQueNaoEstaBloqueado() throws Exception {
+        String bruno = pessoaNova("bruno");
+        // Um nome igual em outro tipo não esconde nada.
+        bloqueia("ferramenta", bruno);
+        assertThat(mcp(gerente(bruno), LISTA).getContentAsString()).contains("consultar_pedido", "reembolsar_pedido", "ver_solicitacao");
+        try {
+            bloqueia("ferramenta", "reembolsar_pedido");
+            assertThat(mcp(gerente(bruno), LISTA).getContentAsString()).contains("consultar_pedido", "ver_solicitacao").doesNotContain("reembolsar_pedido");
+        } finally {
+            desbloqueia("reembolsar_pedido");
+        }
+        try {
+            bloqueia("ia", "claude-code");
+            assertThat(mcp(gerente(bruno), LISTA).getContentAsString()).contains("\"tools\":[]");
+        } finally {
+            desbloqueia("claude-code");
+        }
+    }
+
+    @Test
     void pessoaBloqueadaPerdeOPainel() throws Exception {
         String carla = pessoaNova("carla");
         assertThat(painel("/api/eu", carla, "auditoria").getStatus()).isEqualTo(200);
@@ -76,7 +96,7 @@ class BloqueioTests extends PorteiroTeste {
         for (String rota : List.of("/api/eu", "/api/historico", "/api/historico/1", "/api/historico/pessoas")) {
             var resposta = painel(rota, carla, "auditoria");
             assertThat(resposta.getStatus()).as(rota).isEqualTo(403);
-            assertThat(json.readTree(resposta.getContentAsString()).path("bloqueada").asBoolean()).isTrue();
+            assertThat(json.readTree(resposta.getContentAsString()).path("motivo").asString()).isEqualTo("pessoa_bloqueada");
         }
     }
 

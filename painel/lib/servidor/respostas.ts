@@ -7,3 +7,5 @@ export function mesmoSite(pedido: Request) {
   const origem = pedido.headers.get("origin");
   return origem !== null && URL.canParse(origem) && new URL(origem).host === pedido.headers.get("host");
 }
+
+export const responde = (dados: object) => Response.json(dados, { headers: { "Cache-Control": "no-store" } });

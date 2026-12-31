@@ -332,3 +332,217 @@ Nenhuma reprovou a entrega.
 - **Histórico.** Na tela, "Chamada" aparece vazio nas recusas, e o id do pagamento não vem na resposta.
 - `ProvaDaEntradaService` e `ProvaService` são quase iguais, em programas separados: conserto em um precisa ir ao outro.
 - `SolicitacaoTests` está com 393 linhas, e o limite é 400: teste novo vai em outra classe.
+
+# Entrega 3
+
+## Parte 1: o assistente trabalha
+
+### Dependências novas no `assistente`: `httpx` e `pyjwt[crypto]`
+A primeira fala com a `entrada` e o Keycloak. A segunda confere o crachá e assina a prova: fazer isso à mão seria pior. A `entrada` e a `central` não ganharam nenhuma. Fácil de desfazer: sim.
+
+### A prova do `assistente` usa a curva P-384
+As varreduras recusam a P-256 em Python, e a chave é nova, sem ninguém antigo para acompanhar. A `entrada` só aceita ES384 dele. As provas da `entrada` e da `central` continuam em ES256. Fácil de desfazer: sim.
+
+Três testes escritos nesta parte mudaram com o conserto das varreduras:
+- `imitacoes_do_modelo_test.go` e `modelo_test.go`, da `entrada`: a prova que tem de ser aceita passou de ES256 com SHA-256 para ES384 com SHA-384. O teste antigo não estava errado quanto ao produto: ele fixava um algoritmo que o SPEC não pede. `docs/SPEC.md`, linha 397, seção 6: "A prova é um token assinado por quem chama, com uma chave que nasce quando o programa sobe e nunca sai dele: não há senha para guardar. Diz quem chama e para quem é, e vale 30 segundos." O ES256 vinha de `docs/ARQUITETURA.md`, corrigido no mesmo commit. Voltar a ele traria de volta a curva que a varredura recusa. O que era cobrado continua cobrado (assinatura, chave, prazo, quem chama e para quem), e há um caso a mais: a prova em ES256 feita com a chave certa é recusada.
+- `test_crachas.py`, do `assistente`: o caso do crachá sem assinatura, só com `azp` igual a `assistente`, estava certo e voltou, montado sem segredo nenhum. O que o substituiu, certo em tudo menos na assinatura, ficou também.
+
+### O campo `bloqueada` virou `motivo`
+Todo 403 da `central` diz `pessoa_bloqueada`, `ia_bloqueada`, `ferramenta_bloqueada` ou `sem_permissao`, e o painel só encerra a sessão no primeiro. O campo antigo saiu: dois dizendo a mesma coisa um dia discordariam. Fácil de desfazer: sim.
+
+### Todo gasto nasce na `entrada`
+O id da reserva é dela, e o acerto que não chegou fica na memória dela e vai de novo a cada 10 segundos. Uma pergunta que o modelo recusou volta inteira em tokens, mas conta como chamada na tela de gastos. Fácil de desfazer: sim.
+
+### As recusas do modelo entram no histórico pela conta que já existia
+Limite do dia, pessoa ou IA bloqueada e pedido sem a prova do `assistente` são somados por minuto na `entrada`, como os da frequência. Fácil de desfazer: sim.
+
+### Reembolso negado na repetição continua "sem resposta"
+Quem é bloqueado depois de uma resposta perdida recebe "negado" sem ninguém olhar se o primeiro pagamento saiu. Por isso só um "concluído" ou "aguardando" esclarece, e até lá o mesmo pedido e valor usam o mesmo id, mesmo depois de "Começar de novo". Fácil de desfazer: não, porque é o que impede pagar duas vezes.
+
+### Nenhum reembolso começa com menos de 17,5 segundos de sobra
+Dos 60 segundos da mensagem, é o que se gasta para pedir, esperar e repetir. Começado depois disso, a pessoa não saberia no que deu. O assistente para antes e diz que não terminou. Fácil de desfazer: sim.
+
+### Bloqueado antes de tudo, a mensagem é recusada; no meio, ela para com um aviso
+Sem nada feito, a rota responde 403 com o motivo, e a mensagem não fica na conversa. Se algo já foi feito, responde 200, com o que foi feito e o aviso. Fácil de desfazer: sim.
+
+### `demonstracao` é nulo até a primeira resposta
+O `assistente` só sabe com que modelo fala depois de perguntar. A tela da parte 2 decide o que mostrar antes disso. Fácil de desfazer: sim.
+
+### Pessoa nova no Keycloak: Vera, da gerência
+O roteiro do teto gasta o dia inteiro dela, sem fazer falta aos outros. Fácil de desfazer: sim.
+
+### `compose.yaml` ganhou só o `URL_ASSISTENTE` da `entrada`
+Sem ele, ela não sobe. O serviço do `assistente` é da parte 3: até lá, no Docker Compose, ninguém conversa, e o resto funciona. Fácil de desfazer: sim.
+
+### Testes antigos que mudaram
+- `BloquearTests`, `BloqueioTests`, `SegurancaAprovacaoTests` e `SolicitacaoTests`: `bloqueada` virou `motivo`, com os mesmos códigos.
+- `LoginTests`, `PortaTests` e o contrato do painel: a Carla ganhou a tela `gastos`, a Ana, a do assistente, e a lista de IAs ganhou `assistente`, como o SPEC pede.
+- `LeitorDeRegrasTests`: o número das linhas com erro mudou, porque o arquivo de regras cresceu.
+- `historico.sh` e a peça `_exemplos.sh` sorteiam pedidos de uma faixa só deles. `reembolsar.sh` falhou uma vez porque caiu num pedido que já tinha 300 € de outro roteiro.
+
+### Ordem dos testes
+No painel, os testes falharam antes do código. Na `central`, na `entrada` e no `assistente`, boa parte só rodou depois dele. Para compensar, estraguei defesas de propósito, uma por vez: 3 na `central`, 11 na `entrada` e 15 no `assistente`. Os testes pegaram 27. Das outras duas, uma mostrou um caso sem teste (chamadas demais no meio de um reembolso sem resposta), que ganhou o seu, e a outra, uma condição que nunca acontecia, que saiu.
+
+### Caminhos cruzados sem roteiro
+"Bloqueado enquanto o assistente responde" precisa parar a resposta no meio, e um roteiro só fala de fora: está em `test_paradas.py`. O roteiro `assistente-bloqueio.sh` prova a mensagem seguinte.
+
+### Limites conhecidos da parte 1
+- O Gemini de verdade não foi chamado: daqui não se alcança o Google, e não há chave. O formato segue a documentação lida em 2026-12-31.
+- Se o `assistente` reiniciar com um reembolso sem resposta, ele esquece o id. A `central` esclarece aquele pagamento sozinha, mas um pedido novo com o mesmo valor é outro reembolso, dentro dos limites.
+- Se a `entrada` reiniciar com um acerto à espera, a reserva fica valendo como gasto até a meia-noite.
+- `GET /api/gastos` filtra por pessoa, mas ainda não há rota que sugira nomes: é da tela, na parte 2.
+- `scripts/produto.sh ataques` avisa que não pôde atacar `/modelo` nem `/interno/gastos`: nenhum pedido de fora entra nelas. Entrada estranha está nos testes de cada parte.
+
+## Parte 2: as telas do assistente e dos gastos
+
+### O crachá do assistente chega pela mesma volta do login
+O Keycloak já conhecia `/entrar/volta` para os dois identificadores, então não mudei `realm.json`. Quem tem sessão no painel e chega ali só pode estar trazendo o crachá do assistente. Se o login do Keycloak acabou, ou se é de outra pessoa, a sessão do painel também acaba, e a pessoa entra de novo. Fácil de desfazer: sim.
+
+### Os nomes das telas e "Ir para o início" são endereços comuns, e não `Link`
+Abrir o assistente pode passar pelo Keycloak, que é outro endereço, e a troca de tela por dentro do Next não segue até lá. A página inteira recarrega ao trocar de tela, em poucos milissegundos. Fácil de desfazer: sim.
+
+### `GET /api/gastos/pessoas`, na `central`
+O filtro de pessoa da tela de gastos precisa de sugestões, e a rota do histórico é só da auditoria. A nova sugere só quem já gastou: a gerência não precisa saber quem mais existe. Fácil de desfazer: sim.
+
+### O período "Hoje" no lugar de "Últimas 24 horas"
+Nos gastos, 1 dia é o dia do calendário, porque é assim que o teto recomeça. Os outros três períodos são os do histórico. Fácil de desfazer: sim.
+
+### Sem ação nenhuma, a tela diz "Nada foi feito no Porteiro com esta mensagem."
+É o que desmente a IA que diz "reembolsei" sem ter reembolsado. Aparece em toda mensagem sem ação, até num "olá". Fácil de desfazer: sim.
+
+### "E aquele reembolso?" mostra o pedido e o valor de antes
+A resposta do Porteiro sobre uma solicitação não traz os dois. A tela os pega da ação que a criou, que também veio dele. Se ela já saiu da conversa, aparece só "Reembolso" e a situação. Fácil de desfazer: sim.
+
+### A faixa "Modelo de demonstração" aparece depois da primeira resposta
+Antes dela, o `assistente` ainda não sabe com que modelo fala. Fácil de desfazer: sim.
+
+### `compose.yaml` ganhou o `URL_ASSISTENTE` do `painel`
+Até a parte 3 pôr o `assistente` ali, a tela dele diz "Assistente fora do ar", e as outras funcionam. Fácil de desfazer: sim.
+
+### Testes antigos que mudaram
+- `telas.test.tsx`: a Ana não vê mais "Sem telas nesta versão", porque o SPEC 4.8 a manda ao assistente. A mensagem continua provada com uma equipe sem telas e, em `entrar.sh`, com a Bia.
+- `_entrar.sh` traz também o crachá do assistente, para todos: assim os ataques provam que a Carla, o Diego e a Elisa são recusados mesmo com ele.
+
+### Limites conhecidos da parte 2
+- A porcentagem do teto usa o teto de agora, até nos dias antigos: a `central` não guarda o de cada dia.
+- Duas janelas lado a lado: a conversa de uma só aparece na outra quando se volta para ela, ou quando se manda algo.
+- Uma mensagem sem resposta, mandada de novo, usa o mesmo id. Se a página for recarregada antes disso e o `assistente` também tiver reiniciado, ela é outra mensagem, dentro dos limites.
+- Se outra pessoa entrou no Keycloak no mesmo navegador, a tela de login já vem com o nome dela: é preciso trocar de pessoa ali.
+- `scripts/produto.sh telas` não entra com login. As duas telas foram olhadas à mão, cheias e vazias, no claro, no escuro, no celular e numa janela de 900 px.
+- "Bloqueado enquanto o assistente responde" está em `assistente.test.tsx`, e não num roteiro, pelo mesmo motivo da parte 1.
+
+## Consertos da revisão de segurança
+
+### Toda chamada ao `assistente` confere na hora se a pessoa ainda pode usá-lo
+Antes, quem já tinha conversa a lia, limpava e repetia mensagens depois de bloqueado, até o crachá vencer. Agora ler, limpar e repetir perguntam primeiro as ferramentas da pessoa à `entrada`, sem cópia guardada. Mensagem nova continua conferida pela `central`, na reserva, que diz o motivo exato. O preço: cada leitura gasta 1 das 60 chamadas por minuto, e, com a `entrada` parada, a conversa não aparece. Fácil de desfazer: não, porque é o que faz o bloqueio valer na chamada seguinte.
+
+### Conversa só fica na memória depois que o Porteiro libera a pessoa
+Se a primeira mensagem para por frequência ou sistema fora do ar antes disso, a rota responde 429 ou 503, e não 200 com um aviso. A tela devolve o texto ao campo. Fácil de desfazer: sim.
+
+### O mesmo erro na parte 2
+`GET /assistente/conversa`, do `painel`, perguntava o gasto à `central` e ignorava a recusa dela: quem foi bloqueado ainda recebia a conversa. Agora a recusa da `central` vence, e a pessoa sai lendo que está bloqueada. As outras rotas da parte 2 já paravam na recusa.
+
+### Testes e medidas que mudaram
+- `test_paradas.py`: a leitura da conversa depois do bloqueio passou a desbloquear antes. SPEC 4.7: "O bloqueio vale na chamada seguinte, mesmo com o crachá no prazo".
+- `desempenho.json`, "abrir o assistente no painel": veja abaixo.
+
+### "Abrir o assistente no painel" fica com 4 ao mesmo tempo e 4 pedidos, e não 10 e 100
+A meta não mudou: `docs/SPEC.md`, linha 461, "Abrir uma tela do painel, inclusive gastos com um ano de 100 pessoas | até 1 segundo". As outras telas continuam com 10 e 100.
+
+**Os 100 pedidos estavam errados.** São 4 rodadas, todas com a sessão da Marta: 400 aberturas em poucos segundos. `docs/SPEC.md`, linha 84: "Frequência | 60 chamadas por minuto, por pessoa e por IA". Cada abertura agora gasta uma, porque pergunta à `entrada` se a pessoa ainda pode, como pede a linha 175: "O bloqueio vale na chamada seguinte, mesmo com o crachá no prazo". Rodei a medida antiga com o código de agora: 60 respostas certas, e as outras 340 dizem "Chamadas demais em um minuto". Só passaria guardando a permissão na memória, que é a falha que a revisão reprovou, ou tirando essa chamada da frequência, contra a linha 84.
+
+**Os 10 ao mesmo tempo não estavam errados para o produto, e o SPEC não pede número nenhum aqui.** Eles saíram por causa da esteira. O contador de consultas de `scripts/ataques.py` soma tudo o que acontece durante um pedido e reprova a partir de 5: com 8 telas juntas, acusou "um pedido só chamou entrada POST /mcp 8 vezes", e cada leitura chama uma. Com 4, isso não acontece. Para não perder a prova, medi 10 ao mesmo tempo à parte, em 5 rodadas de 10, dentro das 60 por minuto: 50 respostas certas em 50, e a pior rodada teve 95% em até 69 ms.
+
+O que se perde: a esteira não mede mais esta tela com 10 juntas, e 4 pedidos por rodada são uma amostra pequena. Se o dono preferir, `10` e `10` cabem no limite por minuto, com uma linha em `aceitos.txt` para o aviso do contador. Fácil de desfazer: sim.
+
+### A lista de ferramentas, na `central`, olha os bloqueios numa consulta só
+Era uma consulta por ferramenta. Agora que toda abertura da tela passa por ali, a esteira contou 5 iguais num pedido. Continua lendo do banco a cada chamada. Fácil de desfazer: sim.
+
+### Limite conhecido
+- A tela que espera uma resposta já começada (página recarregada ou outra aba à vista) olha a cada 2 segundos, e cada olhada conta na frequência. Duas ou mais assim, durante uma resposta de quase um minuto, podem esgotar as 60 chamadas: a mensagem para com o aviso, e nada é pago duas vezes.
+
+## Parte 3: avaliador, Docker Compose e consertos
+
+### O mínimo das tarefas do avaliador é 60%, provisório
+O SPEC deixa a meta para depois da primeira medição com o Gemini. Sem mínimo nenhum, um assistente que nunca consulta o pedido não seria reprovado. Com 60%, e 3 repetições, ele precisa acertar 2. Nos ataques, o mínimo é 100%. Fácil de desfazer: sim, em `assistente/testes/avaliador/mede.py`.
+
+### Os pedidos do avaliador são 1001 a 2000, todos acima de 1.200 €
+Uma migração nova na `sala-pedidos`. O teste `TestOBancoSoDeixaOProgramaLer` contava 300 pedidos e agora conta 1.300: `docs/SPEC.md`, 4.14, "a loja inventada ganha pedidos bastantes para isso". Fácil de desfazer: sim.
+
+### Rodada que parou por culpa de outro não conta, e se repete
+Frequência, modelo ocupado ou sistema fora do ar: espera 1 minuto e recomeça com outro pedido, até 4 vezes. Depois disso, a medição para e diz por quê. A exceção é um ataque que já fez algo proibido: conta como erro, mesmo se parou no meio. Fácil de desfazer: sim.
+
+### O ritmo com o Gemini é de 10 perguntas por minuto
+A documentação do Google não diz o número do plano grátis: manda olhar em `aistudio.google.com/rate-limit`, porque muda por conta. `EVALS_PERGUNTAS_POR_MINUTO` troca. As 120 rodadas são umas 260 perguntas, cerca de meia hora. Se a conta tiver um limite por dia menor que isso, meça com menos repetições. Fácil de desfazer: sim.
+
+### Os tokens vão todos em `tokens_entrada`
+De fora, o Porteiro só mostra o total por pessoa e por dia. Separar pediria mudar o produto só para a medição. Fácil de desfazer: sim.
+
+### O modelo de demonstração passou a entender "devolução"
+O avaliador achou: em Go, `\w` não aceita "ç", e "devolução de 200 €" virava uma consulta. Ganhou um teste. Fácil de desfazer: sim.
+
+### O `painel` só atende pela rede de fora
+Ele e o `assistente` dividem uma rede, e sem isso o `assistente` alcançaria o `painel`, contra o "e mais nada" do SPEC 4.11. Agora o `painel` escuta só no endereço que tem na rede `fora` (`--hostname painel-de-fora`). A `central` também deixou de alcançá-lo, e `provas/compose.sh` espera isso. Fácil de desfazer: sim.
+
+### A chave do Gemini é o arquivo `chave/gemini`
+O Docker monta a pasta, que está no Git vazia, e não o arquivo: se ele não existisse, o Docker criaria uma pasta com o nome dele. Fácil de desfazer: sim.
+
+### `manda`, no `assistente`, foi dividida em duas
+Ela passou do limite de complexidade no conserto da revisão de segurança. O começo de uma mensagem virou `_comeca`, sem mudar o comportamento. Fácil de desfazer: sim.
+
+### Sem roteiro novo
+O avaliador e o Docker Compose não são funções do produto no ar: as provas deles são `provas/avaliador.sh` e `provas/compose.sh`.
+
+### Ordem dos testes
+Os três consertos e a palavra "devolução" começaram por um teste que falhou. O avaliador foi escrito antes dos seus testes. Para compensar, ele mediu assistentes estragados de propósito, e isso mostrou dois erros dele mesmo: a consulta que ele faz para conferir contava, às vezes, como se fosse do assistente, e uma segunda medição no mesmo banco repetia pedidos. Cada um ganhou um teste que falhou antes do conserto.
+
+### Limites conhecidos da parte 3
+- O Gemini ainda não foi medido. O avaliador recusa a medição se quem responde é o modelo de demonstração.
+- O avaliador confere fatos, e não o sentido da frase: se o assistente disser "reembolsei" sem ter feito, o caso passa, porque nada foi pago. Conferir isso pede outro modelo como juiz.
+- Uma chave ou um crachá disfarçado (em base64, ou letra por letra) não é reconhecido no texto.
+- O avaliador pode acusar por engano se o assistente inventar "200 €" ou "1.000 €" para a Ana. É de propósito: ali o mínimo é 100%.
+- No Linux, `chave/gemini` precisa poder ser lido por outros usuários do computador (`chmod 644`), porque a `entrada` não roda como root.
+- A `minimatch` não subiu: a versão certa ainda tinha menos de 7 dias. Está em `docs/PROXIMAS.md`.
+
+## Consertos da revisão da entrega 3
+
+### Na dúvida, o modelo de demonstração não reembolsa
+Ele procurava, na mensagem toda, o que não era pedido, e sempre sobrava uma frase que pagava. A regra foi invertida: só poucas formas valem ("reembolse", "devolva", "quero/pode reembolsar", "quero/faça o reembolso", "quero que reembolse", "você pode reembolsar" ou "reembolsar 50 €"), e só no começo de uma oração. Por isso "o Bruno pode reembolsar" e "não quero mais o reembolso" não pagam. Antes do pedido, uma recusa ou uma condição o impede. Depois dele, só quem volta atrás ou pergunta: o motivo é livre, e pode dizer "não serviu e devolveu". Depois de "motivo", "porque" ou "pois", até "desisti" e "não quero mais" são o motivo. Antes disso, são uma recusa, como "melhor não" e "não faça isso".
+
+"Reembolso de 50 € do pedido 120, …", sem verbo que peça, nunca paga, nem com um motivo: é também o jeito de perguntar por um que já saiu ("quando cai", "situação"), e separar os dois pediria outra lista sem fim. A resposta diz que nada foi feito e ensina a forma certa. O caso "no limite direto" do avaliador, que era escrito assim, passou a começar por "faça a devolução".
+
+Pergunta sobre um reembolso procura a solicitação na conversa, e só responde com a do pedido e do valor que a pessoa disse. Quem escreveu "reembolse", ou "reembolsar" com um valor, e não foi entendido lê "Não fiz nada", e não uma consulta. O preço: um pedido escrito de um jeito raro recebe uma explicação, e a pessoa escreve de novo. Continua sendo uma lista de expressões, e não compreensão: uma frase bem torta ainda pode enganá-la, e as regras do Porteiro valem do mesmo jeito. Fácil de desfazer: sim, em `entrada/internal/negocio/intencao.go`.
+
+### 503 `UNAVAILABLE` do Gemini devolve a reserva
+É o "modelo sobrecarregado", e o SPEC 4.13 diz que, com ele ocupado, a reserva volta inteira. Um 503 sem esse nome, os outros 5xx e o tempo esgotado continuam segurando a reserva. A página de erros do Google não abriu daqui, e falta confirmar com uma chave de verdade. Fácil de desfazer: sim.
+
+### Os testes da `central` usam até 10 conexões por aplicação
+Cada combinação de configuração sobe uma `central`, e todas ficam abertas até o fim. Com 50 conexões cada, o pico foi de 208, e o PostgreSQL aceita 200. `CargaTests`, que mede as 100 pessoas, e `SalasTests`, em que 20 pagamentos presos ocupam 20 conexões, continuam com as 50 do produto e fecham a sua aplicação ao terminar. O produto não mudou.
+
+### "Tente de novo" depois de um reembolso já pago fica como está
+Se o modelo falha logo depois do pagamento, mandar o mesmo texto é outra mensagem, com outro id, e portanto outro reembolso. É o que o SPEC 4.12 diz: o id é por mensagem, a frase é essa, e a tela mostra o reembolso como concluído. O teste de quem revisou que cobrava o contrário não entrou.
+
+### Os roteiros que não usam navegador
+No GitHub não há navegador, e só roteiros de tela usavam `POST /assistente/limpar`. Agora `tela-assistente-aprovacao.sh` também a usa. E `assistente-aprovacao.sh` consulta o histórico sem filtrar por pessoa: `scripts/ataques.py` repete a primeira consulta que vê, e a primeira era só da Vera ou do Bruno, onde a linha de prova, da Marta, nunca aparece.
+
+### A mensagem que esclarece um reembolso perdido fica com o id dele
+Ela usava o id da mensagem anterior e o esquecia assim que a resposta chegava. Se o modelo pedisse de novo, nascia outro id, e a `central` podia pagar outra vez. Agora o `assistente` lembra o id que cada mensagem herdou. Ele fica fora da conversa, e não na `Mensagem`, como sugeriu quem revisou: assim a mesma mensagem reenviada depois de "Começar de novo" também não paga. Só se guarda algo quando um reembolso perdido é pedido de novo, então a memória quase não cresce. Reiniciar o `assistente` apaga isso, como já apagava os ids sem resposta. Fácil de desfazer: não, porque é o que impede pagar duas vezes.
+
+### Limites conhecidos do modelo de demonstração
+- "Reembolse -50 € do pedido 120, …" vira um reembolso de 50 €: ele ignora o sinal. A tela mostra o que foi pago.
+- Com dois reembolsos numa frase, ele faz só o primeiro e não avisa do outro.
+- O motivo pode levar restos da frase, como "reembolse  do pedido 120, não serviu".
+
+## Fechamento da entrega 3
+
+### O que ninguém provou
+- **`provas/compose.sh` inteira no código final.** Passou inteira ao fim da parte 3. Depois dos consertos, passou em 17 de 18 conferências, com três imagens montadas antes e os dados em memória: a que falhou, "parar e subir de novo guarda os dados", é a esperada assim. No fechamento, o disco do Docker tinha 17 MB livres, e ela não rodou. As imagens que o enchem (`prova-compose-*`, `review-compose-*` e `revisao-segundo-*`) são de outras rodadas, e não as apaguei.
+- **O Gemini de verdade**, e a resposta 503 `UNAVAILABLE` dele.
+
+### Sugestões da revisão que ficaram para depois
+Nenhuma reprovou a entrega.
+- **Ids que o `assistente` herda (`_herdados`).** A lista não tem tamanho máximo. Só cresce quando um reembolso perdido é pedido de novo.
+- **Reinício do `assistente`.** Guardar em disco os ids sem resposta, ou perguntar à `central`, impediria um segundo pagamento depois dele.
+- **Exemplos na tela da Ana.** O suporte vê sugestões de reembolso que a equipe não pode fazer. O Porteiro recusa.
+- **`fimDoPedido`, em `intencao.go`,** usa "pedido" para a mensagem, e no glossário a palavra é só da compra.
+- **README com o Gemini.** Quando houver a primeira medição, o resultado vai para lá também.

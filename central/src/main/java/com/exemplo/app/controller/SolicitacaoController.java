@@ -5,6 +5,7 @@ import com.exemplo.app.controller.dto.PaginaDeSolicitacoes;
 import com.exemplo.app.controller.dto.Resolvida;
 import com.exemplo.app.controller.dto.SolicitacaoDaTela;
 import com.exemplo.app.model.Regras;
+import com.exemplo.app.model.MotivoDaRecusa;
 import com.exemplo.app.model.Resolucao;
 import com.exemplo.app.model.SemPermissao;
 import com.exemplo.app.service.AcessoService;
@@ -70,7 +71,7 @@ class SolicitacaoController {
                 corpo.setProperty("situacao", r.situacao());
                 yield ResponseEntity.status(HttpStatus.CONFLICT).body(corpo);
             }
-            case SEM_PERMISSAO -> throw new SemPermissao(r.mensagem(), false);
+            case SEM_PERMISSAO -> throw new SemPermissao(r.mensagem(), MotivoDaRecusa.SEM_PERMISSAO);
             case NAO_ENCONTRADA -> throw new ResponseStatusException(HttpStatus.NOT_FOUND, r.mensagem());
         };
     }

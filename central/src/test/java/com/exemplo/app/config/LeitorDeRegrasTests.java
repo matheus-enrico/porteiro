@@ -46,24 +46,39 @@ class LeitorDeRegrasTests {
         "valor_direto: 200.00      | valor_direto: -1            | campo equipes.gerencia.reembolsar_pedido.valor_direto: não pode ser negativo",
         "valor_direto: 200.00      | valor_direto: 1000.01       | campo equipes.gerencia.reembolsar_pedido.valor_direto: é maior que valor_com_aprovacao",
         "valor_direto: 200.00      | valor_direto: 1.005         | campo equipes.gerencia.reembolsar_pedido.valor_direto: tem mais de duas casas",
-        "valor_direto: 200.00      | valor_direto: muito         | linha 25, campo equipes.gerencia.reembolsar_pedido.valor_direto: valor ou formato errado",
+        "valor_direto: 200.00      | valor_direto: muito         | linha 31, campo equipes.gerencia.reembolsar_pedido.valor_direto: valor ou formato errado",
         "valor_direto: 200.00      | valor_direto:               | campo equipes.gerencia.reembolsar_pedido.valor_direto: falta este campo",
         "aprovadores: direcao      | aprovadores: chefia         | campo equipes.gerencia.reembolsar_pedido.aprovadores: a equipe chefia não existe",
         "historico: [auditoria]    | historico: [contas]         | campo telas.historico: a equipe contas não existe",
         "'  direcao: {}'           | '  direcao:'                | campo equipes.direcao: está vazio",
-        "ias: [claude-code]        | ias: []                     | campo equipes.gerencia.reembolsar_pedido.ias: precisa de pelo menos um nome",
+        "ias: [claude-code, assistente] | ias: []                   | campo equipes.gerencia.reembolsar_pedido.ias: precisa de pelo menos um nome",
         "ver_solicitacao:          | ver_solicitacoes:           | campo equipes.gerencia.ver_solicitacoes: campo desconhecido",
         "fuso: Europe/Lisbon       | fuso: Lisboa                | campo fuso: não conheço Lisboa",
         "chamadas_por_minuto: 60   | chamadas_por_minuto: 0      | campo chamadas_por_minuto: precisa ser maior que zero",
         "chamadas_por_minuto: 60   | chamadas_por_minuto: 60.9   | linha 6, campo chamadas_por_minuto: valor ou formato errado",
         "prazo_da_solicitacao_minutos: 30 | prazo_da_solicitacao_minutos: 30.0 | campo prazo_da_solicitacao_minutos: valor ou formato errado",
         "reembolso_direto_por_dia: | reembolso_direto_por_mes:   | campo reembolso_direto_por_mes: campo desconhecido",
-        "'  auditoria: {}'         | '  suporte: {}'             | linha 31",
+        "tokens_por_pessoa_por_dia: 100000 | tokens_por_pessoa_por_dia: -1     | campo gastos.tokens_por_pessoa_por_dia: não pode ser negativo",
+        "tokens_por_pessoa_por_dia: 100000 | tokens_por_pessoa_por_dia: 10.5   | campo gastos.tokens_por_pessoa_por_dia: valor ou formato errado",
+        "tokens_por_pessoa_por_dia: 100000 | tokens_por_pessoa_por_dia: muitos | campo gastos.tokens_por_pessoa_por_dia: valor ou formato errado",
+        "tokens_por_pessoa_por_dia: 100000 | tokens_por_pessoa_por_dia:        | campo gastos.tokens_por_pessoa_por_dia: falta este campo",
+        "tokens_por_pessoa_por_dia: 100000 | tokens_por_dia: 1                 | campo gastos.tokens_por_dia: campo desconhecido",
+        "assistente: [suporte, gerencia] | assistente: [vendas]    | campo telas.assistente: a equipe vendas não existe",
+        "gastos: [auditoria, gerencia] | gastos: [vendas]          | campo telas.gastos: a equipe vendas não existe",
+        "'  auditoria: {}'         | '  suporte: {}'             | linha 37",
         "telas:                    | 'telas: ['                  | linha"})
     void arquivoErradoDizALinhaOuOCampo(String de, String para, String mensagem) throws Exception {
         Path arquivo = com(de, para);
         assertThatThrownBy(() -> LeitorDeRegras.le(arquivo)).isInstanceOf(RegrasInvalidas.class)
                 .hasMessageStartingWith("politicas.yaml, ").hasMessageContaining(mensagem);
+    }
+
+    @Test
+    void semGastosNaoValeETetoZeroVale() throws Exception {
+        Path sem = com("gastos:\n  tokens_por_pessoa_por_dia: 100000", "");
+        assertThatThrownBy(() -> LeitorDeRegras.le(sem)).hasMessageContaining("campo gastos: falta este campo");
+        assertThat(LeitorDeRegras.le(com("tokens_por_pessoa_por_dia: 100000", "tokens_por_pessoa_por_dia: 0")).tokensPorPessoaPorDia()).isZero();
+        assertThat(LeitorDeRegras.le(OFICIAL).tokensPorPessoaPorDia()).isEqualTo(100_000);
     }
 
     @Test

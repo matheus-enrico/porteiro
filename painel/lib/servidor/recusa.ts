@@ -1,7 +1,7 @@
 import { forbidden, redirect } from "next/navigation";
-import type { Falha, Recusa } from "./central";
+import type { Falha, Recusa } from "./chamada";
 
-const CODIGOS: Record<Falha, number> = { "sem-sessao": 401, bloqueada: 403, "sem-permissao": 403, recusado: 400, "login-fora": 503, fora: 503 };
+const CODIGOS: Record<Falha, number> = { "sem-sessao": 401, "sem-cracha": 401, bloqueada: 403, "sem-permissao": 403, recusado: 400, "login-fora": 503, fora: 503 };
 
 /** A central decidiu que esta pessoa não vê a tela: não há o que montar. */
 export function recusa(tipo: Falha) {

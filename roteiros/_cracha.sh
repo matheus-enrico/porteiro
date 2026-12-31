@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Entra no Keycloak como a pessoa faria no navegador (com PKCE) e escreve o crachá. Uso: _cracha.sh <pessoa> <claude-code | codex | painel>
+# Entra no Keycloak como a pessoa faria no navegador (com PKCE) e escreve o crachá. Uso: _cracha.sh <pessoa> <claude-code | codex | assistente | painel>
 # Nenhum cliente aceita senha direto: por isso a peça preenche o formulário de login.
 set -euo pipefail
 exec python3 -I - "$1" "$2" <<'PY'
@@ -11,7 +11,7 @@ if "KEYCLOAK_ISSUER" in os.environ:
 else:  # quem diz onde entrar é a própria entrada, como para uma IA
     emissor = json.load(abre.open(os.environ["URL_ENTRADA"] + "/.well-known/oauth-protected-resource", timeout=10))["authorization_servers"][0]
 base = emissor + "/protocol/openid-connect"
-volta = os.environ["URL_PAINEL"] + "/entrar/volta" if cliente == "painel" else "http://localhost:33418/callback"
+volta = os.environ["URL_PAINEL"] + "/entrar/volta" if cliente in ("painel", "assistente") else "http://localhost:33418/callback"
 prova = secrets.token_urlsafe(48)
 desafio = base64.urlsafe_b64encode(hashlib.sha256(prova.encode()).digest()).rstrip(b"=").decode()
 

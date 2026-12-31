@@ -42,7 +42,7 @@ const EVENTOS: Record<string, { nome: string; cor: string }> = {
   desbloqueado: { nome: "Desbloqueado", cor: "" },
 };
 const EQUIPES: Record<string, string> = { gerencia: "gerência", direcao: "direção", seguranca: "segurança" };
-const IAS: Record<string, string> = { "claude-code": "Claude Code", codex: "Codex", painel: "Painel" };
+const IAS: Record<string, string> = { "claude-code": "Claude Code", codex: "Codex", assistente: "Assistente", painel: "Painel" };
 
 /** O nome pode vir do endereço: "toString" existe em qualquer objeto, mas não está na tabela. */
 export const naTabela = <T>(tabela: Record<string, T>, nome: string) => (Object.hasOwn(tabela, nome) ? tabela[nome] : undefined);
@@ -96,7 +96,7 @@ export type Pergunta = Record<string, string | string[] | undefined>;
 const TEXTO_MAXIMO = 100;
 const DIAS = 7;
 
-const texto = (valor: Pergunta[string]) => (typeof valor === "string" && valor.length <= TEXTO_MAXIMO && !valor.includes("\0") ? valor : "");
+export const texto = (valor: Pergunta[string]) => (typeof valor === "string" && valor.length <= TEXTO_MAXIMO && !valor.includes("\0") ? valor : "");
 const numero = (valor: Pergunta[string]) => (/^[1-9]\d{0,14}$/.test(texto(valor)) ? Number(valor) : undefined);
 
 /** O endereço pode vir escrito à mão: o que não faz sentido é como se não estivesse lá. */

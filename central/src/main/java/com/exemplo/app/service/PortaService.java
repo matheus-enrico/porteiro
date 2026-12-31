@@ -9,7 +9,6 @@ import com.exemplo.app.model.Resposta;
 import com.exemplo.app.repository.TravaRepository;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -57,8 +56,6 @@ class PortaService {
 
     @Transactional(readOnly = true)
     List<String> ferramentas(Quem quem) {
-        return Stream.of(Ferramenta.values())
-                .filter(f -> regras.recusa(quem, f).isEmpty() && acesso.bloqueio(quem, f.nome()).isEmpty())
-                .map(Ferramenta::nome).toList();
+        return acesso.liberadas(quem);
     }
 }

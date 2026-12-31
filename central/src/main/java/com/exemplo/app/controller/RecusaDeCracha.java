@@ -1,5 +1,6 @@
 package com.exemplo.app.controller;
 
+import com.exemplo.app.model.MotivoDaRecusa;
 import com.exemplo.app.model.Quem;
 import com.exemplo.app.service.RecusaService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -91,6 +92,9 @@ public class RecusaDeCracha implements AuthenticationEntryPoint, AccessDeniedHan
     private void responde(HttpServletResponse resposta, HttpStatus codigo, String titulo, String detalhe) throws IOException {
         ProblemDetail corpo = ProblemDetail.forStatusAndDetail(codigo, detalhe);
         corpo.setTitle(titulo);
+        if (codigo == HttpStatus.FORBIDDEN) {
+            corpo.setProperty(ErrosController.MOTIVO, MotivoDaRecusa.SEM_PERMISSAO.nome());
+        }
         resposta.setStatus(codigo.value());
         resposta.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         resposta.setCharacterEncoding("UTF-8");

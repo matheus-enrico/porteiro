@@ -208,7 +208,7 @@ class SolicitacaoTests extends PorteiroTeste {
         for (String acao : List.of("aprovar", "negar")) {
             JsonNode recusa = corpo(envia("/api/solicitacoes/" + id + "/" + acao, null, elisa, "direcao"), 403);
             assertThat(recusa.path("detail").asString()).isEqualTo("Ninguém resolve a própria solicitação.");
-            assertThat(recusa.path("bloqueada").asBoolean()).isFalse();
+            assertThat(recusa.path("motivo").asString()).isEqualTo("sem_permissao");
         }
         assertThat(reembolsosPagos(elisa)).isZero();
         assertThat(naLista(id).path("situacao").asString()).isEqualTo("aguardando");
@@ -320,7 +320,7 @@ class SolicitacaoTests extends PorteiroTeste {
         String id = solicitacaoNova(bruno, pedidoNovo("480.00"), "300.00");
         bloqueia("pessoa", elisa);
 
-        assertThat(corpo(envia("/api/solicitacoes/" + id + "/aprovar", null, elisa, "direcao"), 403).path("bloqueada").asBoolean()).isTrue();
+        assertThat(corpo(envia("/api/solicitacoes/" + id + "/aprovar", null, elisa, "direcao"), 403).path("motivo").asString()).isEqualTo("pessoa_bloqueada");
         assertThat(painel("/api/solicitacoes", elisa, "direcao").getStatus()).isEqualTo(403);
         assertThat(reembolsosPagos(bruno)).isZero();
     }
