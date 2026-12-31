@@ -43,23 +43,24 @@ class Conversas:
         self._tarefas: dict[tuple[str, str], asyncio.Task[None]] = {}
 
     async def le(self, pessoa: Pessoa) -> Conversa:
-        guardada = self._guardada(pessoa)
-        if guardada:
-            return guardada
         await self._exige_alguma_acao(pessoa)
-        return Conversa(self._esperas.relogio())
+        return self._guardada(pessoa) or Conversa(self._esperas.relogio())
 
     async def limpa(self, pessoa: Pessoa) -> None:
+        await self._exige_alguma_acao(pessoa)
         conversa = self._guardada(pessoa)
         if conversa is None:
-            await self._exige_alguma_acao(pessoa)
-        elif conversa.ocupada():
+            return
+        if conversa.ocupada():
             raise self._ocupada()
-        else:
-            del self._todas[pessoa.nome]
+        del self._todas[pessoa.nome]
 
     async def manda(self, pessoa: Pessoa, numero: str, texto: str) -> tuple[Conversa, Mensagem]:
         """O mesmo id não é processado duas vezes: quem repete espera a resposta da primeira."""
+        antes = self._todas.get(pessoa.nome)
+        if antes and (antes.ocupada() or antes.tem(numero)):
+            # Esta não chega à central, que é quem confere as novas. Depois da espera, tudo é olhado outra vez.
+            await self._exige_alguma_acao(pessoa)
         conversa = self._guardada(pessoa) or self._todas.setdefault(pessoa.nome, Conversa(self._esperas.relogio()))
         mensagem = next((m for m in conversa.mensagens if m.id == numero), None)
         if mensagem and mensagem.texto != texto:
@@ -90,6 +91,7 @@ class Conversas:
         return conversa
 
     async def _exige_alguma_acao(self, pessoa: Pessoa) -> None:
+        """Em toda chamada, sem cópia guardada: quem foi bloqueado perde também a conversa que já tinha."""
         if not await self._entrada.ferramentas(pessoa.cracha):
             raise Parou("sem_permissao", "Você não pode usar o assistente.")
 
@@ -101,7 +103,7 @@ class Conversas:
         try:
             await self._responde(pessoa, conversa, mensagem)
         except Parou as p:
-            if p.aviso.tipo in RECUSAS and not mensagem.feito:
+            if not mensagem.feito and (p.aviso.tipo in RECUSAS or not conversa.liberada):
                 conversa.mensagens.remove(mensagem)
                 if not conversa.mensagens:
                     self._todas.pop(pessoa.nome, None)
@@ -116,6 +118,8 @@ class Conversas:
     async def _responde(self, pessoa: Pessoa, conversa: Conversa, mensagem: Mensagem) -> None:
         fim = self._esperas.relogio() + self._esperas.por_mensagem
         ferramentas = await self._entrada.ferramentas(pessoa.cracha)
+        # Com a lista vazia, a pergunta vai assim mesmo: é a central quem diz por que recusa.
+        conversa.liberada = conversa.liberada or bool(ferramentas)
         for vez in range(1, PERGUNTAS_POR_MENSAGEM + 1):
             corpo = monta(conversa, mensagem, ferramentas)
             resta = fim - self._esperas.relogio()

@@ -5,7 +5,7 @@ from typing import Any
 
 import httpx
 
-from testes.imitacoes import Cena, devolve, diz, modelo, recusa, reembolso, roda
+from testes.imitacoes import CONSULTAR, REEMBOLSAR, VER, Cena, devolve, diz, modelo, recusa, reembolso, roda
 
 PERDIDA = httpx.ReadTimeout("a resposta se perdeu")
 FALHOU = devolve("falhou", "Sistema fora do ar.")
@@ -70,7 +70,8 @@ async def test_bloqueada_antes_de_tudo_a_mensagem_e_recusada(c: Cena) -> None:
         r = await c.manda("reembolse")
         assert (r.status_code, r.json()["motivo"]) == (403, motivo)
         assert r.json()["detail"] == "Está bloqueado pela segurança."
-    # O que já tinha sido dito continua lá, e a recusada não ficou.
+    # Desbloqueada, o que já tinha sido dito continua lá, e a recusada não ficou.
+    c.porteiro.ferramentas = [CONSULTAR, REEMBOLSAR, VER]
     assert [m["texto"] for m in (await c.conversa())["mensagens"]] == ["olá"]
     c.porteiro.do_modelo = [modelo(diz("Oi!"))]
     await c.mensagem("reembolse")

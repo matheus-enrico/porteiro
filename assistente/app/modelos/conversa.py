@@ -62,6 +62,10 @@ class Conversa:
     usada_em: float
     mensagens: list[Mensagem] = field(default_factory=list)
     demonstracao: bool | None = None  # só se sabe depois da primeira resposta
+    liberada: bool = False  # o Porteiro já disse que esta pessoa pode usar o assistente
 
     def ocupada(self) -> bool:
         return any(m.respondendo for m in self.mensagens)
+
+    def tem(self, numero: str) -> bool:
+        return any(m.id == numero for m in self.mensagens)
