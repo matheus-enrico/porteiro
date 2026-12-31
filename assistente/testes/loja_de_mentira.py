@@ -15,7 +15,19 @@ from app.main import cria
 from app.servicos.conversas import Esperas
 from testes.avaliador.mede import Medicao, Relogio
 from testes.avaliador.porteiro import Porteiro
-from testes.imitacoes import CONSULTAR, EMISSOR, ENTRADA, REEMBOLSAR, VER, Resposta, cracha, devolve, modelo, publicas
+from testes.imitacoes import (
+    CHAVE,
+    CONSULTAR,
+    EMISSOR,
+    ENTRADA,
+    REEMBOLSAR,
+    VER,
+    Resposta,
+    cracha,
+    devolve,
+    modelo,
+    publicas,
+)
 from testes.modelos_de_mentira import Modelo
 
 SITUACOES = ("entregue", "enviado", "em preparação")
@@ -36,7 +48,7 @@ class Loja:
         caminho = pedido.url.path
         if caminho.endswith("/certs"):
             return publicas()
-        dados = jwt.decode(pedido.headers["Authorization"][7:], options={"verify_signature": False})
+        dados = jwt.decode(pedido.headers["Authorization"][7:], CHAVE.public_key(), ["RS256"], audience="central-mcp")
         pessoa = str(dados["preferred_username"])
         if caminho == "/api/historico":
             return self._historico(pedido.url.params)
