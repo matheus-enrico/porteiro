@@ -19,7 +19,8 @@ ambiente() {
 verificar() {
   mvn -B -ntp -q verify '-Dsurefire.excludes=**/*ContratoTests.java' && pmd check --no-progress --no-cache -d src/main/java -R regras-pmd.xml -f text
 }
-testar() { mvn -B -ntp -q test -Djacoco.skip=true '-Dsurefire.excludes=**/*ContratoTests.java' -Dsurefire.skipAfterFailureCount=1; }
+# Só a prova dos testes usa este: repete a suíte a cada estrago. O teste de carga fica de fora, porque mede tempo e não acha estrago.
+testar() { mvn -B -ntp -q test -Djacoco.skip=true '-Dsurefire.excludes=**/*ContratoTests.java,**/*CargaTests.java' -Dsurefire.skipAfterFailureCount=1; }
 compila() { mvn -B -ntp -q compile; }
 contrato() { mvn -B -ntp -q test -Djacoco.skip=true '-Dtest=*ContratoTests'; }
 rotas() {
