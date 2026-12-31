@@ -309,6 +309,12 @@ A versão é de 2026-12-25 às 21:29 (UTC), e `painel/.npmrc` recusa pacote com 
 ### "Falta telas.json" não é defeito do projeto
 O arquivo está no repositório. Quem o apaga é `como_no_github`, no programa `esteira`: na cópia sem os roteiros de navegador, ele faz `rm -f telas.json`, e `scripts/produto.sh` reprova quem tem visual escolhido e não tem o arquivo. No GitHub o arquivo existe, e as telas são só puladas. Prova (2026-12-31): `scripts/produto.sh` inteiro, com `telas.json` e sem `navegador` nem `telas` no PATH, termina em "Produto ok.". O conserto é do dono, no `esteira`: trocar por `echo '[]' > telas.json`. Até lá, essa conferência reprova sempre.
 
+### Dois estragos da conferência ficam sem teste, porque não mudam nada
+- `Prazo.ate`, `<` por `<=`: só difere quando o que resta é igual ao máximo, e aí os dois lados devolvem a mesma duração.
+- `PagamentoService.paga`, `<` por `<=` no mínimo de 300 ms: só difere se restarem exatos 300.000.000 nanossegundos no relógio do computador. O SPEC não distingue esse instante, e provocá-lo pediria trocar o relógio só para o teste.
+
+Os outros dois da mesma lista (o id da solicitação na recusa e o esquecimento dos envios) eram falta de teste, e ganharam um cada. Para isso, `esqueceEnviosAntigos` ficou público, como `fechaMinutos`.
+
 ### Limites conhecidos da parte 3
 - Sem HTTPS: só serve no próprio computador.
 - `entrada`, `painel` e Keycloak ainda alcançam a internet: estão na rede que publica as portas.
