@@ -27,11 +27,13 @@ type problema struct {
 	Titulo  string `json:"title"`
 	Codigo  int    `json:"status"`
 	Detalhe string `json:"detail"`
+	Motivo  string `json:"motivo,omitempty"`   // para outro programa ler
+	VoltaEm string `json:"volta_em,omitempty"` // quando o teto do dia recomeça
 }
 
 // mcp confere, nesta ordem, o tamanho, o crachá e a frequência. Só o que passa chega à central.
 func (p Porta) mcp(w http.ResponseWriter, r *http.Request) {
-	corpo, ok := le(w, r)
+	corpo, ok := le(w, r, tamanhoDoCorpo)
 	if !ok {
 		return
 	}
@@ -60,15 +62,15 @@ func (p Porta) mcp(w http.ResponseWriter, r *http.Request) {
 }
 
 // le já responde quando devolve falso. O que se diz grande demais nem é lido.
-func le(w http.ResponseWriter, r *http.Request) ([]byte, bool) {
+func le(w http.ResponseWriter, r *http.Request, maximo int64) ([]byte, bool) {
 	var corpo []byte
 	var err error
-	if r.ContentLength <= tamanhoDoCorpo {
-		corpo, err = io.ReadAll(io.LimitReader(r.Body, tamanhoDoCorpo+1))
+	if r.ContentLength <= maximo {
+		corpo, err = io.ReadAll(io.LimitReader(r.Body, maximo+1))
 	}
 	switch {
-	case r.ContentLength > tamanhoDoCorpo || len(corpo) > tamanhoDoCorpo:
-		recusar(w, http.StatusRequestEntityTooLarge, "Corpo grande demais", "O limite é 64 KB.")
+	case r.ContentLength > maximo || int64(len(corpo)) > maximo:
+		recusar(w, http.StatusRequestEntityTooLarge, "Corpo grande demais", "O limite é "+strconv.FormatInt(maximo>>10, 10)+" KB.")
 	case err != nil:
 		recusar(w, http.StatusBadRequest, "Dado errado", "O corpo não chegou inteiro.")
 	default:
@@ -120,7 +122,7 @@ func (p Porta) cabe(w http.ResponseWriter, r *http.Request, quem negocio.Quem, c
 	p.Recusas.Conta("Chamadas demais em um minuto", origem(r), quem)
 	segundos := strconv.Itoa(int((espera + time.Second - 1) / time.Second))
 	w.Header().Set("Retry-After", segundos)
-	recusar(w, http.StatusTooManyRequests, "Chamadas demais", "Espere "+segundos+" segundos e tente de novo.")
+	explica(w, problema{Titulo: "Chamadas demais", Codigo: http.StatusTooManyRequests, Detalhe: "Espere " + segundos + " segundos e tente de novo.", Motivo: "frequencia"})
 	return false
 }
 
@@ -134,6 +136,10 @@ func origem(r *http.Request) string {
 }
 
 func recusar(w http.ResponseWriter, codigo int, titulo, detalhe string) {
+	explica(w, problema{Titulo: titulo, Codigo: codigo, Detalhe: detalhe})
+}
+
+func explica(w http.ResponseWriter, p problema) {
 	w.Header().Set("Content-Type", "application/problem+json")
-	responder(w, codigo, problema{titulo, codigo, detalhe})
+	responder(w, p.Codigo, p)
 }

@@ -31,7 +31,9 @@ func TestContratoACentralRecusaQuemNaoEAEntrada(t *testing.T) {
 	_, errRegras := central.Regras(t.Context())
 	errManda := central.Manda(t.Context(), negocio.Envio{ID: "6d6b7a52-58c7-4c57-9c0f-3b8f4f1f6a11"})
 	_, errRepassa := central.Repassa(t.Context(), "a.b.c", negocio.Mensagem{Corpo: []byte("{}")})
-	for _, err := range []error{errRegras, errManda, errRepassa} {
+	errReserva := central.Reserva(t.Context(), "a.b.c", negocio.Gasto{ID: "6d6b7a52-58c7-4c57-9c0f-3b8f4f1f6a12", Modelo: "x", Tokens: 1})
+	errAcerta := central.Acerta(t.Context(), "6d6b7a52-58c7-4c57-9c0f-3b8f4f1f6a12", negocio.Uso{})
+	for _, err := range []error{errRegras, errManda, errRepassa, errReserva, errAcerta} {
 		if err == nil || !strings.Contains(err.Error(), "não reconheceu a prova") {
 			t.Fatalf("veio %v", err)
 		}
@@ -58,6 +60,13 @@ func TestContratoACentralAtendeAEntradaEGuardaAsRecusas(t *testing.T) {
 			t.Fatal("a recusa não chegou ao histórico em 5 segundos")
 		}
 		time.Sleep(100 * time.Millisecond)
+	}
+}
+
+func TestContratoAsChavesDoAssistenteSeLeem(t *testing.T) {
+	chaves, err := dados.NovoAssistente(os.Getenv("URL_ASSISTENTE")).Busca(t.Context())
+	if err != nil || len(chaves) != 1 {
+		t.Fatalf("vieram %d chaves, %v", len(chaves), err)
 	}
 }
 

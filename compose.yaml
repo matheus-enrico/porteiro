@@ -156,6 +156,7 @@ services:
       KEYCLOAK_POR_DENTRO: *keycloak-por-dentro
       URL_ENTRADA: *url-entrada
       URL_CENTRAL: *url-central
+      URL_ASSISTENTE: http://assistente:8083
     mem_limit: 128m
     cpus: 1
     ports: ["127.0.0.1:${PORTA_ENTRADA:-8090}:8089"]

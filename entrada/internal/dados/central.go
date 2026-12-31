@@ -107,6 +107,53 @@ func (c Central) Manda(ctx context.Context, envio negocio.Envio) error {
 	}
 }
 
+// Reserva separa os tokens da pessoa do crachá. NaoReservou é a central dizendo que não; ErrReservaSemResposta, que ninguém sabe.
+func (c Central) Reserva(ctx context.Context, cracha string, g negocio.Gasto) error {
+	ctx, solta := context.WithTimeout(ctx, esperaDoInterno)
+	defer solta()
+	corpo, err := json.Marshal(g)
+	if err != nil {
+		return fmt.Errorf("escrever a reserva: %w", err)
+	}
+	resposta, err := c.chama(ctx, http.MethodPost, "/interno/gastos", http.Header{"Content-Type": {"application/json"}, "Authorization": {"Bearer " + cracha}}, corpo)
+	if err != nil {
+		return fmt.Errorf("%w: %w", negocio.ErrReservaSemResposta, err)
+	}
+	var lida struct {
+		Motivo  string `json:"motivo"`
+		Detalhe string `json:"detail"`
+		VoltaEm string `json:"volta_em"`
+	}
+	_ = json.Unmarshal(resposta.Corpo, &lida) // sem motivo, cai em "sem resposta"
+	switch codigo := resposta.Codigo; {
+	case codigo == http.StatusOK:
+		return nil
+	case codigo == http.StatusUnauthorized || (codigo == http.StatusForbidden || codigo == http.StatusTooManyRequests) && lida.Motivo != "":
+		return negocio.NaoReservou{Codigo: codigo, Motivo: lida.Motivo, Detalhe: lida.Detalhe, VoltaEm: lida.VoltaEm}
+	default:
+		return fmt.Errorf("%w: ela respondeu %d", negocio.ErrReservaSemResposta, codigo)
+	}
+}
+
+// Acerta troca a reserva pelo gasto real. ErrReservaDesconhecida quer dizer que não adianta mandar de novo.
+func (c Central) Acerta(ctx context.Context, id string, uso negocio.Uso) error {
+	corpo, err := json.Marshal(uso)
+	if err != nil {
+		return fmt.Errorf("escrever o acerto: %w", err)
+	}
+	resposta, err := c.chama(ctx, http.MethodPost, "/interno/gastos/"+id+"/acertar", http.Header{"Content-Type": {"application/json"}}, corpo)
+	switch {
+	case err != nil:
+		return err
+	case resposta.Codigo == http.StatusNoContent:
+		return nil
+	case resposta.Codigo == http.StatusNotFound || resposta.Codigo == http.StatusBadRequest:
+		return fmt.Errorf("%w: ela respondeu %d", negocio.ErrReservaDesconhecida, resposta.Codigo)
+	default:
+		return fmt.Errorf("mandar um acerto: a central respondeu %d", resposta.Codigo)
+	}
+}
+
 var errProvaRecusada = errors.New("a central não reconheceu a prova da entrada")
 
 func (c Central) chama(ctx context.Context, metodo, caminho string, cabecalhos http.Header, corpo []byte) (negocio.Mensagem, error) {

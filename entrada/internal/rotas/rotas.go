@@ -34,6 +34,17 @@ type Central interface {
 	Repassa(ctx context.Context, cracha string, m negocio.Mensagem) (negocio.Mensagem, error)
 }
 
+// Prova diz se quem chama é o assistente.
+type Prova interface {
+	Confere(ctx context.Context, prova string) error
+}
+
+// Modelo responde ao assistente e fecha a conta do que gastou.
+type Modelo interface {
+	Modelo() string
+	Pergunta(ctx context.Context, cracha string, p negocio.Pergunta, tamanho int) (negocio.Resposta, error)
+}
+
 // Porta é tudo o que as rotas usam.
 type Porta struct {
 	Entrada string // o endereço pelo qual as IAs a chamam
@@ -45,6 +56,10 @@ type Porta struct {
 	Frequencia Frequencia
 	Recusas    Recusas
 	Central    Central
+
+	Prova        Prova
+	Modelo       Modelo
+	Demonstracao bool // quem responde não é o Gemini
 }
 
 // Novas devolve todas as rotas da aplicação.
@@ -54,6 +69,7 @@ func Novas(p Porta) http.Handler {
 	mux.HandleFunc("GET /.well-known/oauth-protected-resource", p.ondeEntrar)
 	mux.HandleFunc("GET /interno/chaves", p.chaves)
 	mux.HandleFunc("POST /mcp", p.mcp)
+	mux.HandleFunc("POST /modelo", p.modelo)
 	return mux
 }
 

@@ -56,6 +56,9 @@ func NovoConferente(chaves *Chaveiro, emissor, entrada, central string) *Confere
 		destinosDaIA: []string{"central-mcp", entrada + "/mcp"}, destinosDoPainel: []string{"central-painel", central + "/api"}}
 }
 
+// DoAssistente diz se o crachá foi emitido para o assistente: só ele pergunta ao modelo.
+func (q Quem) DoAssistente() bool { return q.IA == assistente }
+
 type cabeca struct {
 	Algoritmo string `json:"alg"`
 	Chave     string `json:"kid"`

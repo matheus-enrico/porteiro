@@ -123,6 +123,7 @@ type central struct {
 	ultimo  *http.Request
 	corpo   string
 	atende  http.HandlerFunc
+	cofre   cofre
 }
 
 func novaCentral(t *testing.T) *central {
@@ -138,6 +139,8 @@ func novaCentral(t *testing.T) *central {
 		_, _ = fmt.Fprintf(w, `{"chamadas_por_minuto":%d}`, c.limite.Load())
 	})
 	mux.HandleFunc("POST /interno/recusas", c.recebe)
+	mux.HandleFunc("POST /interno/gastos", c.cofre.reserva)
+	mux.HandleFunc("POST /interno/gastos/{id}/acertar", c.cofre.acerta)
 	mux.HandleFunc("POST /mcp", func(w http.ResponseWriter, r *http.Request) {
 		c.mcp.Add(1)
 		corpo, _ := io.ReadAll(r.Body)
@@ -187,6 +190,7 @@ type cena struct {
 	t        *testing.T
 	keycloak *keycloak
 	central  *central
+	provas   *assistente
 	entrada  aplicacao
 	porta    *httptest.Server
 }
@@ -198,9 +202,14 @@ func novaCena(t *testing.T) *cena {
 
 func novaCenaCom(t *testing.T, k *keycloak) *cena {
 	t.Helper()
-	c := &cena{t: t, keycloak: k, central: novaCentral(t)}
+	return novaCenaComModelo(t, k, doGemini{})
+}
+
+func novaCenaComModelo(t *testing.T, k *keycloak, g doGemini) *cena {
+	t.Helper()
+	c := &cena{t: t, keycloak: k, central: novaCentral(t), provas: novoAssistente(t)}
 	var err error
-	c.entrada, err = monta(enderecos{entrada: "http://entrada.exemplo", central: c.central.URL, emissor: c.keycloak.emissor, keycloak: c.keycloak.URL})
+	c.entrada, err = monta(enderecos{entrada: "http://entrada.exemplo", central: c.central.URL, assistente: c.provas.URL, emissor: c.keycloak.emissor, keycloak: c.keycloak.URL}, g)
 	if err != nil {
 		t.Fatal(err)
 	}
