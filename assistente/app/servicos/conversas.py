@@ -58,15 +58,13 @@ class Conversas:
     async def manda(self, pessoa: Pessoa, numero: str, texto: str) -> tuple[Conversa, Mensagem]:
         """O mesmo id não é processado duas vezes: quem repete espera a resposta da primeira."""
         antes = self._todas.get(pessoa.nome)
-        if antes and (antes.ocupada() or antes.tem(numero)):
+        if antes and (antes.ocupada() or antes.acha(numero)):
             # Esta não chega à central, que é quem confere as novas. Depois da espera, tudo é olhado outra vez.
             await self._exige_alguma_acao(pessoa)
         conversa = self._guardada(pessoa) or self._todas.setdefault(pessoa.nome, Conversa(self._esperas.relogio()))
-        mensagem = next((m for m in conversa.mensagens if m.id == numero), None)
-        if mensagem and mensagem.texto != texto:
+        mensagem = conversa.acha(numero) or self._comeca(pessoa, conversa, numero, texto)
+        if mensagem.texto != texto:
             raise Parou("outro_texto", "Esta mensagem já foi enviada com outro texto.")
-        if mensagem is None:
-            mensagem = self._comeca(pessoa, conversa, numero, texto)
         if mensagem.respondendo:
             # Fechar a aba não para o que já começou.
             await asyncio.shield(self._tarefas[pessoa.nome, numero])

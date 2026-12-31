@@ -67,5 +67,5 @@ class Conversa:
     def ocupada(self) -> bool:
         return any(m.respondendo for m in self.mensagens)
 
-    def tem(self, numero: str) -> bool:
-        return any(m.id == numero for m in self.mensagens)
+    def acha(self, numero: str) -> Mensagem | None:
+        return next((m for m in self.mensagens if m.id == numero), None)
