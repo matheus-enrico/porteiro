@@ -181,6 +181,42 @@
       ]
     },
     {
+      "clientId": "assistente",
+      "name": "Assistente",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": false,
+      "redirectUris": [
+        "${URL_PAINEL}/entrar/volta"
+      ],
+      "webOrigins": [],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "defaultClientScopes": [
+        "basic",
+        "profile"
+      ],
+      "optionalClientScopes": [],
+      "protocolMappers": [
+        {
+          "name": "destino",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "central-mcp",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
       "clientId": "painel",
       "name": "Painel do Porteiro",
       "enabled": true,
@@ -375,6 +411,24 @@
         {
           "type": "password",
           "value": "rui",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "vera",
+      "enabled": true,
+      "email": "vera@exemplo.test",
+      "emailVerified": true,
+      "firstName": "Vera",
+      "lastName": "Moura",
+      "groups": [
+        "/gerencia"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "vera",
           "temporary": false
         }
       ]
