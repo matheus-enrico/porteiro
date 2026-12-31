@@ -26,7 +26,8 @@ public class RecusaService {
     private static final Duration FOLGA = Duration.ofSeconds(15);
     /** Por quanto tempo um envio repetido ainda é reconhecido. */
     private static final Duration LEMBRA_ENVIOS = Duration.ofDays(7);
-    private static final Duration FIM_DO_MINUTO = Duration.ofSeconds(59);
+    // O último instante que o banco guarda (microssegundos): a linha fica depois das chamadas do mesmo minuto, e não no meio delas.
+    private static final Duration FIM_DO_MINUTO = Duration.ofMinutes(1).minus(1, ChronoUnit.MICROS);
     private static final int MOTIVO_MAXIMO = 300;
 
     private final RecusaRepository recusas;

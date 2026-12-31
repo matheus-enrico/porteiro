@@ -129,6 +129,19 @@ class EntradaTests extends PorteiroTeste {
                 .param("o", "%" + origem + "%").param("de", minuto.atOffset(java.time.ZoneOffset.UTC)).query(Integer.class).single()).isEqualTo(2);
     }
 
+    /** O excesso chega depois da virada do minuto. No histórico ele vem depois das chamadas que o causaram, e não some na segunda página. */
+    @Test
+    void recusaDoUltimoSegundoFicaDepoisDasChamadasDoMesmoMinuto() throws Exception {
+        String bia = pessoaNova("bia");
+        Instant minuto = Instant.now().minus(3, ChronoUnit.HOURS).truncatedTo(ChronoUnit.MINUTES);
+        banco().sql("insert into historico (quando, pessoa, ia, evento, motivo, versao_regras) "
+                + "select :de + interval '59.3 seconds' + n * interval '10 milliseconds', :p, 'codex', 'negado', 'sem equipe', 'x' from generate_series(1, 60) n")
+                .param("de", minuto.atOffset(java.time.ZoneOffset.UTC)).param("p", bia).update();
+        manda(lote(UUID.randomUUID().toString(), recusa(minuto.toString(), "Chamadas demais em um minuto", pessoaNova("origem"), bia, 2)));
+
+        assertThat(historicoDe(bia).get(0).path("motivo").asString()).startsWith("Chamadas demais em um minuto");
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"null", "[]", "{}", "{\"id\":\"x\",\"recusas\":[]}", "{\"id\":\"6d6b7a52-58c7-4c57-9c0f-3b8f4f1f6a11\"}",
         "{\"id\":\"6d6b7a52-58c7-4c57-9c0f-3b8f4f1f6a11\",\"recusas\":[null]}",
