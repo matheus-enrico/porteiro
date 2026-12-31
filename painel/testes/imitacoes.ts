@@ -10,6 +10,7 @@ export const cabecalhos = {
 
 export const EMISSOR = "http://keycloak.teste/realms/loja";
 export const CENTRAL = "http://central.teste";
+export const ASSISTENTE = "http://assistente.teste";
 export const PAINEL = "http://painel.teste";
 
 export type Pedido = { url: URL; metodo: string; cabecalhos: Headers; corpo: URLSearchParams; texto: string };
@@ -27,6 +28,13 @@ export const crachas = (duracao = 300) => {
   return json({ access_token: `cracha-${vez}`, refresh_token: `renova-${vez}`, expires_in: duracao });
 };
 
+/** Crachás que dizem de quem são, como os do Keycloak. */
+export const crachasDe = (pessoa: string, duracao = 300) => {
+  vez += 1;
+  const corpo = Buffer.from(JSON.stringify({ preferred_username: pessoa, vez })).toString("base64url");
+  return json({ access_token: `eyJ.${corpo}.x`, refresh_token: `renova-${vez}`, expires_in: duracao });
+};
+
 export const eu = (muda: object = {}) => ({ pessoa: "carla", nome: "Carla Pinto", equipe: "auditoria", telas: ["historico"], aviso: null, ...muda });
 
 export function responde(novas: Record<string, (pedido: Pedido) => Resposta>) {
@@ -42,9 +50,12 @@ export function recomeca() {
     "/protocol/openid-connect/token": () => crachas(),
     "/protocol/openid-connect/logout": () => new Response(null, { status: 204 }),
     "/api/eu": () => json(eu()),
+    "/api/gastos/hoje": () => json({ tokens: 12400, teto: 100000, estimado: false, voltaEm: "2027-01-01T00:00:00Z" }),
+    "/conversa": () => json({ mensagens: [], demonstracao: null }),
   };
   vi.stubEnv("KEYCLOAK_ISSUER", EMISSOR);
   vi.stubEnv("URL_CENTRAL", CENTRAL);
+  vi.stubEnv("URL_ASSISTENTE", ASSISTENTE);
   vi.stubEnv("URL_PAINEL", PAINEL);
   vi.stubEnv("__NEXT_EXPERIMENTAL_AUTH_INTERRUPTS", "true");
   vi.stubGlobal("fetch", async (endereco: string | URL, opcoes: RequestInit = {}) => {
@@ -69,4 +80,12 @@ export async function entra() {
   const chegada = await volta(new Request(`${PAINEL}/entrar/volta?code=abc&state=${state}`));
   navegador.cookie = cookieDe(chegada);
   return chegada;
+}
+
+/** Com a sessão aberta, busca o crachá do assistente como o navegador faria. O Keycloak precisa responder com crachasDe. */
+export async function entraNoAssistente() {
+  const { GET: pede } = await import("@/app/assistente/entrar/route");
+  const { GET: volta } = await import("@/app/entrar/volta/route");
+  const state = new URL((await pede()).headers.get("location")!, PAINEL).searchParams.get("state");
+  return volta(new Request(`${PAINEL}/entrar/volta?code=abc&state=${state}`));
 }

@@ -1,6 +1,6 @@
-import type { Lido } from "./central";
+import type { Lido } from "./chamada";
 import { falhou } from "./recusa";
-import { mesmoSite } from "./respostas";
+import { mesmoSite, responde } from "./respostas";
 
 const UUID = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const CORPO_MAXIMO = 64 * 1024;
@@ -35,16 +35,22 @@ function camposDe<Nome extends string>(corpo: string, nomes: Nome[]) {
   }
 }
 
-type Pedido<Nome extends string> = { id?: string; campos: Nome[]; naoAchou?: string; faz: (campos: Record<Nome, string>) => Promise<Lido<{ mensagem: string }>> };
+type Formato<Nome extends string> = { id?: string; campos: Nome[]; naoAchou?: string };
+type Pedido<Nome extends string> = Formato<Nome> & { faz: (campos: Record<Nome, string>) => Promise<Lido<{ mensagem: string }>> };
 
-/** O caminho de tudo o que muda algo pelo painel. A origem é conferida antes: outro site não usa a sessão aberta aqui. */
-export async function atende<Nome extends string>(pedido: Request, { id, campos, naoAchou = "Não encontrado.", faz }: Pedido<Nome>) {
+/** Os campos, ou a recusa. A origem é conferida antes de tudo: outro site não usa a sessão aberta aqui. */
+export async function leCampos<Nome extends string>(pedido: Request, { id, campos, naoAchou = "Não encontrado." }: Formato<Nome>) {
   if (!mesmoSite(pedido)) return nao("Este pedido veio de outro site.", 403);
   if (id !== undefined && !UUID.test(id)) return nao(naoAchou, 404);
   const corpo = await corpoCurto(pedido);
   if (corpo === null) return nao("O texto é grande demais.", 413);
-  const lidos = camposDe(corpo, campos);
-  if (!lidos) return nao("O que foi enviado não está no formato certo.", 400);
+  return camposDe(corpo, campos) ?? nao("O que foi enviado não está no formato certo.", 400);
+}
+
+/** O caminho de tudo o que muda algo pelo painel. */
+export async function atende<Nome extends string>(pedido: Request, { faz, ...formato }: Pedido<Nome>) {
+  const lidos = await leCampos(pedido, formato);
+  if (lidos instanceof Response) return lidos;
   const lido = await faz(lidos);
-  return lido.tipo === "ok" ? Response.json({ mensagem: lido.dados.mensagem }, { headers: { "Cache-Control": "no-store" } }) : falhou(lido);
+  return lido.tipo === "ok" ? responde({ mensagem: lido.dados.mensagem }) : falhou(lido);
 }

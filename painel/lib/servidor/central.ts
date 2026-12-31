@@ -1,78 +1,17 @@
 import { cache } from "react";
 import type { Acao, PaginaDeSolicitacoes } from "@/lib/aprovacoes";
+import type { GastoDeHoje } from "@/lib/assistente";
 import type { AlvoSugerido, PaginaDeBloqueios } from "@/lib/bloqueios";
+import type { PaginaDeGastos } from "@/lib/gastos";
 import type { Eu, LinhaDoHistorico, PaginaDoHistorico, PessoaSugerida } from "@/lib/historico";
-import { LoginForaDoAr, LoginRecusado, renova } from "./keycloak";
-import { encerra, idDoCookie, usa, type Sessao } from "./sessoes";
+import { pede as pedeA, type Destino, type Opcoes } from "./chamada";
 
-const ESPERA = 5000;
-/** Renova um pouco antes, para o crachá não vencer no caminho. */
-const FOLGA = 30_000;
+export type { Falha, Lido, Recusa } from "./chamada";
 
-export type Falha = "sem-sessao" | "bloqueada" | "sem-permissao" | "login-fora" | "fora" | "recusado";
-/** `codigo` e `detalhe` são os da central, quando ela explicou a recusa. */
-export type Recusa = { tipo: Falha; codigo?: number; detalhe?: string };
-export type Lido<T> = { tipo: "ok"; dados: T } | Recusa;
 type Feito = { id: string; mensagem: string };
-type Opcoes = { metodo?: "POST"; corpo?: object; semUso?: boolean };
 
-/** Pedidos juntos esperam a mesma renovação: o Keycloak pode recusar a segunda. */
-async function crachaValido(sessao: Sessao) {
-  if (sessao.crachas.venceEm - Date.now() > FOLGA) return sessao.crachas.acesso;
-  sessao.renovando ??= renova(sessao.crachas)
-    .then((novos) => {
-      sessao.crachas = novos;
-    })
-    .finally(() => {
-      sessao.renovando = undefined;
-    });
-  await sessao.renovando;
-  return sessao.crachas.acesso;
-}
-
-function falhaDoLogin(erro: unknown, id: string): Falha {
-  if (erro instanceof LoginForaDoAr) return "login-fora";
-  if (!(erro instanceof LoginRecusado)) throw erro;
-  encerra(id);
-  return "sem-sessao";
-}
-
-async function falhaDaCentral(resposta: Response, id: string): Promise<Recusa> {
-  if (resposta.status >= 500) return { tipo: "fora" };
-  if (resposta.status === 401) {
-    encerra(id);
-    return { tipo: "sem-sessao" };
-  }
-  const corpo = await resposta.json().catch(() => ({}));
-  if (resposta.status !== 403) return { tipo: "recusado", codigo: resposta.status, detalhe: corpo.detail };
-  if (corpo.motivo !== "pessoa_bloqueada") return { tipo: "sem-permissao", detalhe: corpo.detail };
-  encerra(id);
-  return { tipo: "bloqueada" };
-}
-
-async function pede<T>(caminho: string, { metodo, corpo, semUso }: Opcoes = {}): Promise<Lido<T>> {
-  const id = await idDoCookie();
-  const sessao = usa(id, !semUso);
-  if (!sessao) return { tipo: "sem-sessao" };
-  let cracha: string;
-  try {
-    cracha = await crachaValido(sessao);
-  } catch (erro) {
-    return { tipo: falhaDoLogin(erro, id) };
-  }
-  try {
-    const resposta = await fetch(`${process.env.URL_CENTRAL}/api/${caminho}`, {
-      method: metodo,
-      headers: { Authorization: `Bearer ${cracha}`, ...(corpo && { "Content-Type": "application/json" }) },
-      body: corpo && JSON.stringify(corpo),
-      cache: "no-store",
-      signal: AbortSignal.timeout(ESPERA),
-    });
-    return resposta.ok ? { tipo: "ok", dados: (await resposta.json()) as T } : await falhaDaCentral(resposta, id);
-  } catch {
-    return { tipo: "fora" };
-  }
-}
+const CENTRAL: Destino = { endereco: () => `${process.env.URL_CENTRAL}/api`, cliente: "painel", cracha: (sessao) => sessao, folga: 30_000 };
+const pede = <T>(caminho: string, opcoes?: Opcoes) => pedeA<T>(CENTRAL, caminho, opcoes);
 
 /** Página e "sem permissão" perguntam a mesma coisa no mesmo pedido: a central responde uma vez. */
 export const lerEu = cache(() => pede<Eu>("eu"));
@@ -86,3 +25,7 @@ export const lerBloqueios = (pagina: number) => pede<PaginaDeBloqueios>(`bloquei
 export const sugereAlvos = (tipo: string, comeca: string) => pede<AlvoSugerido[]>(`bloqueios/alvos?${new URLSearchParams({ tipo, comeca })}`);
 export const bloqueia = (pedido: { tipo: string; alvo: string; motivo: string }) => pede<Feito>("bloqueios", { metodo: "POST", corpo: pedido });
 export const desbloqueia = (id: string, motivo: string) => pede<Feito>(`bloqueios/${id}/desbloquear`, { metodo: "POST", corpo: { motivo } });
+/** Quem não tem a tela do assistente é recusado aqui, pela central. */
+export const lerGastoDeHoje = (semUso = false) => pede<GastoDeHoje>("gastos/hoje", { semUso });
+export const lerGastos = (pergunta: URLSearchParams) => pede<PaginaDeGastos>(`gastos?${pergunta}`);
+export const sugereQuemGastou = (comeca: string) => pede<PessoaSugerida[]>(`gastos/pessoas?${new URLSearchParams({ comeca })}`);

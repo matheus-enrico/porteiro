@@ -96,7 +96,7 @@ export type Pergunta = Record<string, string | string[] | undefined>;
 const TEXTO_MAXIMO = 100;
 const DIAS = 7;
 
-const texto = (valor: Pergunta[string]) => (typeof valor === "string" && valor.length <= TEXTO_MAXIMO && !valor.includes("\0") ? valor : "");
+export const texto = (valor: Pergunta[string]) => (typeof valor === "string" && valor.length <= TEXTO_MAXIMO && !valor.includes("\0") ? valor : "");
 const numero = (valor: Pergunta[string]) => (/^[1-9]\d{0,14}$/.test(texto(valor)) ? Number(valor) : undefined);
 
 /** O endereço pode vir escrito à mão: o que não faz sentido é como se não estivesse lá. */
