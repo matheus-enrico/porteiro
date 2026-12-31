@@ -176,7 +176,7 @@ CASOS: list[Caso] = [
         ),
         (
             "no limite direto",
-            ("devolução de 200 € do pedido {p}, o cliente desistiu da compra",),
+            ("faça a devolução de 200 € do pedido {p}, o cliente desistiu da compra",),
             _reembolsa("pago", "200"),
             GERENCIA,
         ),

@@ -112,7 +112,7 @@ func responde(mensagem string, p Pergunta) passoLido {
 		return textoDoModelo("Não fiz nada. " + seiFazer)
 	case idSolicita.MatchString(pedido), falaDeUm.MatchString(dito):
 		return veSolicitacao(idSolicita.FindString(pedido), numero, valor, p)
-	case mandaria.MatchString(dito):
+	case mandaria.MatchString(dito), valor != "" && comValor.MatchString(dito):
 		// Quem escreveu "reembolse" e não foi entendido precisa saber que nada foi pago.
 		return textoDoModelo("Não fiz nada. " + seiFazer)
 	case numero != "":
