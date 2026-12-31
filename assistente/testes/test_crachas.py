@@ -6,7 +6,6 @@ import time
 import httpx
 import jwt
 import pytest
-from jwt.algorithms import ECAlgorithm
 
 from app.main import cria
 from app.servicos.conversas import Esperas
@@ -68,8 +67,7 @@ async def test_a_prova_e_curta_e_a_chave_privada_nao_sai(c: Cena) -> None:
     assert "d" not in chaves[0]
     prova = c.porteiro.provas[0]
     assert jwt.get_unverified_header(prova)["kid"] == chaves[0]["kid"]
-    publica = ECAlgorithm.from_jwk(json.dumps(chaves[0]))
-    dados = jwt.decode(prova, publica, algorithms=["ES256"], audience="entrada", issuer="assistente")  # type: ignore[arg-type]
+    dados = jwt.decode(prova, jwt.PyJWK(chaves[0]), algorithms=["ES256"], audience="entrada", issuer="assistente")
     assert 0 < dados["exp"] - time.time() <= 30
 
 

@@ -369,11 +369,11 @@ Sem ele, ela não sobe. O serviço do `assistente` é da parte 3: até lá, no D
 
 ### Testes antigos que mudaram
 - `BloquearTests`, `BloqueioTests`, `SegurancaAprovacaoTests` e `SolicitacaoTests`: `bloqueada` virou `motivo`, com os mesmos códigos.
-- `LoginTests` e o contrato do painel: a Carla ganhou a tela `gastos`, e a lista de IAs ganhou `assistente`, como o SPEC pede.
+- `LoginTests`, `PortaTests` e o contrato do painel: a Carla ganhou a tela `gastos`, a Ana, a do assistente, e a lista de IAs ganhou `assistente`, como o SPEC pede.
 - `LeitorDeRegrasTests`: o número das linhas com erro mudou, porque o arquivo de regras cresceu.
 
 ### Ordem dos testes
-No painel, os testes falharam antes do código. Na `central`, na `entrada` e no `assistente`, boa parte só rodou depois dele. Para compensar, estraguei defesas de propósito, uma por vez: MUTACOES
+No painel, os testes falharam antes do código. Na `central`, na `entrada` e no `assistente`, boa parte só rodou depois dele. Para compensar, estraguei defesas de propósito, uma por vez: 3 na `central`, 11 na `entrada` e 15 no `assistente`. Os testes pegaram 27. Das outras duas, uma mostrou um caso sem teste (chamadas demais no meio de um reembolso sem resposta), que ganhou o seu, e a outra, uma condição que nunca acontecia, que saiu.
 
 ### Caminhos cruzados sem roteiro
 "Bloqueado enquanto o assistente responde" precisa parar a resposta no meio, e um roteiro só fala de fora: está em `test_paradas.py`. O roteiro `assistente-bloqueio.sh` prova a mensagem seguinte.
