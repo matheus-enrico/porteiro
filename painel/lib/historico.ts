@@ -1,5 +1,8 @@
 export type Eu = { pessoa: string; nome: string; equipe: string | null; telas: string[]; aviso: string | null };
 
+/** Um campo das regras que mudou. Sem `de`, é o que entrou; sem `para`, o que saiu. */
+export type Mudanca = { campo: string; de: string | null; para: string | null; sentido: string };
+
 export type LinhaDoHistorico = {
   id: number;
   chamada: string;
@@ -16,6 +19,8 @@ export type LinhaDoHistorico = {
   versaoRegras: string;
   quantidade: number;
   resultadoDesconhecido: boolean;
+  /** Vazia fora dos eventos das regras. */
+  mudancas: Mudanca[];
 };
 
 export type PaginaDoHistorico = {

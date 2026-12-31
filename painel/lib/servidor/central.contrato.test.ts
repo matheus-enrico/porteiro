@@ -40,7 +40,7 @@ test("a linha do histórico traz cada campo que a tela mostra", async () => {
     id: expect.any(Number), chamada: expect.stringMatching(/^[\da-f-]{36}$/), solicitacao: expect.stringMatching(/^[\da-f-]{36}$/),
     quando: expect.any(String), pessoa: "marta", nome: "Marta Sá", equipe: "gerencia", ia: "claude-code", ferramenta: "reembolsar_pedido",
     parametros: { pedido: "120", valor: "300.00", motivo: "Vidro partido", id: expect.any(String) }, evento: "aguardando",
-    motivo: expect.stringContaining("Passa de 200,00 €"), versaoRegras: expect.any(String), quantidade: 1, resultadoDesconhecido: false,
+    motivo: expect.stringContaining("Passa de 200,00 €"), versaoRegras: expect.any(String), quantidade: 1, resultadoDesconhecido: false, mudancas: [],
   } satisfies Record<keyof LinhaDoHistorico, unknown>);
   expect(Number.isNaN(Date.parse(linha.quando))).toBe(false);
   expect(pagina).toMatchObject({ maisNovas: false, maisAntigas: expect.any(Boolean), ias: ["assistente", "claude-code", "codex"], fuso: "Europe/Lisbon" });

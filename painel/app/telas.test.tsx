@@ -15,7 +15,7 @@ vi.mock("next/navigation", async (original) => ({ ...(await original<object>()),
 const linha = (muda: Partial<LinhaDoHistorico> = {}): LinhaDoHistorico => ({
   id: 10, chamada: "c81f40ae-0000-4000-8000-000000000001", solicitacao: null, quando: "2026-12-29T14:21:38Z", pessoa: "bruno", nome: "Bruno Sá",
   equipe: "gerencia", ia: "claude-code", ferramenta: "reembolsar_pedido", parametros: { pedido: "120", valor: "300.00", motivo: "Vidro partido" },
-  evento: "aguardando", motivo: "Passa de 200,00 € no pedido", versaoRegras: "a1b2c3d4e5f6", quantidade: 1, resultadoDesconhecido: false, ...muda,
+  evento: "aguardando", motivo: "Passa de 200,00 € no pedido", versaoRegras: "a1b2c3d4e5f6", quantidade: 1, resultadoDesconhecido: false, mudancas: [], ...muda,
 });
 const pagina = (linhas: LinhaDoHistorico[], muda: object = {}) => () =>
   json({ linhas, maisNovas: false, maisAntigas: false, ias: ["claude-code", "codex"], ferramentas: ["consultar_pedido", "reembolsar_pedido"], fuso: "Europe/Lisbon", ...muda });
