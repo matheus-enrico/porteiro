@@ -33,6 +33,8 @@ jobs:
         frente: [codigo, produto, mutacoes]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    env:
+      DESEMPENHO_FOLGA: 2 # vale em todas as frentes: a máquina do GitHub é mais lenta e varia
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -63,7 +65,7 @@ jobs:
           LINGUAGENS: |
             43856a707a5919d476fcb5f61b13e503da902c5d1fe97aa7524db129e5714d10  csharp.sh
             b6352e61fa5ad38868b9502525a1df0e8efde23b6dadd4518b2c88abe5b6975c  go.sh
-            60755b1ecc68d5edb2419afc44eae5cb1bdcec9b952808231ebad4b3cd22637a  java.sh
+            5f0c6d5d8ec0b8efa86a56894d337fb4de8edd9f850abb3f0cbfc396dcb0964e  java.sh
             c19b1a3da2a72243fa5bd8cfd5255e80d949ca3acbbe85cd93d2a9471e4885ea  nextjs.sh
             f464967777087381273156b8696be139dc24cdf4c8d7035c2b8ca79e09d1afa7  python.sh
             56027b7678312bf54e5a1901e818cf13284a9ed01cda02a94a6af42d4a5f0f96  ruby.sh
@@ -127,7 +129,6 @@ jobs:
       - name: Usar o produto inteiro
         if: matrix.frente == 'produto' && steps.pr.outputs.codigo == 'sim'
         env:
-          DESEMPENHO_FOLGA: 2
           BASE: ${{ github.base_ref }}
           AUTOR: ${{ github.event.pull_request.user.type }}
           # A atualização da esteira, aberta pelo dono, traz ataques novos e não muda o produto: o que eles acharem já estava

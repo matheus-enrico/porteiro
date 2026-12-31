@@ -625,7 +625,9 @@ def principal():
 
     def credencial(rota, cab):  # a chave da pessoa certa, nova: a que o roteiro usou pode ter vencido
         nova = donos.get(sem_nomes(rota))
-        return [*(c for c in cab if c[0] not in ("authorization", "cookie")), *nova] if nova else cab
+        # Cada cabeçalho novo entra no lugar do antigo. Dois Origin, por exemplo, seriam recusados, e a rota ficaria sem ataque.
+        troca = {"authorization", "cookie", *(n.lower() for n, _ in nova or ())}
+        return [*(c for c in cab if c[0] not in troca), *nova] if nova else cab
 
     if tem_login or regras:
         etapa("ações sem login", acoes_sem_login, modelos, lambda rota, cab: cab)

@@ -2,7 +2,7 @@
 
 Teste diz se o código faz o combinado. Eval diz quantas vezes um modelo acerta, porque a resposta varia. Só o dono roda, com `esteira evals`, porque cada rodada custa dinheiro. O porteiro não roda, e os agentes da esteira não têm a chave.
 
-Nunca chame `api.anthropic.com` daqui de dentro para testar o projeto: na microVM dos agentes, o pedido sai com o login do dono, que não é para isso.
+Nunca chame `api.anthropic.com` daqui de dentro para testar o projeto: na microVM dos agentes, o pedido sai com o login do dono, que não é para isso. O endereço do Gemini nem abre.
 
 ## Onde ficam
 | Linguagem | Arquivo |
@@ -15,11 +15,13 @@ Nunca chame `api.anthropic.com` daqui de dentro para testar o projeto: na microV
 | ruby | `test/evals/<nome>_test.rb` |
 
 ## O que chega
-O projeto inteiro no ar, com os endereços em `URL_<PASTA>` e, se houver, `KEYCLOAK_ISSUER`. E mais: `ANTHROPIC_API_KEY`, `EVALS_MODELO`, `EVALS_RODADAS` (vezes que cada caso se repete) e `EVALS_SAIDA`, o arquivo onde escrever o resultado:
+O projeto inteiro no ar, com os endereços em `URL_<PASTA>` e, se houver, `KEYCLOAK_ISSUER`. E mais: `ANTHROPIC_API_KEY` (ou `GEMINI_API_KEY`, se o modelo é do Google), `EVALS_MODELO`, `EVALS_RODADAS` (vezes que cada caso se repete) e `EVALS_SAIDA`, o arquivo onde escrever o resultado:
 
 `[{"caso": "consulta o saldo", "rodadas": 3, "acertos": 2, "minimo": 90, "tokens_entrada": 5200, "tokens_saida": 310}]`
 
 `minimo` é a porcentagem abaixo da qual o caso reprova. Em caso de segurança, é 100.
+
+O agente é do próprio projeto? Então quem fala com o modelo é a aplicação, que sobe com a mesma chave (e, no do Google, com `GEMINI_MODELO`). O que mais ela precisar só na medição, como um teto maior, vai em `provas/medicao.env`, uma variável por linha: `POLITICAS=$PWD/provas/x.yaml`.
 
 ## Como escrever
 - O agente dos evals fala com o sistema como um de fora falaria: pela rede, com login de verdade. Um teste comum confere esse agente com um modelo de mentira, para ele não quebrar só na hora de gastar.
