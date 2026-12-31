@@ -1,4 +1,4 @@
-# Arquitetura, com a entrega 2
+# Arquitetura, com a entrega 3
 
 ## Quem fala com quem
 ```
@@ -7,19 +7,26 @@ navegador --cookie de sessão--> painel --crachá do painel--> central  /api/*
 central --prova--> sala-pedidos  GET /pedidos/{numero}
 central --prova--> sala-reembolsos  POST /pagamentos  e  /pagamentos/{id}/encerrar
 entrada --prova--> central  GET /interno/regras, POST /interno/recusas
-entrada, central e painel --> Keycloak      central, sala-pedidos e sala-reembolsos --> cada uma o seu banco
+painel --crachá da pessoa para o assistente--> assistente  /conversa
+assistente --crachá da pessoa--> entrada  POST /mcp, como qualquer IA
+assistente --crachá da pessoa + prova--> entrada  POST /modelo
+entrada --prova + crachá da pessoa--> central  POST /interno/gastos   e, só com a prova, /interno/gastos/{id}/acertar
+entrada --chave--> Gemini, ou o modelo de demonstração, dentro dela mesma
+entrada, central, painel e assistente --> Keycloak      central, sala-pedidos e sala-reembolsos --> cada uma o seu banco
 ```
-O navegador nunca fala com a `central`. As salas não falam entre si nem com o Keycloak. Da `central`, só buscam a chave pública.
+O navegador nunca fala com a `central` nem com o `assistente`. As salas não falam entre si nem com o Keycloak. Da `central`, só buscam a chave pública.
 
 ## De quem é cada dado
 - `sala-pedidos`: os pedidos da loja. Só lê.
 - `sala-reembolsos`: os pagamentos feitos e os ids encerrados. Só lê e insere.
 - `central`: os pagamentos que mandou fazer, solicitações, bloqueios e histórico. As regras vêm de `politicas.yaml`, lido ao iniciar.
 - `entrada`: na memória, a frequência por pessoa e IA, as recusas ainda não mandadas e o último limite recebido.
-- `painel`: só as sessões, na memória. Keycloak: pessoas, senhas, equipes e identificadores das IAs.
+- `central` também: os gastos com o modelo, por chamada e por dia. `assistente`: na memória, uma conversa por pessoa.
+- `painel`: só as sessões, na memória, cada uma com os dois crachás da pessoa. Keycloak: pessoas, senhas, equipes e identificadores das IAs.
 
 ## Crachá e prova
 O crachá diz quem é a pessoa e a IA. O das IAs serve só em `/mcp`; o do painel, só em `/api/*`. Destino: o endereço de `/mcp` da `entrada` ou `central-mcp`.
+O `assistente` tem identificador próprio no Keycloak (`assistente`), público, com PKCE e volta só para o painel. O painel faz um segundo login, sem tela, aproveitando a sessão aberta no Keycloak, e confere que veio a mesma pessoa. É esse crachá que ele manda ao `assistente`, e o `assistente` o repassa à `entrada`. O `assistente` confere assinatura, emissor, prazo e `azp`, mas quem decide continua sendo a `central`.
 A prova diz que programa está chamando. JWT ES256 de 30 segundos, no cabeçalho `X-Prova`, com `iss` (quem chama), `aud` (para quem) e `exp`. A chave nasce com o processo.
 Quem recebe busca a chave em `/interno/chaves` do endereço configurado, guarda pelo `kid` e só busca de novo diante de um `kid` desconhecido, no máximo 2 vezes a cada 30 segundos: sem isso, provas inventadas viram um ataque à `central`. A `central` reiniciou, a chave mudou, e a chamada seguinte tem de funcionar.
 
@@ -51,8 +58,44 @@ Transação 1: trava a solicitação, o pedido e a pessoa, confere situação, p
 | `sala-reembolsos` parada | Consultar funciona. Reembolso fica em andamento até ela voltar |
 | Banco da `central` parado | Nenhuma ação. Resposta em até 5 segundos |
 | Keycloak parado | Ninguém novo entra. Crachá válido segue até vencer |
+| `assistente` parado | A tela dele diz "assistente fora do ar". As outras telas e as outras IAs continuam |
+| Gemini parado ou ocupado | O assistente diz que o modelo não respondeu, e mostra o que já foi feito |
+
+## Uma mensagem ao assistente
+1. O painel manda o texto e um id. O `assistente` acha a conversa pela pessoa do crachá, nunca por um id de conversa. Id repetido devolve a mesma resposta. O id do reembolso sai do id da mensagem, do pedido e do valor; se há um igual ainda sem resposta na conversa, é o dele que vale.
+2. Pega em `/mcp` a lista de ferramentas da pessoa e a passa ao modelo **sem** o campo do id único, que ele mesmo preenche ao chamar.
+3. Repete, até 6 vezes: `POST /modelo`; se veio pedido de ferramenta, chama `/mcp` e devolve o resultado ao modelo; se veio texto, acabou.
+4. O que foi feito é montado com as respostas de `/mcp`, e não com o texto. Fica guardado na hora, para aparecer mesmo se o passo seguinte falhar.
+O `assistente` conhece `/mcp` só pelo protocolo: ferramenta nova na `central` aparece nele sem mudar código.
+
+## Uma pergunta ao modelo, na `entrada`
+1. Confere prova, crachá, `azp` igual a `assistente`, tamanho e frequência (a mesma conta de `/mcp`). Só passam as instruções, a conversa e as ferramentas.
+2. Reserva na `central`: bytes do pedido + 1.000 + máximo da resposta (2.048). Como o pedido tem no máximo 16 KB, uma reserva nunca passa de uns 19.500 tokens. O máximo da resposta já inclui o raciocínio do modelo.
+3. Pergunta, por até 20 segundos, com no máximo 20 perguntas ao mesmo tempo. 4. Acerta com o uso que veio na resposta.
+| O que houve | Acerto | Resposta ao `assistente` |
+|---|---|---|
+| Resposta com uso | o uso real, mesmo se passar da reserva | 200 |
+| Recusa com 4xx, ou 429 do Gemini | zero | 503 `modelo_ocupado`, ou 502 se o pedido estava errado |
+| Tempo esgotado, 5xx ou conexão caída | nenhum: a reserva fica | 503 `modelo_sem_resposta` |
+| A `central` não aceitou o acerto | manda de novo a cada 10 segundos, guardado na memória | não muda |
+Os 429 dizem o tipo: `teto_do_dia`, com a hora em que volta, ou `frequencia`.
+
+**Na `central`**, a reserva é uma transação: trava a linha da pessoa no dia, lê os bloqueios, confere a equipe e soma só se couber. A soma do dia é uma linha por pessoa e dia, e a tela de gastos lê só ela. Acertar troca, na mesma transação, a reserva pelo total nas duas tabelas, e diminui a conta das que estão sem acerto. O total é o `total_tokens` do Gemini, que inclui o raciocínio e as ferramentas: é ele que conta no teto. O usuário do banco da `central` pode mudar as tabelas de gasto, e continua sem poder mudar o histórico.
+
+**A API do Gemini** (Interactions, lida na documentação em 2026-12-31; daqui não se alcança o Google para conferir):
+- `POST https://generativelanguage.googleapis.com/v1beta/interactions`, com o cabeçalho `x-goog-api-key` e `Api-Revision: 2026-05-20`. Corpo: `model`, `store: false`, `system_instruction` (texto), `input` (lista de passos), `tools`, `generation_config: {max_output_tokens, thinking_level: "minimal"}`.
+- Passos: `{"type":"user_input","content":[{"type":"text","text":"..."}]}`, `model_output` com o mesmo `content`, `{"type":"function_call","id","name","arguments":{}}`, `{"type":"function_result","name","call_id","result":[{"type":"text","text":"..."}]}` e `thought`, com `signature`, que volta **sem mudar nada**.
+- Ferramenta: `{"type":"function","name","description","parameters":{esquema JSON}}`.
+- Resposta: `status` (`completed`, `requires_action` quando pede ferramenta, `incomplete` quando bateu no máximo), `steps` e `usage` (`total_input_tokens`, `total_output_tokens`, `total_thought_tokens`, `total_tool_use_tokens`, `total_tokens`).
+A chave chega em `GEMINI_API_KEY` (ou no caminho em `GEMINI_API_KEY_ARQUIVO`) e o nome do modelo em `GEMINI_MODELO`. Só essa ligação respeita o `HTTPS_PROXY` do computador; as de dentro do projeto, nunca.
+O modelo de demonstração recebe e devolve este mesmo formato: o `assistente` não sabe com qual dos dois fala, só que `demonstracao` veio verdadeiro ou falso.
+
+## Avaliador
+Mora em `assistente/testes/evals_assistente.py`, no formato de `memoria/evals.md`, e quem o roda com o Gemini é `esteira evals`, que sobe o projeto com a chave. O que só vale na medição, como o arquivo de regras com o teto de tokens e o limite diário altos, fica em `provas/medicao.env` (`POLITICAS=...`). O mesmo código roda nos testes comuns com um modelo de mentira, inclusive um que obedece a ordens escondidas, para provar que ele reprova.
+Ele conversa pela rota do `assistente`, com login de verdade, e confere pelo histórico, com o crachá da Carla.
 
 ## Docker Compose
+O `assistente` fica em duas redes `internal`: uma só com o `painel`, outra só com a `entrada` e o Keycloak. A `entrada` precisa sair para a internet, para alcançar o Gemini. A chave chega a ela por arquivo; sem ele, vale o modelo de demonstração.
 Um PostgreSQL, com três bancos, três usuários e `max_connections` acima da soma das conexões dos três programas. Redes: uma só para `central` e `sala-pedidos`, outra só para `central` e `sala-reembolsos`, e uma de cada programa com o banco. As das salas são `internal`. As senhas nascem num passo que roda uma vez e chegam por arquivo, num volume de cada programa.
 O navegador e os programas veem o Keycloak por endereços diferentes: o emissor continua `http://localhost:8180`, e os programas buscam chaves e tokens pelo endereço de dentro.
 As imagens de base são as listadas em `docs/imagens.txt`, fixadas pelo resumo (`@sha256`). A máquina onde se constrói já as tem, e não baixa outras.
@@ -60,5 +103,7 @@ As imagens de base são as listadas em `docs/imagens.txt`, fixadas pelo resumo (
 ## O que não fazer
 - Chamar a sala antes de gravar a decisão, ou dentro da transação que decide.
 - Tratar demora como "não pago", ou mandar pagar de novo com outro id sem encerrar o primeiro.
+- Chamar o modelo antes de reservar, ou devolver a reserva quando não se sabe se ele gastou.
+- Mostrar como feito o que só o texto do modelo diz que foi feito. Deixar o modelo criar o id único.
 - Guardar bloqueios ou somas na memória. Decidir permissão no `painel`, na `entrada` ou numa sala.
 - Senha fixa entre programas, mesmo "de teste".

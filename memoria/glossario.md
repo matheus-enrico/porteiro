@@ -14,3 +14,10 @@ Use estes nomes no código, nos testes, no plano e no PR.
 - **Pagamento**: a ordem que a `central` manda à `sala-reembolsos`, com id próprio. Não usar para a compra.
 - **Encerrar**: fechar um pagamento sem resposta. A sala diz que já pagou, ou nunca mais paga aquele id.
 - **Prova**: o token curto com que um programa mostra a outro quem é. Não usar: crachá, que é da pessoa.
+- **Assistente**: o agente de IA que vem com o projeto. Para o Porteiro, é uma IA como as outras. Não usar: agente, robô, bot.
+- **Modelo**: o Gemini, ou o modelo de demonstração, que responde quando não há chave.
+- **Tokens**: a medida do que se gasta com o modelo. Sempre no plural. Não usar para o crachá nem para a prova.
+- **Reserva**: os tokens separados na `central` antes de chamar o modelo.
+- **Acertar**: trocar a reserva pelo gasto real. Não usar: liquidar, confirmar.
+- **Teto**: o máximo de tokens por pessoa por dia. Para dinheiro, a palavra é limite.
+- **Avaliador**: o programa que mede o assistente com 40 casos.

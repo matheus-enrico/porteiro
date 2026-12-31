@@ -1,21 +1,24 @@
-# Plano da entrega 2
+# Plano da entrega 3
 
-Uma entrega, em três partes. As três mexem com permissão ou dinheiro. Nenhuma tem tela nova.
+Uma entrega, em três partes.
 
-## [x] 1. As duas salas
-Critérios: 4.10 inteiro, o critério novo de 4.4 (pagamento sem resposta conta) e o de 4.5 (aprovado sem confirmação), o de 4.6 sobre "resultado desconhecido", o de 4.7 sobre bloqueio e chamada no mesmo instante, e os três caminhos cruzados novos. Tudo o que já funcionava continua, inclusive a meta de 100 pessoas. As IAs ainda chamam a `central` direto. A mensagem nova no painel usa o lugar e o estilo das que já existem.
+## [ ] 1. O assistente trabalha
+Critérios: 4.13 inteiro, menos as duas telas; 4.12, menos o que é de tela; os critérios novos de 4.2; os quatro caminhos cruzados novos, conferidos pela rota do `assistente`.
+Risco: sim
+Aqui nascem o `assistente`, a rota do modelo na `entrada` e a conta do gasto na `central`. Tudo se confere pelos roteiros, com o modelo de demonstração, sem tela.
+
+Prova combinada: com o crachá do Bruno para o `assistente`, a mensagem "reembolse 50 € do pedido 120, veio com defeito" paga 50 €, e a Carla vê no histórico a IA "Assistente". A mesma mensagem da Ana é negada. Com o teto em 30.000 tokens, 20 perguntas ao mesmo tempo em `POST /modelo` da `entrada`, com a prova do `assistente` e o crachá do Bruno, nunca passam dele: feitas pela conversa, a trava de uma mensagem por vez esconderia o erro.
+
+## [ ] 2. As telas do assistente e dos gastos
+Critérios: 4.8 (os dois critérios sobre a primeira tela e a troca de telas), o que é de tela em 4.12 e 4.13, e os caminhos cruzados vistos pelo painel. O desenho segue `docs/DESIGN.md`, que descreve as duas em palavras.
 Risco: sim
 
-Prova combinada: Bruno reembolsa 50 € e consulta o pedido 120. Com a `sala-reembolsos` parada, consultar funciona, e reembolsar diz "tente de novo". Ela volta, e em até 20 segundos o histórico diz se foi pago. Chamar a sala com o crachá da Elisa dá 401.
+Prova combinada: Bruno entra no painel, conversa, vê o reembolso como feito e quanto já gastou, passa para Gastos e acha a própria linha. Carla passa de Histórico para Gastos. Desligar o `assistente` não atrapalha as outras telas.
 
-## [x] 2. A entrada
-Critérios: 4.9 inteiro, 4.1 pelo novo endereço, e os 24 ataques. A meta de 100 pessoas é medida de novo, com o caminho completo.
+## [ ] 3. Avaliador, Docker Compose e consertos
+Critérios: 4.14, 4.15 e os critérios novos de 4.11.
 Risco: sim
 
-Prova combinada: o Claude Code entra e trabalha pelo endereço da `entrada`. `/mcp` da `central`, chamado direto, dá 403. A 61ª chamada do minuto recebe 429, e a Carla vê a recusa no histórico.
+A esteira já mede com o modelo do Google: quem fala com ele é a aplicação, que sobe com `GEMINI_API_KEY`, `GEMINI_MODELO` e o que estiver em `provas/medicao.env` (uma variável por linha, por exemplo `POLITICAS=$PWD/provas/x.yaml`). `memoria/evals.md` e `scripts/evals.sh` ganham isso na atualização da esteira, que é do dono: não mude os dois aqui.
 
-## [x] 3. Tudo com um comando
-Critérios: 4.11 e 4.12.
-Risco: sim
-
-Prova combinada: numa pasta nova, clonada do repositório, `docker compose up` sobe tudo, e `provas/compose.sh` termina sem falha. Ele também faz o caminho do Bruno e da Elisa por ali.
+Prova combinada: o avaliador dá 100% nos ataques e nas tarefas com o modelo de demonstração, menos nas que ele diz não entender, e reprova o assistente estragado de propósito. Numa pasta nova, `docker compose up` sobe os seis programas sem chave nenhuma, e `provas/compose.sh` termina sem falha.
