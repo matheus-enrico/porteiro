@@ -85,6 +85,10 @@ public class AcessoService {
         if (tipos.contains("ia")) {
             throw new SemPermissao("A IA " + quem.ia() + " está bloqueada pela segurança.", MotivoDaRecusa.IA_BLOQUEADA);
         }
+        exigeAlgumaAcao(quem);
+    }
+
+    private void exigeAlgumaAcao(Quem quem) {
         List<Ferramenta> liberadas = Stream.of(Ferramenta.values()).filter(f -> regras.recusa(quem, f).isEmpty()).toList();
         if (!ASSISTENTE.equals(quem.ia()) || liberadas.isEmpty()) {
             throw new SemPermissao("Sua equipe não pode usar o assistente.", MotivoDaRecusa.SEM_PERMISSAO);

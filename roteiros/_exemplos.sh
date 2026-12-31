@@ -2,7 +2,7 @@
 # Enche o histórico com um pouco de tudo e entra como Carla.
 set -euo pipefail
 aqui=$(dirname "$0")
-pedido=$("$aqui/_pedido.sh")
+pedido=$("$aqui/_pedido.sh" 101 199)
 {
   for numero in "$pedido" 120 150 9999 12a; do "$aqui/_chama.sh" ana consultar_pedido "{\"pedido\":\"$numero\"}" codex; done
   for valor in 10.00 300.00; do "$aqui/_reembolsa.sh" marta "$pedido" $valor; done

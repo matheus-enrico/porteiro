@@ -2,7 +2,7 @@
 # A gerência pede ao assistente um reembolso que precisa de aprovação, a direção aprova, e o assistente sabe dizer que foi pago.
 aqui=$(dirname "$0")
 for _ in {1..15}; do # um pedido já muito reembolsado por outro roteiro recusa: tenta outro
-  feito=$("$aqui/_conversa.sh" bruno "reembolse 300 € do pedido $("$aqui/_pedido.sh"), motivo: veio partido" | jq -c '.feito[0]')
+  feito=$("$aqui/_conversa.sh" bruno "reembolse 300 € do pedido $("$aqui/_pedido.sh" 101 199), motivo: veio partido" | jq -c '.feito[0]')
   solicitacao=$(jq -r '.solicitacao // empty' <<< "$feito")
   [ -z "$solicitacao" ] || break
 done
