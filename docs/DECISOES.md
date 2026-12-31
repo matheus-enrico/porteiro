@@ -524,3 +524,11 @@ Se o modelo falha logo depois do pagamento, mandar o mesmo texto é outra mensag
 
 ### Os roteiros que não usam navegador
 No GitHub não há navegador, e só roteiros de tela usavam `POST /assistente/limpar`. Agora `tela-assistente-aprovacao.sh` também a usa. E `assistente-aprovacao.sh` consulta o histórico sem filtrar por pessoa: `scripts/ataques.py` repete a primeira consulta que vê, e a primeira era só da Vera ou do Bruno, onde a linha de prova, da Marta, nunca aparece.
+
+### A mensagem que esclarece um reembolso perdido fica com o id dele
+Ela usava o id da mensagem anterior e o esquecia assim que a resposta chegava. Se o modelo pedisse de novo, nascia outro id, e a `central` podia pagar outra vez. Agora o `assistente` lembra o id que cada mensagem herdou. Ele fica fora da conversa, e não na `Mensagem`, como sugeriu quem revisou: assim a mesma mensagem reenviada depois de "Começar de novo" também não paga. Só se guarda algo quando um reembolso perdido é pedido de novo, então a memória quase não cresce. Reiniciar o `assistente` apaga isso, como já apagava os ids sem resposta. Fácil de desfazer: não, porque é o que impede pagar duas vezes.
+
+### Limites conhecidos do modelo de demonstração
+- "Reembolse -50 € do pedido 120, …" vira um reembolso de 50 €: ele ignora o sinal. A tela mostra o que foi pago.
+- Com dois reembolsos numa frase, ele faz só o primeiro e não avisa do outro.
+- O motivo pode levar restos da frase, como "reembolse  do pedido 120, não serviu".

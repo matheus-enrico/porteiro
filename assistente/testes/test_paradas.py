@@ -2,6 +2,7 @@
 
 import asyncio
 import time
+import uuid
 from typing import Any
 
 import httpx
@@ -51,6 +52,38 @@ async def test_continuou_sem_resposta_para_ali_e_nunca_paga_duas_vezes(c: Cena) 
     ids = c.porteiro.ids()[2:]
     assert ids[:3] == [perdido] * 3
     assert ids[3] != perdido  # já se soube: agora é outro reembolso
+
+
+@roda
+async def test_a_mensagem_que_esclarece_o_perdido_nao_paga_outra_vez(c: Cena) -> None:
+    c.porteiro.das_ferramentas = [PERDIDA, PERDIDA, FEITO]
+    c.porteiro.do_modelo = [modelo(reembolso())]
+    assert (await c.mensagem("reembolse"))["aviso"]["tipo"] == "sem_resposta"
+    perdido = c.porteiro.ids()[0]
+    c.porteiro.chamadas.clear()
+    # O modelo pede o mesmo reembolso duas vezes na mesma mensagem.
+    c.porteiro.do_modelo = [modelo(reembolso("a")), modelo(reembolso("b")), modelo(diz("Feito."))]
+    numero = str(uuid.uuid4())
+    m = await c.mensagem("tente de novo", numero=numero)
+    assert c.porteiro.ids() == [perdido] * 2
+    assert [a["resultado"] for a in m["feito"]] == ["concluído"]
+    # A mesma mensagem, reenviada quando a conversa já foi esquecida, ainda é a mesma.
+    assert await c.limpa() == 204
+    c.porteiro.do_modelo = [modelo(reembolso()), modelo(diz("Feito."))]
+    await c.mensagem("tente de novo", numero=numero)
+    assert c.porteiro.ids() == [perdido] * 3
+    # Outra mensagem é outro reembolso.
+    c.porteiro.do_modelo = [modelo(reembolso()), modelo(diz("Feito."))]
+    await c.mensagem("reembolse mais uma vez")
+    assert c.porteiro.ids()[3] != perdido
+
+
+@roda
+async def test_sem_nada_perdido_a_repeticao_usa_o_mesmo_id(c: Cena) -> None:
+    c.porteiro.do_modelo = [modelo(reembolso("a")), modelo(reembolso("b")), modelo(diz("Feito."))]
+    await c.mensagem("reembolse")
+    assert len(c.porteiro.ids()) == 2
+    assert len(set(c.porteiro.ids())) == 1
 
 
 @roda

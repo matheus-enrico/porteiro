@@ -43,6 +43,8 @@ class Acoes:
         self._repete_em = repete_em
         # Reembolsos de que ainda não se sabe, por pessoa. "Começar de novo" não os apaga.
         self._sem_resposta: dict[tuple[str, Chave], str] = {}
+        # O id que uma mensagem herdou de outra. Fica depois de esclarecido: pedir de novo nela é o mesmo reembolso.
+        self._herdados: dict[tuple[str, str, Chave], str] = {}
 
     async def faz(
         self, pessoa: Pessoa, mensagem: Mensagem, ferramenta: Ferramenta, argumentos: dict[str, Any], resta: float
@@ -67,7 +69,11 @@ class Acoes:
         lembrado = (pessoa.nome, chave)
         ja_havia = lembrado in self._sem_resposta
         # Guardado antes de mandar: se algo cair no meio, o próximo pedido igual ainda usa este id.
-        numero = self._sem_resposta.setdefault(lembrado, str(uuid.uuid5(ESPACO, json.dumps([mensagem.id, *chave]))))
+        novo = str(uuid.uuid5(ESPACO, json.dumps([mensagem.id, *chave])))
+        nesta = (pessoa.nome, mensagem.id, chave)
+        numero = self._sem_resposta.setdefault(lembrado, self._herdados.get(nesta, novo))
+        if numero != novo:
+            self._herdados[nesta] = numero
         try:
             veio = await self._insiste(pessoa.cracha, ferramenta.nome, {**argumentos, ID: numero})
         except Parou:
