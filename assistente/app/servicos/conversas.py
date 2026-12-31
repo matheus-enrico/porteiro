@@ -66,18 +66,23 @@ class Conversas:
         if mensagem and mensagem.texto != texto:
             raise Parou("outro_texto", "Esta mensagem já foi enviada com outro texto.")
         if mensagem is None:
-            if conversa.ocupada():
-                raise self._ocupada()
-            entrada: Passo = {"type": "user_input", "content": [{"type": "text", "text": texto}]}
-            mensagem = Mensagem(numero, texto, [entrada])
-            conversa.mensagens = [*conversa.mensagens, mensagem][-MENSAGENS_GUARDADAS:]
-            tarefa = asyncio.create_task(self._cuida(pessoa, conversa, mensagem))
-            self._tarefas[pessoa.nome, numero] = tarefa
-            tarefa.add_done_callback(lambda _: self._tarefas.pop((pessoa.nome, numero)))
+            mensagem = self._comeca(pessoa, conversa, numero, texto)
         if mensagem.respondendo:
             # Fechar a aba não para o que já começou.
             await asyncio.shield(self._tarefas[pessoa.nome, numero])
         return conversa, mensagem
+
+    def _comeca(self, pessoa: Pessoa, conversa: Conversa, numero: str, texto: str) -> Mensagem:
+        """Sem nenhuma espera aqui dentro: duas mensagens juntas nunca começam as duas."""
+        if conversa.ocupada():
+            raise self._ocupada()
+        entrada: Passo = {"type": "user_input", "content": [{"type": "text", "text": texto}]}
+        mensagem = Mensagem(numero, texto, [entrada])
+        conversa.mensagens = [*conversa.mensagens, mensagem][-MENSAGENS_GUARDADAS:]
+        tarefa = asyncio.create_task(self._cuida(pessoa, conversa, mensagem))
+        self._tarefas[pessoa.nome, numero] = tarefa
+        tarefa.add_done_callback(lambda _: self._tarefas.pop((pessoa.nome, numero)))
+        return mensagem
 
     def _guardada(self, pessoa: Pessoa) -> Conversa | None:
         """Esquece as que ninguém usa há 30 minutos e devolve a desta pessoa."""

@@ -487,6 +487,9 @@ Ele e o `assistente` dividem uma rede, e sem isso o `assistente` alcançaria o `
 ### A chave do Gemini é o arquivo `chave/gemini`
 O Docker monta a pasta, que está no Git vazia, e não o arquivo: se ele não existisse, o Docker criaria uma pasta com o nome dele. Fácil de desfazer: sim.
 
+### `manda`, no `assistente`, foi dividida em duas
+Ela passou do limite de complexidade no conserto da revisão de segurança. O começo de uma mensagem virou `_comeca`, sem mudar o comportamento. Fácil de desfazer: sim.
+
 ### Sem roteiro novo
 O avaliador e o Docker Compose não são funções do produto no ar: as provas deles são `provas/avaliador.sh` e `provas/compose.sh`.
 
