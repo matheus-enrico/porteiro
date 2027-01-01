@@ -627,3 +627,14 @@ Os de `lib/regras.test.ts` falharam antes do código. Os da tela foram escritos 
 - No GitHub não há navegador: lá, a tela é provada pelas rotas do painel e pelo HTML, e não por cliques.
 - Fechar a aba apaga o rascunho da proposta.
 - `provas/compose.sh` passou nas 20 conferências antes de dois consertos pequenos: a leitura única na `central` e o "1,000" no painel. Os roteiros, os ataques e o contrato passaram depois deles.
+
+## Consertos da revisão de segurança
+
+### Quem perde a tela de bloqueios enquanto espera já não bloqueia nem desbloqueia
+A permissão era conferida só antes da trava. Agora também depois, como nas aprovações e nas propostas. O alvo também se confere de novo: a IA que saiu das regras durante a espera é recusada.
+
+### Todo JSON que a `central` recebe é lido com rigor, e não só o das regras
+Campo repetido é recusado com 400, e número não passa por `double`. São duas linhas em `application.properties`, que valem para todas as rotas lidas pelo Spring. O `/mcp` tem leitor próprio, não mudou, e já não usava `double`.
+
+### O painel passa as regras adiante como foram escritas
+A parte 2 repetia o erro: a rota do painel lia as regras e as escrevia de novo, e o campo repetido e as casas a mais sumiam antes de a `central` ver. Agora ela só confere que o texto é um JSON inteiro e o manda como veio.

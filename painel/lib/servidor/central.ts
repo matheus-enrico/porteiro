@@ -4,7 +4,7 @@ import type { GastoDeHoje } from "@/lib/assistente";
 import type { AlvoSugerido, PaginaDeBloqueios } from "@/lib/bloqueios";
 import type { PaginaDeGastos } from "@/lib/gastos";
 import type { Eu, LinhaDoHistorico, Mudanca, PaginaDoHistorico, PessoaSugerida } from "@/lib/historico";
-import type { ConteudoDasRegras, PaginaDeVersoes, RegrasDaTela } from "@/lib/regras";
+import type { PaginaDeVersoes, RegrasDaTela } from "@/lib/regras";
 import { pede as pedeA, type Destino, type Opcoes } from "./chamada";
 
 export type { Falha, Lido, Recusa } from "./chamada";
@@ -33,7 +33,11 @@ export const sugereQuemGastou = (comeca: string) => pede<PessoaSugerida[]>(`gast
 export const lerRegras = () => pede<RegrasDaTela>("regras");
 export const lerVersoes = (pagina: number) => pede<PaginaDeVersoes>(`regras/versoes?pagina=${pagina}`);
 export type ComoFicou = { id: string; situacao: string; mensagem: string; mudancas: Mudanca[] };
-export const propoeRegras = (pedido: { partida: number; regras: ConteudoDasRegras; motivo: string }) =>
-  pede<ComoFicou>("regras/propostas", { metodo: "POST", corpo: pedido });
+/**
+ * `regras` é um texto JSON já conferido, e vai como foi escrito. Lido e escrito de novo aqui, o campo repetido sumiria e o número seria
+ * arredondado antes de a central os ver.
+ */
+export const propoeRegras = ({ partida, regras, motivo }: { partida: number; regras: string; motivo: string }) =>
+  pede<ComoFicou>("regras/propostas", { metodo: "POST", corpo: `{"partida":${partida},"regras":${regras},"motivo":${JSON.stringify(motivo)}}` });
 export const resolveProposta = (id: string, acao: "aprovar" | "negar" | "retirar", motivo?: string) =>
   pede<ComoFicou>(`regras/propostas/${id}/${acao}`, { metodo: "POST", corpo: motivo ? { motivo } : undefined });

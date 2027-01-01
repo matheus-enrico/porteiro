@@ -1,4 +1,3 @@
-import type { ConteudoDasRegras } from "@/lib/regras";
 import { propoeRegras, resolveProposta, type ComoFicou, type Lido } from "./central";
 import { atende } from "./pedido";
 
@@ -13,13 +12,13 @@ const lido = (texto: string): unknown => {
   }
 };
 
-/** Quem confere o conteúdo é a central. Aqui só se separa o que nem dá para mandar. */
+/** Quem confere o conteúdo é a central. Aqui só se separa o que nem dá para mandar: texto que não é um JSON inteiro poderia trazer outros campos. */
 export async function propoe({ partida, regras, motivo }: { partida: string; regras: string; motivo: string }): Promise<Lido<ComoFicou>> {
   const conteudo = lido(regras);
   if (!/^[1-9]\d{0,14}$/.test(partida) || typeof conteudo !== "object" || conteudo === null) {
     return { tipo: "recusado", codigo: 400, detalhe: "O que foi enviado não está no formato certo." };
   }
-  return propoeRegras({ partida: Number(partida), regras: conteudo as ConteudoDasRegras, motivo });
+  return propoeRegras({ partida: Number(partida), regras, motivo });
 }
 
 /** Só negar tem motivo, e ele é opcional. */

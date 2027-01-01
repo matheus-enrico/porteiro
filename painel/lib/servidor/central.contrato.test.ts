@@ -9,6 +9,7 @@ import { aplica, mudancasEntre, rascunhoDe, semEquipe } from "@/lib/rascunho";
 import type { Proposta, RegrasDaTela, Versao } from "@/lib/regras";
 import { regrasDaLoja } from "@/testes/regras";
 import { bloqueia, desbloqueia, lerBloqueios, lerCaminho, lerEu, lerGastoDeHoje, lerGastos, lerHistorico, lerRegras, lerSolicitacoes, lerVersoes, propoeRegras, resolveProposta, resolveSolicitacao, sugereAlvos, sugerePessoas, sugereQuemGastou } from "./central";
+import { propoe } from "./propostas";
 import { abre } from "./sessoes";
 
 const navegador = vi.hoisted(() => ({ cookie: "" }));
@@ -170,11 +171,11 @@ test("as regras e a proposta trazem cada campo que a tela mostra, e a lista do p
     gerencia: { consultar_pedido: { ias: ["cursor", "codex"] }, reembolsar_pedido: { ...gerencia.reembolsar_pedido!, valor_direto: "300", valor_com_aprovacao: "900,00", aprovadores: "seguranca" } },
   };
   const novas = aplica(rascunho, antes.regras);
-  const feita = await propoeRegras({ partida: antes.versao.numero, regras: novas, motivo: "Natal" });
+  const feita = await propoeRegras({ partida: antes.versao.numero, regras: JSON.stringify(novas), motivo: "Natal" });
   if (feita.tipo !== "ok") throw new Error(JSON.stringify(feita));
   expect(feita.dados).toEqual({ id: expect.any(String), situacao: "aguardando", mensagem: expect.stringContaining("Outra pessoa precisa aprovar"), mudancas: mudancasEntre(antes.regras, novas) });
 
-  expect(await propoeRegras({ partida: antes.versao.numero, regras: novas, motivo: "x" })).toEqual({ tipo: "recusado", codigo: 409, detalhe: expect.stringContaining("Bruno Sá") });
+  expect(await propoeRegras({ partida: antes.versao.numero, regras: JSON.stringify(novas), motivo: "x" })).toEqual({ tipo: "recusado", codigo: 409, detalhe: expect.stringContaining("Bruno Sá") });
   expect(await resolveProposta(feita.dados.id, "aprovar")).toMatchObject({ tipo: "sem-permissao", detalhe: "Ninguém aprova nem nega a própria proposta." });
   expect((await regrasDeAgora()).pode).toEqual({ propor: false, aprovar: false, negar: false, retirar: true });
 
@@ -199,5 +200,17 @@ test.each([
   const rascunho = structuredClone(rascunhoDe(regras));
   rascunho.equipes.gerencia.reembolsar_pedido!.valor_direto = valor;
 
-  expect(await propoeRegras({ partida: versao.numero, regras: aplica(rascunho, regras), motivo: "x" })).toMatchObject({ tipo: "recusado", codigo: 422, campo, problema });
+  expect(await propoeRegras({ partida: versao.numero, regras: JSON.stringify(aplica(rascunho, regras)), motivo: "x" })).toMatchObject({ tipo: "recusado", codigo: 422, campo, problema });
+});
+
+test.each([
+  ["campo repetido", '"200.00","valor_direto":"300.00"', 400],
+  ["casas que um double perderia", "300.00000000000000001", 422],
+])("pelo painel, a central recusa nas regras: %s", async (_, valor, codigo) => {
+  entra("bruno");
+  const { versao, regras } = await regrasDeAgora();
+  const escritas = JSON.stringify(regras).replace(/("valor_direto":)"[^"]*"/, `$1${valor}`);
+
+  expect(await propoe({ partida: String(versao.numero), regras: escritas, motivo: "x" })).toMatchObject({ tipo: "recusado", codigo });
+  expect((await regrasDeAgora()).proposta).toBeNull();
 });

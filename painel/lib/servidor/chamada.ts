@@ -5,7 +5,8 @@ export type Falha = "sem-sessao" | "sem-cracha" | "bloqueada" | "sem-permissao" 
 /** `codigo` e `detalhe` são os de quem recusou, quando ele explicou. `campo` e `problema`, só quando ele diz qual campo está errado. */
 export type Recusa = { tipo: Falha; codigo?: number; detalhe?: string; campo?: string; problema?: string };
 export type Lido<T> = { tipo: "ok"; dados: T } | Recusa;
-export type Opcoes = { metodo?: "POST"; corpo?: object; semUso?: boolean; espera?: number };
+/** O corpo que já é texto JSON vai como está. */
+export type Opcoes = { metodo?: "POST"; corpo?: object | string; semUso?: boolean; espera?: number };
 
 /** Com quem o painel fala, e com qual dos crachás da pessoa. */
 export type Destino = {
@@ -74,7 +75,7 @@ async function manda<T>(destino: Destino, caminho: string, { metodo, corpo, espe
     const resposta = await fetch(`${destino.endereco()}/${caminho}`, {
       method: metodo,
       headers: { Authorization: `Bearer ${cracha}`, ...(corpo && { "Content-Type": "application/json" }) },
-      body: corpo && JSON.stringify(corpo),
+      body: typeof corpo === "string" ? corpo : corpo && JSON.stringify(corpo),
       cache: "no-store",
       signal: AbortSignal.timeout(espera),
     });

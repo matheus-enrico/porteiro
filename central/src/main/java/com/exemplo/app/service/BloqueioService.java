@@ -73,8 +73,10 @@ public class BloqueioService {
         acesso.exigeTela(quem, TELA);
         TipoDeBloqueio qual = AlvoService.tipo(tipo);
         String porque = Entrada.motivoObrigatorio(motivo);
-        String nome = alvos.nomeDo(qual, alvo);
+        alvos.nomeDo(qual, alvo);
         travaTudo(quem);
+        // De novo: a IA pode ter saído das regras enquanto se esperava.
+        String nome = alvos.nomeDo(qual, alvo);
 
         Chamada chamada = chamada(UUID.randomUUID(), quem, qual, alvo);
         if (qual == TipoDeBloqueio.PESSOA && alvo.equals(quem.pessoa())) {
@@ -107,8 +109,9 @@ public class BloqueioService {
 
     private void travaTudo(Quem quem) {
         travas.sozinho();
-        // Só com a trava: quem está bloqueando pode ter sido bloqueado enquanto esperava.
+        // Só com a trava: enquanto esperava, quem está bloqueando pode ter sido bloqueado, ou a equipe pode ter perdido a tela.
         acesso.exigePessoaLivre(quem);
+        acesso.exigeTela(quem, TELA);
         historico.lembra(quem);
     }
 

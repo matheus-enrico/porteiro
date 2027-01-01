@@ -324,6 +324,17 @@ test("outro site não propõe, e o que não é uma proposta nem chega à central
   expect((await posta(propor, JSON.stringify({ partida: "1", regras: JSON.stringify({ x: "y".repeat(200 * 1024) }), motivo: "x" }))).status).toBe(200);
 });
 
+test("as regras chegam à central como foram escritas: o painel não esconde campo repetido nem arredonda número", async () => {
+  const regras = '{"valor_direto": 200.00, "valor_direto": 300.00000000000000001, "teto": 1e-400}';
+  const motivo = 'Natal", "partida": 9, "x": "';
+  expect((await posta(propor, JSON.stringify({ partida: "1", regras, motivo }))).status).toBe(200);
+  expect(mandados().at(-1)!.texto).toBe(`{"partida":1,"regras":${regras},"motivo":${JSON.stringify(motivo)}}`);
+
+  const fecha = '{}, "motivo": "outro"';
+  expect((await posta(propor, JSON.stringify({ partida: "1", regras: fecha, motivo: "x" }))).status).toBe(400);
+  expect(mandados()).toHaveLength(1);
+});
+
 test("no histórico, a mudança das regras mostra quem propôs, quem aprovou e o que mudou", async () => {
   const linha = (muda: object) => ({
     id: 10, chamada: UM, solicitacao: null, quando: "2026-12-31T14:58:00Z", pessoa: "bruno", nome: "Bruno Sá", equipe: "gerencia", ia: "painel", ferramenta: null,
