@@ -13,5 +13,5 @@ export function recusa(tipo: Falha) {
 export const fraseDaFalha = (tipo: Falha) => (tipo === "login-fora" ? "Login fora do ar" : "Sistema fora do ar, tente de novo");
 
 /** A mesma recusa, para o código que roda no navegador. */
-export const falhou = ({ tipo, codigo, detalhe }: Recusa) =>
-  Response.json({ erro: tipo, mensagem: detalhe ?? fraseDaFalha(tipo) }, { status: codigo ?? CODIGOS[tipo], headers: { "Cache-Control": "no-store" } });
+export const falhou = ({ tipo, codigo, detalhe, campo, problema }: Recusa) =>
+  Response.json({ erro: tipo, mensagem: detalhe ?? fraseDaFalha(tipo), campo, problema }, { status: codigo ?? CODIGOS[tipo], headers: { "Cache-Control": "no-store" } });

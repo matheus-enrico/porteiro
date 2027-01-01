@@ -16,6 +16,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -33,21 +34,21 @@ public class GastoService {
     private static final int DIAS_MAXIMOS = 3660;
 
     /** {@code mais} diz se há outra página depois desta. */
-    public record Pagina(List<GastoDoDia> linhas, boolean mais, SomaDoDia hoje) {
+    public record Pagina(List<GastoDoDia> linhas, boolean mais, SomaDoDia hoje, int teto, ZoneId fuso) {
     }
 
     /** O gasto de hoje de uma pessoa. */
-    public record Hoje(long tokens, boolean estimado, OffsetDateTime voltaEm) {
+    public record Hoje(long tokens, int teto, boolean estimado, OffsetDateTime voltaEm) {
     }
 
     private final TravaRepository travas;
     private final AcessoService acesso;
     private final GastoRepository gastos;
     private final PessoaRepository pessoas;
-    private final Regras regras;
+    private final RegrasService regras;
     private final Clock relogio;
 
-    GastoService(TravaRepository travas, AcessoService acesso, GastoRepository gastos, PessoaRepository pessoas, Regras regras, Clock relogio) {
+    GastoService(TravaRepository travas, AcessoService acesso, GastoRepository gastos, PessoaRepository pessoas, RegrasService regras, Clock relogio) {
         this.travas = travas;
         this.acesso = acesso;
         this.gastos = gastos;
@@ -64,9 +65,10 @@ public class GastoService {
         acesso.exigeAssistente(quem);
         pessoas.lembra(quem);
         Instant agora = relogio.instant();
-        LocalDate dia = dia(agora);
-        if (!gastos.somaSeCouber(quem.pessoa(), dia, tokens, regras.tokensPorPessoaPorDia())) {
-            throw new TetoDoDia(fimDo(dia));
+        Regras valendo = regras.agora();
+        LocalDate dia = dia(agora, valendo);
+        if (!gastos.somaSeCouber(quem.pessoa(), dia, tokens, valendo.tokensPorPessoaPorDia())) {
+            throw new TetoDoDia(fimDo(dia, valendo));
         }
         if (!gastos.reserva(id, quem, dia, modelo, tokens, agora)) {
             throw new Conflito("esta reserva já existe");
@@ -81,8 +83,11 @@ public class GastoService {
 
     @Transactional(readOnly = true)
     public Hoje hoje(Quem quem) {
-        LocalDate dia = dia(relogio.instant());
-        return gastos.doDia(quem.pessoa(), dia).map(g -> new Hoje(g.tokens(), g.estimado(), fimDo(dia))).orElseGet(() -> new Hoje(0, false, fimDo(dia)));
+        Regras valendo = regras.agora();
+        LocalDate dia = dia(relogio.instant(), valendo);
+        int teto = valendo.tokensPorPessoaPorDia();
+        return gastos.doDia(quem.pessoa(), dia).map(g -> new Hoje(g.tokens(), teto, g.estimado(), fimDo(dia, valendo)))
+                .orElseGet(() -> new Hoje(0, teto, false, fimDo(dia, valendo)));
     }
 
     /** {@code dias} conta com hoje. {@code pessoa} nula é todo mundo. */
@@ -94,10 +99,11 @@ public class GastoService {
         if (pagina < 1 || pagina > PAGINA_MAXIMA) {
             throw new EntradaInvalida("pagina vai de 1 a " + PAGINA_MAXIMA);
         }
-        LocalDate hoje = dia(relogio.instant());
+        Regras valendo = regras.agora();
+        LocalDate hoje = dia(relogio.instant(), valendo);
         List<GastoDoDia> linhas = gastos.pagina(hoje.minusDays(dias - 1L), pessoa, (pagina - 1L) * POR_PAGINA, POR_PAGINA + 1);
         boolean mais = linhas.size() > POR_PAGINA;
-        return new Pagina(mais ? linhas.subList(0, POR_PAGINA) : linhas, mais, gastos.somaDe(hoje));
+        return new Pagina(mais ? linhas.subList(0, POR_PAGINA) : linhas, mais, gastos.somaDe(hoje), valendo.tokensPorPessoaPorDia(), valendo.fuso());
     }
 
     /** Só quem já gastou: a gerência também abre esta tela, e não precisa saber quem mais existe. */
@@ -106,11 +112,11 @@ public class GastoService {
         return comeco.isBlank() ? List.of() : pessoas.quemGastouEComecaCom(comeco.strip());
     }
 
-    private LocalDate dia(Instant agora) {
-        return agora.atZone(regras.fuso()).toLocalDate();
+    private static LocalDate dia(Instant agora, Regras valendo) {
+        return agora.atZone(valendo.fuso()).toLocalDate();
     }
 
-    private OffsetDateTime fimDo(LocalDate dia) {
-        return dia.plusDays(1).atStartOfDay(regras.fuso()).toOffsetDateTime();
+    private static OffsetDateTime fimDo(LocalDate dia, Regras valendo) {
+        return dia.plusDays(1).atStartOfDay(valendo.fuso()).toOffsetDateTime();
     }
 }

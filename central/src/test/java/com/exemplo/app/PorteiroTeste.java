@@ -53,7 +53,7 @@ public abstract class PorteiroTeste {
     protected JsonMapper json;
     @Autowired
     private Converter<Jwt, AbstractAuthenticationToken> papeis;
-    @Value("${SPRING_DATASOURCE_URL}")
+    @Value("${teste.banco:${SPRING_DATASOURCE_URL}}")
     private String endereco;
     @Value("${spring.datasource.username}")
     private String dono;
@@ -63,6 +63,22 @@ public abstract class PorteiroTeste {
         propriedades.add("porteiro.entrada", ENTRADA::endereco);
         propriedades.add("porteiro.sala-pedidos", SALAS::endereco);
         propriedades.add("porteiro.sala-reembolsos", SALAS::endereco);
+    }
+
+    /** Um banco vazio, só para quem muda as regras: elas valem para a central inteira, e os outros testes usam as da loja. */
+    protected static String bancoNovo(String nome) {
+        String comum = System.getenv("SPRING_DATASOURCE_URL");
+        String banco = comum.substring(comum.lastIndexOf('/') + 1) + "_" + nome;
+        JdbcClient dono = JdbcClient.create(new DriverManagerDataSource(comum, System.getenv("SPRING_DATASOURCE_USERNAME"), ""));
+        dono.sql("drop database if exists " + banco + " with (force)").update();
+        dono.sql("create database " + banco).update();
+        return comum.substring(0, comum.lastIndexOf('/') + 1) + banco;
+    }
+
+    protected static void usaBancoNovo(DynamicPropertyRegistry propriedades, String nome) {
+        String endereco = bancoNovo(nome);
+        propriedades.add("spring.datasource.url", () -> endereco);
+        propriedades.add("teste.banco", () -> endereco);
     }
 
     @AfterEach

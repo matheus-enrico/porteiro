@@ -546,3 +546,125 @@ Nenhuma reprovou a entrega.
 - **Exemplos na tela da Ana.** O suporte vê sugestões de reembolso que a equipe não pode fazer. O Porteiro recusa.
 - **`fimDoPedido`, em `intencao.go`,** usa "pedido" para a mensagem, e no glossário a palavra é só da compra.
 - **README com o Gemini.** Quando houver a primeira medição, o resultado vai para lá também.
+
+# Entrega 7
+
+## Parte 1: as regras mudam com duas pessoas
+
+### O número da versão é perguntado ao banco a cada chamada
+É uma consulta própria e curta, e não vai junto com a dos bloqueios. O conteúdo de cada versão nunca muda, então fica na memória. Depois que a decisão segura a trava das ações, a primeira leitura vale até o fim dela: uma decisão nunca usa duas versões. Antes da trava nada se guarda, porque as regras ainda podem mudar durante a espera. Fácil de desfazer: sim.
+
+### Aprovar espera as chamadas em curso
+Usa a mesma trava do bloqueio. Quem já começou termina com a regra antiga, e quem chega espera e encontra a nova.
+
+### `telas.regras` e `aprovadores_das_regras` não podem ficar vazias
+Com uma delas vazia, ninguém mudaria as regras pela tela. A central recusa o arquivo. Nome com letra invisível ou espaço na ponta também é recusado, porque quem aprova leria um nome e aprovaria outro.
+
+### Dinheiro sai como texto
+`GET /api/regras` devolve `"200.00"`, para nenhum programa arredondar. Na proposta, vale número ou texto. Motivo errado ao propor é 422 com o campo, como os outros erros da proposta.
+
+### O que o histórico guarda
+Os eventos são `regras_propostas`, `regras_mudadas`, `regras_negadas` e `regras_canceladas`. As linhas de uma proposta têm o mesmo id de chamada, e a lista do que muda fica numa coluna nova, `mudancas`. A linha `regras_mudadas` traz a versão nova; a da proposta, a antiga. Quem tenta aprovar sem poder vira uma linha "negado". O filtro de IA junta as das regras com as que já têm linhas.
+
+### Proposta de uma versão antiga é cancelada ao aprovar
+Se as regras já são outras, ela nunca mais poderia valer, e ainda impediria uma nova.
+
+### Arquivo que mudou e ficou igual ao que já vale também vira versão
+O SPEC manda o arquivo valer quando muda desde a última leitura. A lista do que mudou sai vazia, e a proposta aberta é cancelada. Fácil de desfazer: sim.
+
+### `REGRAS_DO_ARQUIVO` só aceita "sim"
+Outro valor é ignorado, com um aviso no registro. Se as regras guardadas não servirem mais para o programa, o arquivo vale sem precisar dela.
+
+### `LeitorDeRegras` foi para `service`
+Agora ele também lê a proposta, e não só o arquivo ao iniciar.
+
+### Testes antigos que mudaram
+- `PortaTests` e `GastosTests`: Elisa, Diego e Bruno têm mais uma tela, "regras" (SPEC 4.16).
+- `AtaquesDaIaTests`: de 24 para 27 ataques.
+- `LeitorDeRegrasTests` mudou de pasta com o leitor.
+- `GastosTests` e `OutrasRegrasTests` usam um banco só deles: com as regras no banco, duas centrais com arquivos diferentes trocariam as regras uma da outra.
+
+### Ordem dos testes
+Os do leitor falharam antes do código (21 de 53). Parte dos testes das rotas, de aprovar e de iniciar foi escrita depois.
+
+### Limites conhecidos da parte 1
+- Se `REGRAS_DO_ARQUIVO=sim` ficar ligada, cada início desfaz o que foi mudado pela tela.
+- As 50 equipes estão num teste, e não em `desempenho.json`.
+- `roteiros/regras-telas.sh` prova que quem perdeu a tela não gasta mais, mas não a frase que a pessoa lê: isso é da parte 2.
+- `scripts/produto.sh ataques` avisa que não atacou oito rotas que só outro programa do projeto chama: a prova de quem chama vale 30 segundos, e o pedido repetido já chega vencido. Nenhuma é das regras novas.
+
+## Parte 2: a tela de regras
+
+### Duas listas do que muda, e um teste que as compara
+Quem aprova vê a lista calculada pela `central`. A que a pessoa confere antes de enviar é calculada no painel, porque ainda não há proposta. `central.contrato.test.ts` manda a mesma mudança às duas e compara.
+
+### As regras vão como texto dentro do JSON
+As rotas do painel só aceitam campos de texto, e continuam assim. Cada aspa ocupa dois lugares, por isso o painel aceita 512 KB nessa rota. O limite de verdade, de 256 KB, é o da `central`.
+
+### Como se lê o que a pessoa escreve
+"1.000" são mil euros e "300.50" são trezentos euros e cinquenta centavos. "1,000" pode ser mil ou um: vai como está, e a `central` recusa. O que não é número também vai como está, para o erro aparecer no campo com o que foi escrito.
+
+### Enquanto se propõe, a tela não se atualiza
+Ela guarda as regras de quando a pessoa começou. Se mudaram no meio, a `central` recusa, a pessoa lê por quê, e o que escreveu fica até ela clicar em "Desistir". As mudanças anteriores somem enquanto isso: mudar de página ali apagaria o rascunho.
+
+### Uma IA nova pode ser escrita
+O campo sugere as conhecidas e aceita outra, marcada "nome novo". Equipe só se escolhe entre as que existem ou foram criadas na mesma proposta. A equipe que só muda pelo arquivo aparece com "Só se apaga pelo arquivo".
+
+### No histórico, "Pelo arquivo"
+A mudança que veio do arquivo não tem pessoa. Antes, linha sem pessoa dizia "Sem crachá válido", o que ali seria falso.
+
+### `provas/compose.sh` devolve as regras
+Ela muda uma regra pelo painel, para, sobe, confere, e usa a saída de emergência. No fim, propõe de volta as regras que havia antes, se eram diferentes das do arquivo. Com uma proposta aberta, ela falha e pede para resolvê-la.
+
+### A `central` lê as regras uma vez por tela
+Os ataques acusaram a mesma consulta 5 vezes ao abrir `/regras`. Agora a permissão, o conteúdo e o que a pessoa pode fazer saem de uma leitura só, e são sempre da mesma versão.
+
+### Ordem dos testes
+Os de `lib/regras.test.ts` falharam antes do código. Os da tela foram escritos antes dos componentes, mas só rodados depois: 5 de 19 falharam, e os consertos foram no código e em textos esperados errados. Os do `assistente` passaram de primeira: ele já se comportava assim, e faltava a prova.
+
+### Limites conhecidos da parte 2
+- As regras que mudam no meio de uma mesma mensagem do assistente são provadas com a `entrada` imitada. O roteiro muda as regras entre duas mensagens: no meio de uma, dependeria de sorte.
+- No GitHub não há navegador: lá, a tela é provada pelas rotas do painel e pelo HTML, e não por cliques.
+- Fechar a aba apaga o rascunho da proposta.
+- `provas/compose.sh` passou nas 20 conferências antes de dois consertos pequenos: a leitura única na `central` e o "1,000" no painel. Os roteiros, os ataques e o contrato passaram depois deles.
+
+## Consertos da revisão de segurança
+
+### Quem perde a tela de bloqueios enquanto espera já não bloqueia nem desbloqueia
+A permissão era conferida só antes da trava. Agora também depois, como nas aprovações e nas propostas. O alvo também se confere de novo: a IA que saiu das regras durante a espera é recusada.
+
+### Todo JSON que a `central` recebe é lido com rigor, e não só o das regras
+Campo repetido é recusado com 400, e número não passa por `double`. São duas linhas em `application.properties`, que valem para todas as rotas lidas pelo Spring. O `/mcp` tem leitor próprio, não mudou, e já não usava `double`.
+
+### O painel passa as regras adiante como foram escritas
+A parte 2 repetia o erro: a rota do painel lia as regras e as escrevia de novo, e o campo repetido e as casas a mais sumiam antes de a `central` ver. Agora ela só confere que o texto é um JSON inteiro e o manda como veio.
+
+## Consertos da revisão da parte 2
+
+### O nome se acha com ou sem acento, hífen e maiúscula
+Nos campos de adicionar IA e equipe, "gerencia" acha "gerência" e "claude-code" acha "Claude Code". A mesma comparação vale ao criar: "Claude-Code" é a IA que já existe, e não um nome novo.
+
+## Consertos da conferência dos testes
+
+### No painel, o mesmo número escrito de outro jeito só "muda"
+Trocar o prazo de "30" por "30,0" aparecia como "restringe", e não restringe nada. Agora aparece como "muda", e a `central` continua a decidir se aceita.
+
+### Um estrago que nenhum teste pega, porque não muda nada
+Na fila de aprovações, buscar duas linhas a mais em vez de uma dá a mesma página: a sobra só serve para saber se há outra página, e é cortada.
+
+## Fechamento da entrega 7
+
+### Ida e volta ensaiadas
+Com os dados da versão anterior no banco, a nova sobe e continua. Voltando à anterior depois de mudar uma regra pela tela, ela também sobe, o histórico abre e valem as regras do arquivo: o que foi aprovado na tela deixa de valer. Foi com `scripts/aplicacao.sh`, e não com o Docker Compose.
+
+### O que ninguém provou
+- **`provas/compose.sh` no código final.** Passou nas 20 conferências no meio da parte 2, antes dos consertos.
+- **A tela de regras aos olhos de outra pessoa.** `telas.json` só tem as três telas sem login, e a comparação com o visual escolhido não viu as outras.
+
+### Sugestões da revisão que ficaram para depois
+Nenhuma reprovou a entrega.
+- **Campo de número vazio, em `rascunho.ts`.** A lista antes de enviar diz "restringe" ou "libera mais", e devia dizer "muda". A `central` recusa o envio.
+- **Lista no lugar das regras, em `propostas.ts`.** O painel a deixa passar, e a `central` a recusa.
+- **Equipe com nome terminado em `.aprovadores`.** Criá-la aparece com um nome confuso na lista do que muda. Cada permissão dela continua com a sua linha.
+- **`painel/app/regras.test.tsx` tem 465 linhas.** Passa das 400 de `memoria/convencoes.md`: dividir na próxima mudança.
+- **Tela "Acesso bloqueado" sem "Sair"**, e botão "Entrar" com 48 px no computador, onde `docs/DESIGN.md` permite entender 60.

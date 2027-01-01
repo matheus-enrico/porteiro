@@ -4,6 +4,7 @@ import com.exemplo.app.controller.dto.PedidoDeBloqueio;
 import com.exemplo.app.model.Conflito;
 import com.exemplo.app.model.EntradaInvalida;
 import com.exemplo.app.model.Quem;
+import com.exemplo.app.model.RegrasInvalidas;
 import com.exemplo.app.model.SalaSemResposta;
 import com.exemplo.app.model.SemPermissao;
 import com.exemplo.app.model.TetoDoDia;
@@ -36,6 +37,10 @@ class ErrosController {
 
     /** O campo que diz a outro programa por que não deu. */
     static final String MOTIVO = "motivo";
+
+    private static final Map<String, String> ACOES_DAS_REGRAS = Map.of("/api/regras/propostas", "Propor regras",
+            "/api/regras/propostas/{id}/aprovar", "Aprovar regras", "/api/regras/propostas/{id}/negar", "Negar regras",
+            "/api/regras/propostas/{id}/retirar", "Retirar proposta");
 
     private final FalhaService falhas;
 
@@ -70,7 +75,12 @@ class ErrosController {
 
     @ExceptionHandler
     ProblemDetail conflito(Conflito e) {
-        return problema(HttpStatus.CONFLICT, "Não dá para fazer agora", e.getMessage());
+        return problema(HttpStatus.CONFLICT, "Não dá para fazer agora", e.getMessage(), e.detalhes());
+    }
+
+    @ExceptionHandler
+    ProblemDetail regras(RegrasInvalidas e) {
+        return problema(HttpStatus.UNPROCESSABLE_CONTENT, "Regras erradas", e.getMessage(), Map.of("campo", e.campo(), "problema", e.problema()));
     }
 
     @ExceptionHandler
@@ -93,15 +103,29 @@ class ErrosController {
         switch (String.valueOf(pedido.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE))) {
             case "/api/solicitacoes/{id}/aprovar" -> falhas.daSolicitacao(quem, "Aprovar", String.valueOf(id), e);
             case "/api/solicitacoes/{id}/negar" -> falhas.daSolicitacao(quem, "Negar", String.valueOf(id), e);
-            case "/api/bloqueios" -> falhas.doBloqueio(quem, "Bloquear", alvo(pedido), e);
-            case "/api/bloqueios/{id}/desbloquear" -> falhas.doBloqueio(quem, "Desbloquear", Map.of("bloqueio", String.valueOf(id)), e);
-            default -> LOG.debug("Não era uma ação do painel");
+            case "/api/bloqueios" -> falhas.doPainel(quem, "Bloquear", alvo(pedido), e);
+            case "/api/bloqueios/{id}/desbloquear" -> falhas.doPainel(quem, "Desbloquear", Map.of("bloqueio", String.valueOf(id)), e);
+            default -> dasRegras(quem, pedido, id, e);
+        }
+    }
+
+    /** Se não era uma ação do painel, não há o que guardar. */
+    private void dasRegras(Quem quem, HttpServletRequest pedido, Object id, Exception e) {
+        String acao = ACOES_DAS_REGRAS.get(String.valueOf(pedido.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE)));
+        if (acao != null) {
+            falhas.doPainel(quem, acao, id == null ? Map.of() : Map.of("proposta", String.valueOf(id)), e);
         }
     }
 
     private static Map<String, String> alvo(HttpServletRequest pedido) {
         return pedido.getAttribute(BLOQUEIO) instanceof PedidoDeBloqueio b && b.tipo() != null && b.alvo() != null
                 ? Map.of("tipo", b.tipo(), "alvo", b.alvo()) : Map.of();
+    }
+
+    private static ProblemDetail problema(HttpStatus codigo, String titulo, String detalhe, Map<String, String> campos) {
+        ProblemDetail corpo = problema(codigo, titulo, detalhe);
+        campos.forEach(corpo::setProperty);
+        return corpo;
     }
 
     private static ProblemDetail problema(HttpStatus codigo, String titulo, String detalhe) {

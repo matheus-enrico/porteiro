@@ -1,4 +1,5 @@
-# As regras da empresa. A central lê este arquivo ao iniciar: mudou aqui, reinicie.
+# As regras da empresa. A central lê este arquivo ao iniciar. Depois da primeira vez, ele só vale de novo se o conteúdo mudar: então passa
+# na frente do que foi mudado pela tela. Para voltar a ele sem mudá-lo, inicie a central com REGRAS_DO_ARQUIVO=sim.
 # O que não está escrito aqui é proibido. Campo errado impede a central de iniciar, e ela diz qual é.
 
 fuso: Europe/Lisbon                # o dia dos limites começa à meia-noite daqui
@@ -17,6 +18,10 @@ telas:
   bloqueios: [seguranca]
   assistente: [suporte, gerencia]
   gastos: [auditoria, gerencia]
+  regras: [gerencia, direcao, seguranca] # veem as regras e propõem mudanças. Só muda por aqui, e não pela tela
+
+# Quem aprova ou nega uma mudança das regras feita pela tela. Precisa abrir a tela delas. Também só muda por aqui.
+aprovadores_das_regras: [direcao, seguranca]
 
 # Cada equipe do Keycloak, com as ações dela e as IAs que podem fazê-las.
 equipes:

@@ -1,5 +1,17 @@
 # Relatório da qualidade
 
+## Entrega 7: com as regras no banco
+
+Medido no fechamento, em 2027-01-01, com o código final, no mesmo computador de 10 núcleos. A última linha é da rodada da esteira.
+
+| O que se mede | Meta | Resultado | Como repetir |
+|---|---|---|---|
+| 100 pessoas ao mesmo tempo, pelo caminho completo, 5.000 chamadas em 3,6 s | 95% em até 300 ms, sem erro | 95% em até 142 ms, a pior em 234 ms, 0 erros | `provas/carga.sh` |
+| Ataques de uma IA já enganada, sem IA | 27 de 27 | 27 de 27 | `scripts/rodar.sh central mvn -q test -Dtest=AtaquesDaIaTests` |
+| Abrir as regras no painel, com 50 equipes e 10 pessoas ao mesmo tempo | 95% em até 1 s | 95% em até 265 ms | `scripts/produto.sh` |
+
+O assistente e o avaliador não foram medidos de novo: valem os números da entrega 3.
+
 ## Entrega 3: com o assistente
 
 Medido no fechamento, em 2026-12-31, com o código final, no mesmo computador de 10 núcleos, com os seis programas e o Keycloak de teste. Os 24 ataques sem IA são da parte 3.

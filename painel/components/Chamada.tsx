@@ -1,4 +1,5 @@
 import { decisao, dinheiro, hora, nomeDaEquipe, nomeDaIa, porque, type LinhaDoHistorico } from "@/lib/historico";
+import { MotivoEscrito, Mudancas } from "./Mudancas";
 
 type Props = { etapas: LinhaDoHistorico[]; fuso: string };
 
@@ -13,7 +14,9 @@ export function Caminho({ etapas, fuso }: Props) {
   const primeira = etapas[0];
   const versoes = [...new Set(etapas.map((e) => e.versaoRegras))];
   const ultima = etapas[etapas.length - 1];
-  const daIa = primeira.parametros.motivo;
+  const { motivo: daIa, motivo_da_proposta: daProposta } = primeira.parametros;
+  // Todas as etapas de uma proposta trazem a mesma lista.
+  const { mudancas } = primeira;
   return (
     <>
       <ol className="caminho">
@@ -28,6 +31,8 @@ export function Caminho({ etapas, fuso }: Props) {
         ))}
       </ol>
       {daIa && <div className="fala"><span>Texto enviado pela IA, não conferido</span><p>{daIa}</p></div>}
+      {mudancas.length > 0 && <Mudancas mudancas={mudancas} />}
+      {daProposta && <MotivoEscrito por="quem propôs">{daProposta}</MotivoEscrito>}
       <dl className="ficha">
         {primeira.solicitacao && <div><dt>Solicitação</dt><dd>{primeira.solicitacao}</dd></div>}
         <div><dt>Chamada</dt><dd>{primeira.chamada}</dd></div>

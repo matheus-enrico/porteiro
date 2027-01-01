@@ -4,7 +4,6 @@ import com.exemplo.app.model.Chamada;
 import com.exemplo.app.model.Evento;
 import com.exemplo.app.model.Ferramenta;
 import com.exemplo.app.model.Quem;
-import com.exemplo.app.model.Regras;
 import com.exemplo.app.model.Resposta;
 import com.exemplo.app.repository.TravaRepository;
 import java.util.List;
@@ -23,10 +22,10 @@ class PortaService {
 
     private final TravaRepository travas;
     private final AcessoService acesso;
-    private final Regras regras;
+    private final RegrasService regras;
     private final HistoricoService historico;
 
-    PortaService(TravaRepository travas, AcessoService acesso, Regras regras, HistoricoService historico) {
+    PortaService(TravaRepository travas, AcessoService acesso, RegrasService regras, HistoricoService historico) {
         this.travas = travas;
         this.acesso = acesso;
         this.regras = regras;
@@ -45,7 +44,7 @@ class PortaService {
         travas.acao();
         Optional<Ferramenta> ferramenta = Ferramenta.de(chamada.ferramenta());
         return acesso.bloqueio(chamada.quem(), chamada.ferramenta())
-                .or(() -> ferramenta.isEmpty() ? Optional.of("esta ferramenta não existe") : regras.recusa(chamada.quem(), ferramenta.get()))
+                .or(() -> ferramenta.isEmpty() ? Optional.of("esta ferramenta não existe") : regras.agora().recusa(chamada.quem(), ferramenta.get()))
                 .map(motivo -> nega(chamada, motivo));
     }
 

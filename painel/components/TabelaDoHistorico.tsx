@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Fragment } from "react";
-import { decisao, dinheiro, endereco, hora, nomeDaEquipe, nomeDaIa, porque, type Filtros, type LinhaDoHistorico } from "@/lib/historico";
+import { decisao, dinheiro, endereco, hora, nomeDaEquipe, nomeDaIa, porque, quemFez, type Filtros, type LinhaDoHistorico } from "@/lib/historico";
 import { Caminho } from "./Chamada";
 
 /** Quantas linhas o celular mostra antes de a pessoa pedir as outras. */
@@ -24,7 +24,7 @@ function Linha({ linha: l, filtros, fuso, classe }: DaLinha) {
           {dia} <b>{minuto}</b>
         </Link>
       </td>
-      <td className="p">{l.nome ?? "Sem crachá válido"} {l.equipe && <Falta>{nomeDaEquipe(l.equipe)}</Falta>}</td>
+      <td className="p">{quemFez(l)} {l.equipe && <Falta>{nomeDaEquipe(l.equipe)}</Falta>}</td>
       <td className="i">{l.ia ? nomeDaIa(l.ia) : <Falta>Sem IA</Falta>}</td>
       <td className="f">{l.ferramenta ?? <Falta>Nenhuma</Falta>}</td>
       <td className="n">{l.parametros.pedido ?? <Falta>Nenhum</Falta>}</td>

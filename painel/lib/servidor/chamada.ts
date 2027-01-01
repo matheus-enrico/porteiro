@@ -2,10 +2,11 @@ import { LoginForaDoAr, LoginRecusado, renova, type Cliente } from "./keycloak";
 import { encerra, idDoCookie, usa, type Guardado, type Sessao } from "./sessoes";
 
 export type Falha = "sem-sessao" | "sem-cracha" | "bloqueada" | "sem-permissao" | "login-fora" | "fora" | "recusado";
-/** `codigo` e `detalhe` são os de quem recusou, quando ele explicou. */
-export type Recusa = { tipo: Falha; codigo?: number; detalhe?: string };
+/** `codigo` e `detalhe` são os de quem recusou, quando ele explicou. `campo` e `problema`, só quando ele diz qual campo está errado. */
+export type Recusa = { tipo: Falha; codigo?: number; detalhe?: string; campo?: string; problema?: string };
 export type Lido<T> = { tipo: "ok"; dados: T } | Recusa;
-export type Opcoes = { metodo?: "POST"; corpo?: object; semUso?: boolean; espera?: number };
+/** O corpo que já é texto JSON vai como está. */
+export type Opcoes = { metodo?: "POST"; corpo?: object | string; semUso?: boolean; espera?: number };
 
 /** Com quem o painel fala, e com qual dos crachás da pessoa. */
 export type Destino = {
@@ -48,7 +49,7 @@ async function falhaDe(resposta: Response, id: string, foraDoAr?: string): Promi
   }
   const corpo = await resposta.json().catch(() => ({}));
   if (resposta.status >= 500) return { tipo: "fora", ...(foraDoAr && { detalhe: corpo.detail ?? foraDoAr }) };
-  if (resposta.status !== 403) return { tipo: "recusado", codigo: resposta.status, detalhe: corpo.detail };
+  if (resposta.status !== 403) return { tipo: "recusado", codigo: resposta.status, detalhe: corpo.detail, ...(corpo.campo && { campo: corpo.campo, problema: corpo.problema }) };
   if (corpo.motivo !== "pessoa_bloqueada") return { tipo: "sem-permissao", detalhe: corpo.detail };
   encerra(id);
   return { tipo: "bloqueada" };
@@ -74,7 +75,7 @@ async function manda<T>(destino: Destino, caminho: string, { metodo, corpo, espe
     const resposta = await fetch(`${destino.endereco()}/${caminho}`, {
       method: metodo,
       headers: { Authorization: `Bearer ${cracha}`, ...(corpo && { "Content-Type": "application/json" }) },
-      body: corpo && JSON.stringify(corpo),
+      body: typeof corpo === "string" ? corpo : corpo && JSON.stringify(corpo),
       cache: "no-store",
       signal: AbortSignal.timeout(espera),
     });

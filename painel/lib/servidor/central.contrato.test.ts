@@ -5,7 +5,11 @@ import type { LinhaDoHistorico } from "@/lib/historico";
 import type { Solicitacao } from "@/lib/aprovacoes";
 import type { Bloqueio } from "@/lib/bloqueios";
 import type { Gasto } from "@/lib/gastos";
-import { bloqueia, desbloqueia, lerBloqueios, lerCaminho, lerEu, lerGastoDeHoje, lerGastos, lerHistorico, lerSolicitacoes, resolveSolicitacao, sugereAlvos, sugerePessoas, sugereQuemGastou } from "./central";
+import { aplica, mudancasEntre, rascunhoDe, semEquipe } from "@/lib/rascunho";
+import type { Proposta, RegrasDaTela, Versao } from "@/lib/regras";
+import { regrasDaLoja } from "@/testes/regras";
+import { bloqueia, desbloqueia, lerBloqueios, lerCaminho, lerEu, lerGastoDeHoje, lerGastos, lerHistorico, lerRegras, lerSolicitacoes, lerVersoes, propoeRegras, resolveProposta, resolveSolicitacao, sugereAlvos, sugerePessoas, sugereQuemGastou } from "./central";
+import { propoe } from "./propostas";
 import { abre } from "./sessoes";
 
 const navegador = vi.hoisted(() => ({ cookie: "" }));
@@ -40,7 +44,7 @@ test("a linha do histórico traz cada campo que a tela mostra", async () => {
     id: expect.any(Number), chamada: expect.stringMatching(/^[\da-f-]{36}$/), solicitacao: expect.stringMatching(/^[\da-f-]{36}$/),
     quando: expect.any(String), pessoa: "marta", nome: "Marta Sá", equipe: "gerencia", ia: "claude-code", ferramenta: "reembolsar_pedido",
     parametros: { pedido: "120", valor: "300.00", motivo: "Vidro partido", id: expect.any(String) }, evento: "aguardando",
-    motivo: expect.stringContaining("Passa de 200,00 €"), versaoRegras: expect.any(String), quantidade: 1, resultadoDesconhecido: false,
+    motivo: expect.stringContaining("Passa de 200,00 €"), versaoRegras: expect.any(String), quantidade: 1, resultadoDesconhecido: false, mudancas: [],
   } satisfies Record<keyof LinhaDoHistorico, unknown>);
   expect(Number.isNaN(Date.parse(linha.quando))).toBe(false);
   expect(pagina).toMatchObject({ maisNovas: false, maisAntigas: expect.any(Boolean), ias: ["assistente", "claude-code", "codex"], fuso: "Europe/Lisbon" });
@@ -137,4 +141,76 @@ test("o bloqueio traz cada campo que a tela mostra, e bloquear e desbloquear res
 
   expect(await desbloqueia(feito.dados.id, "Fim")).toMatchObject({ tipo: "ok", dados: { mensagem: expect.stringContaining("Desbloqueio feito") } });
   expect(await desbloqueia(feito.dados.id, "Fim")).toMatchObject({ tipo: "recusado", codigo: 409 });
+});
+
+const regrasDeAgora = async () => {
+  const lido = await lerRegras();
+  if (lido.tipo !== "ok") throw new Error(`a central respondeu ${lido.tipo}`);
+  return lido.dados;
+};
+
+test("as regras e a proposta trazem cada campo que a tela mostra, e a lista do painel é igual à da central", async () => {
+  entra("bruno");
+  const antes = await regrasDeAgora();
+  expect(antes).toEqual({
+    versao: expect.anything(), regras: expect.anything(), soPeloArquivo: ["fuso", "telas.regras", "aprovadores_das_regras"], proposta: null,
+    pode: { propor: true, aprovar: false, negar: false, retirar: false }, fuso: "Europe/Lisbon",
+  } satisfies Record<keyof RegrasDaTela, unknown>);
+  expect(Object.keys(antes.regras).sort()).toEqual(Object.keys(regrasDaLoja).sort());
+  expect(antes.versao).toEqual({
+    numero: expect.any(Number), resumo: expect.any(String), origem: "arquivo", propostaPor: null, aprovadaPor: null, motivo: expect.any(String), mudancas: [], desde: expect.any(String),
+  } satisfies Record<keyof Versao, unknown>);
+
+  // Um pouco de cada tipo de mudança, escrito como a pessoa escreveria.
+  const rascunho = semEquipe(rascunhoDe(antes.regras), "suporte");
+  rascunho.limites = { ...rascunho.limites, reembolso_direto_por_dia: "1.500", chamadas_por_minuto: "90", "gastos.tokens_por_pessoa_por_dia": "90.000" };
+  rascunho.telas = { ...rascunho.telas, aprovacoes: ["seguranca", "direcao"], historico: [] };
+  const { gerencia, direcao } = rascunho.equipes;
+  rascunho.equipes = {
+    ...rascunho.equipes, "Zelo.a": { reembolsar_pedido: { ias: ["cursor"], valor_direto: "0", valor_com_aprovacao: "10,5", aprovadores: "seguranca" } }, direcao: { ...direcao, ver_solicitacao: { ias: ["codex"] } },
+    gerencia: { consultar_pedido: { ias: ["cursor", "codex"] }, reembolsar_pedido: { ...gerencia.reembolsar_pedido!, valor_direto: "300", valor_com_aprovacao: "900,00", aprovadores: "seguranca" } },
+  };
+  const novas = aplica(rascunho, antes.regras);
+  const feita = await propoeRegras({ partida: antes.versao.numero, regras: JSON.stringify(novas), motivo: "Natal" });
+  if (feita.tipo !== "ok") throw new Error(JSON.stringify(feita));
+  expect(feita.dados).toEqual({ id: expect.any(String), situacao: "aguardando", mensagem: expect.stringContaining("Outra pessoa precisa aprovar"), mudancas: mudancasEntre(antes.regras, novas) });
+
+  expect(await propoeRegras({ partida: antes.versao.numero, regras: JSON.stringify(novas), motivo: "x" })).toEqual({ tipo: "recusado", codigo: 409, detalhe: expect.stringContaining("Bruno Sá") });
+  expect(await resolveProposta(feita.dados.id, "aprovar")).toMatchObject({ tipo: "sem-permissao", detalhe: "Ninguém aprova nem nega a própria proposta." });
+  expect((await regrasDeAgora()).pode).toEqual({ propor: false, aprovar: false, negar: false, retirar: true });
+
+  entra("elisa");
+  const aberta = await regrasDeAgora();
+  expect(aberta.pode).toEqual({ propor: false, aprovar: true, negar: true, retirar: false });
+  expect(aberta.proposta).toEqual({
+    id: feita.dados.id, pessoa: "bruno", nome: "Bruno Sá", equipe: "gerencia", motivo: "Natal", mudancas: feita.dados.mudancas, criadaEm: expect.any(String),
+  } satisfies Record<keyof Proposta, unknown>);
+  expect(await resolveProposta(feita.dados.id, "negar", "Fica como está")).toMatchObject({ tipo: "ok", dados: { situacao: "negada", mensagem: "Proposta negada. Nada mudou." } });
+  expect(await resolveProposta(feita.dados.id, "aprovar")).toMatchObject({ tipo: "recusado", codigo: 409, detalhe: "Esta proposta já foi negada." });
+  expect(await lerVersoes(1)).toMatchObject({ tipo: "ok", dados: { versoes: expect.arrayContaining([antes.versao]), mais: expect.any(Boolean), fuso: "Europe/Lisbon" } });
+});
+
+test.each([
+  ["o limite direto maior que o de aprovação", "5000", "equipes.gerencia.reembolsar_pedido.valor_direto", "é maior que valor_com_aprovacao"],
+  ["o que não é número", "muito", "equipes.gerencia.reembolsar_pedido.valor_direto", "valor ou formato errado"],
+  ["o campo vazio", "", "equipes.gerencia.reembolsar_pedido.valor_direto", "falta este campo"],
+])("a central diz qual campo está errado: %s", async (_, valor, campo, problema) => {
+  entra("bruno");
+  const { versao, regras } = await regrasDeAgora();
+  const rascunho = structuredClone(rascunhoDe(regras));
+  rascunho.equipes.gerencia.reembolsar_pedido!.valor_direto = valor;
+
+  expect(await propoeRegras({ partida: versao.numero, regras: JSON.stringify(aplica(rascunho, regras)), motivo: "x" })).toMatchObject({ tipo: "recusado", codigo: 422, campo, problema });
+});
+
+test.each([
+  ["campo repetido", '"200.00","valor_direto":"300.00"', 400],
+  ["casas que um double perderia", "300.00000000000000001", 422],
+])("pelo painel, a central recusa nas regras: %s", async (_, valor, codigo) => {
+  entra("bruno");
+  const { versao, regras } = await regrasDeAgora();
+  const escritas = JSON.stringify(regras).replace(/("valor_direto":)"[^"]*"/, `$1${valor}`);
+
+  expect(await propoe({ partida: String(versao.numero), regras: escritas, motivo: "x" })).toMatchObject({ tipo: "recusado", codigo });
+  expect((await regrasDeAgora()).proposta).toBeNull();
 });

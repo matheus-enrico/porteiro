@@ -3,7 +3,6 @@ package com.exemplo.app.service;
 import com.exemplo.app.model.EntradaInvalida;
 import com.exemplo.app.model.Ferramenta;
 import com.exemplo.app.model.Pessoa;
-import com.exemplo.app.model.Regras;
 import com.exemplo.app.model.TipoDeBloqueio;
 import com.exemplo.app.repository.PessoaRepository;
 import java.util.List;
@@ -21,9 +20,9 @@ public class AlvoService {
     private static final int TAMANHO_MAXIMO = 100;
 
     private final PessoaRepository pessoas;
-    private final Regras regras;
+    private final RegrasService regras;
 
-    AlvoService(PessoaRepository pessoas, Regras regras) {
+    AlvoService(PessoaRepository pessoas, RegrasService regras) {
         this.pessoas = pessoas;
         this.regras = regras;
     }
@@ -42,7 +41,7 @@ public class AlvoService {
         }
         return switch (qual) {
             case PESSOA -> pessoas.comecaCom(texto);
-            case IA -> queTem(regras.ias().stream(), texto);
+            case IA -> queTem(regras.agora().ias().stream(), texto);
             case FERRAMENTA -> queTem(Stream.of(Ferramenta.values()).map(Ferramenta::nome), texto);
         };
     }
@@ -66,7 +65,7 @@ public class AlvoService {
         semZero(alvo);
         return switch (tipo) {
             case PESSOA -> pessoas.nomeDe(alvo).orElseThrow(() -> new EntradaInvalida("ninguém com o login " + Texto.limpo(alvo) + " usou o Porteiro ainda"));
-            case IA -> exige(regras.ias().contains(alvo), alvo, "a IA " + Texto.limpo(alvo) + " não está nas regras");
+            case IA -> exige(regras.agora().ias().contains(alvo), alvo, "a IA " + Texto.limpo(alvo) + " não está nas regras");
             case FERRAMENTA -> exige(Ferramenta.de(alvo).isPresent(), alvo, "a ferramenta " + Texto.limpo(alvo) + " não existe");
         };
     }

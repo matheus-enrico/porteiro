@@ -4,10 +4,10 @@ import com.exemplo.app.controller.dto.Acerto;
 import com.exemplo.app.controller.dto.EnvioDeRecusas;
 import com.exemplo.app.controller.dto.Limites;
 import com.exemplo.app.controller.dto.PedidoDeReserva;
-import com.exemplo.app.model.Regras;
 import com.exemplo.app.service.GastoService;
 import com.exemplo.app.service.ProvaService;
 import com.exemplo.app.service.RecusaService;
+import com.exemplo.app.service.RegrasService;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -28,11 +28,11 @@ import org.springframework.web.server.ResponseStatusException;
 class InternoController {
 
     private final ProvaService provas;
-    private final Regras regras;
+    private final RegrasService regras;
     private final RecusaService recusas;
     private final GastoService gastos;
 
-    InternoController(ProvaService provas, Regras regras, RecusaService recusas, GastoService gastos) {
+    InternoController(ProvaService provas, RegrasService regras, RecusaService recusas, GastoService gastos) {
         this.provas = provas;
         this.regras = regras;
         this.recusas = recusas;
@@ -47,7 +47,7 @@ class InternoController {
 
     @GetMapping("/regras")
     Limites regras() {
-        return new Limites(regras.chamadasPorMinuto());
+        return new Limites(regras.agora().chamadasPorMinuto());
     }
 
     @PostMapping("/recusas")

@@ -55,6 +55,6 @@ export function oQueFoiFeito(acao: Acao, todas: Acao[]) {
   return { ...(acao.ferramenta === "consultar_pedido" ? consulta(acao) : reembolso(acao, todas)), situacao };
 }
 
-export const milhares = (quantos: number) => String(quantos).replace(/\B(?=(\d{3})+$)/g, ".");
+export const milhares = (quantos: number | string) => String(quantos).replace(/\B(?=(\d{3})+$)/g, ".");
 export const usadoHoje = ({ tokens, teto, estimado }: GastoDeHoje) =>
   `Hoje: ${milhares(tokens)} de ${milhares(teto)} tokens${estimado ? " (estimado)" : ""}`;

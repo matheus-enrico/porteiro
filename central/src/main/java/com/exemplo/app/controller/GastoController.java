@@ -5,7 +5,6 @@ import com.exemplo.app.controller.dto.PaginaDeGastos;
 import com.exemplo.app.controller.dto.PessoaSugerida;
 import com.exemplo.app.model.EntradaInvalida;
 import com.exemplo.app.model.Quem;
-import com.exemplo.app.model.Regras;
 import com.exemplo.app.service.AcessoService;
 import com.exemplo.app.service.GastoService;
 import java.util.List;
@@ -25,12 +24,10 @@ class GastoController {
 
     private final GastoService gastos;
     private final AcessoService acesso;
-    private final Regras regras;
 
-    GastoController(GastoService gastos, AcessoService acesso, Regras regras) {
+    GastoController(GastoService gastos, AcessoService acesso) {
         this.gastos = gastos;
         this.acesso = acesso;
-        this.regras = regras;
     }
 
     @GetMapping
@@ -39,8 +36,8 @@ class GastoController {
         acesso.exigeTela(Cracha.quem(cracha), "gastos");
         confere("pessoa", pessoa);
         GastoService.Pagina lida = gastos.pagina(dias, pessoa.isBlank() ? null : pessoa, pagina);
-        return new PaginaDeGastos(lida.linhas().stream().map(PaginaDeGastos.Linha::de).toList(), lida.mais(), regras.tokensPorPessoaPorDia(),
-                new PaginaDeGastos.Hoje(lida.hoje().tokens(), lida.hoje().pessoas()), regras.fuso().getId());
+        return new PaginaDeGastos(lida.linhas().stream().map(PaginaDeGastos.Linha::de).toList(), lida.mais(), lida.teto(),
+                new PaginaDeGastos.Hoje(lida.hoje().tokens(), lida.hoje().pessoas()), lida.fuso().getId());
     }
 
     @GetMapping("/pessoas")
@@ -63,6 +60,6 @@ class GastoController {
         Quem quem = Cracha.quem(cracha);
         acesso.exigeTela(quem, "assistente");
         GastoService.Hoje hoje = gastos.hoje(quem);
-        return new GastoDeHoje(hoje.tokens(), regras.tokensPorPessoaPorDia(), hoje.estimado(), hoje.voltaEm());
+        return new GastoDeHoje(hoje.tokens(), hoje.teto(), hoje.estimado(), hoje.voltaEm());
     }
 }

@@ -10,7 +10,7 @@ Esta versão funciona numa loja inventada: IAs consultam pedidos e pedem reembol
 | `central` (Java) | Regras, aprovações e histórico | só por dentro |
 | `sala-pedidos` (Go) e `sala-reembolsos` (Java) | Consultam e pagam, a mando da `central` | só por dentro |
 | `assistente` (Python) | A IA que vem com o projeto. Usa as ferramentas pela `entrada`, como qualquer outra | só por dentro, pelo painel |
-| `painel` (Next.js) | Telas do assistente, aprovações, histórico, bloqueios e gastos | `http://localhost:3000` |
+| `painel` (Next.js) | Telas do assistente, aprovações, histórico, bloqueios, gastos e regras | `http://localhost:3000` |
 | Keycloak | Login | `http://localhost:8180` |
 
 ## Como ligar
@@ -65,10 +65,10 @@ Todas as pessoas são inventadas, e a senha é o próprio nome.
 | Pessoa | Equipe | O que pode |
 |---|---|---|
 | `ana` | suporte | Consultar pedidos, pela IA ou pelo assistente |
-| `bruno`, `marta`, `rui`, `vera` | gerência | Consultar e reembolsar, pela IA ou pelo assistente, e ver os gastos |
-| `elisa` | direção | Aprovar e negar, no painel |
+| `bruno`, `marta`, `rui`, `vera` | gerência | Consultar e reembolsar, pela IA ou pelo assistente, ver os gastos e propor mudanças das regras |
+| `elisa` | direção | Aprovar e negar reembolsos e mudanças das regras, no painel |
 | `carla` | auditoria | Ver o histórico e os gastos, no painel |
-| `diego` | segurança | Bloquear e desbloquear, no painel |
+| `diego` | segurança | Bloquear e desbloquear, e aprovar mudanças das regras, no painel |
 
 ### Pelo assistente
 
@@ -97,7 +97,21 @@ Agora entre em `http://localhost:3000` como `elisa` e aprove. Depois, como `carl
 
 ### Mudar as regras
 
-Limites, equipes, IAs, aprovadores, prazos e telas ficam em `central/politicas.yaml`. Mude e rode `docker compose restart central` (ou `scripts/aplicacao.sh reiniciar`). Com um erro no arquivo, a `central` não inicia e diz qual campo está errado.
+Limites, prazos, equipes, IAs, quem aprova e quem abre cada tela mudam na tela **Regras** do painel, com duas pessoas:
+
+1. Entre como `bruno`, abra "Regras" e clique em "Propor mudança". Mude os valores, confira a lista em "Ver e enviar" e escreva o motivo.
+2. Entre como `elisa` ou `diego`, abra "Regras" e aprove. A mudança vale na chamada seguinte, sem reiniciar nada. A frequência leva até 30 segundos.
+
+Ninguém aprova a própria proposta, e tudo fica no histórico. Reiniciar mantém o que foi aprovado.
+
+As regras começam em `central/politicas.yaml`. O fuso, quem abre a tela de regras e quem as aprova só mudam nesse arquivo. Edite e rode `docker compose restart central` (ou `scripts/aplicacao.sh reiniciar`): quando o conteúdo do arquivo muda, ele **passa na frente do que foi mudado na tela** e cancela a proposta aberta. Com um erro no arquivo, a `central` não inicia e diz qual campo está errado.
+
+**Saída de emergência.** Se uma mudança feita na tela estragou algo, volte às regras do arquivo, mesmo que ele não tenha mudado:
+
+    REGRAS_DO_ARQUIVO=sim docker compose up -d --wait central
+    docker compose up -d --wait central       # logo depois, sem a variável
+
+O segundo comando importa: com ela ligada, cada início da `central` desfaz o que foi aprovado na tela. Fora do Docker, é `REGRAS_DO_ARQUIVO=sim scripts/aplicacao.sh reiniciar`, e depois o mesmo comando sem ela.
 
 ## Testar
 
@@ -120,6 +134,8 @@ Com o Gemini, quem mede é `esteira evals`, porque usa a chave do dono. As medid
 - **`docker compose down -v` deixa para trás um volume sem nome e vazio.** Não tem dado nem senha.
 - **O identificador da IA pode ser imitado** por outro programa. A garantia forte é a pessoa.
 - **Mudar alguém de equipe leva até 5 minutos para valer.** Para cortar na hora, use o bloqueio.
+- **Cabe uma proposta de regras aberta por vez**, e fechar a aba antes de enviar apaga o que foi escrito.
+- **A regra nova não desfaz o que já foi decidido.** Um reembolso pago antes da mudança continua pago.
 - **Só dá para bloquear quem já apareceu no Porteiro.** Quem nunca entrou se impede no Keycloak.
 - **O Safari pode recusar o cookie em `http://localhost`.** Use Chrome ou Firefox.
 - **O Codex só foi testado com chamadas imitadas**, e não com o programa de verdade.

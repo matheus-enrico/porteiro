@@ -14,19 +14,22 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/** Recusa com 413 o corpo acima de 64 KB. Quando o tamanho não vem no cabeçalho, lê só até o limite para saber. */
+/** Recusa com 413 o corpo acima de 64 KB, ou de 256 KB só ao propor regras, que vêm inteiras. Quando o tamanho não vem no cabeçalho, lê só até o limite para saber. */
 class TamanhoDoCorpo extends OncePerRequestFilter {
 
     static final int LIMITE = 64 * 1024;
+    private static final int LIMITE_DAS_REGRAS = 256 * 1024;
+    private static final String PROPOR_REGRAS = "/api/regras/propostas";
 
     @Override
     protected void doFilterInternal(HttpServletRequest pedido, HttpServletResponse resposta, FilterChain resto) throws ServletException, IOException {
-        if (pedido.getContentLengthLong() > LIMITE) {
-            recusa(resposta);
+        int limite = PROPOR_REGRAS.equals(pedido.getRequestURI()) ? LIMITE_DAS_REGRAS : LIMITE;
+        if (pedido.getContentLengthLong() > limite) {
+            recusa(resposta, limite);
         } else if (pedido.getContentLengthLong() < 0 && pedido.getHeader("Transfer-Encoding") != null) {
-            byte[] corpo = pedido.getInputStream().readNBytes(LIMITE + 1);
-            if (corpo.length > LIMITE) {
-                recusa(resposta);
+            byte[] corpo = pedido.getInputStream().readNBytes(limite + 1);
+            if (corpo.length > limite) {
+                recusa(resposta, limite);
             } else {
                 resto.doFilter(new JaLido(pedido, corpo), resposta);
             }
@@ -35,11 +38,11 @@ class TamanhoDoCorpo extends OncePerRequestFilter {
         }
     }
 
-    private static void recusa(HttpServletResponse resposta) throws IOException {
+    private static void recusa(HttpServletResponse resposta, int limite) throws IOException {
         resposta.setStatus(413);
         resposta.setContentType("application/problem+json");
         resposta.setCharacterEncoding("UTF-8");
-        resposta.getWriter().write("{\"status\":413,\"title\":\"Corpo grande demais\",\"detail\":\"O limite é 64 KB.\"}");
+        resposta.getWriter().write("{\"status\":413,\"title\":\"Corpo grande demais\",\"detail\":\"O limite é " + limite / 1024 + " KB.\"}");
     }
 
     private static final class JaLido extends HttpServletRequestWrapper {

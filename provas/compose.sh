@@ -191,10 +191,41 @@ situacao_da_solicitacao() {
   visto=$(roteiros/_chama.sh bruno ver_solicitacao "{\"solicitacao\":\"$(cat "$pasta/solicitacao")\"}" | texto)
   [ "$visto" = concluída ] || echo "a solicitação está: ${visto:-sem resposta}"
 }
+# A central não atende por fora: quem a lê é o Node do painel, por dentro. O crachá vai pela entrada padrão, e não na linha do comando.
+regras_de_agora() {
+  roteiros/_cracha.sh elisa painel | c exec -T painel node -e 'fetch(process.env.URL_CENTRAL + "/api/regras", { headers: { Authorization: "Bearer " + require("fs").readFileSync(0, "utf8").trim() } })
+    .then((r) => r.text()).then((t) => process.stdout.write(t))'
+}
+prazo() { regras_de_agora | jq -r .regras.prazo_da_solicitacao_minutos; }
+muda_pelo_painel() { # muda_pelo_painel <filtro do jq sobre as regras>: o Bruno propõe, e a Elisa aprova
+  local bruno elisa corpo id
+  bruno=$(roteiros/_entrar.sh bruno | grep '^Cookie: ') elisa=$(roteiros/_entrar.sh elisa | grep '^Cookie: ')
+  corpo=$(regras_de_agora | jq -c "{partida: (.versao.numero | tostring), regras: (.regras | $1 | tojson), motivo: \"Prova do Compose\"}")
+  curl -sf -m 20 -o /dev/null "$URL_PAINEL/regras/propostas" -H "$bruno" -H "Origin: $URL_PAINEL" -H 'Content-Type: application/json' -d "$corpo" || { echo "o Bruno não conseguiu propor"; return 1; }
+  id=$(regras_de_agora | jq -r .proposta.id)
+  curl -sf -m 20 -o /dev/null -X POST "$URL_PAINEL/regras/propostas/$id/aprovar" -H "$elisa" -H "Origin: $URL_PAINEL" || { echo "a Elisa não conseguiu aprovar"; return 1; }
+}
+regra_pela_tela() {
+  regras_de_agora > "$pasta/regras"
+  [ "$(jq -r '.proposta' "$pasta/regras")" = null ] || { echo "há uma proposta esperando: resolva-a antes, no painel"; return; }
+  muda_pelo_painel '.prazo_da_solicitacao_minutos |= if . == 45 then 46 else 45 end' || return
+  prazo > "$pasta/prazo"
+  [ "$(cat "$pasta/prazo")" != "$(jq -r .regras.prazo_da_solicitacao_minutos "$pasta/regras")" ] || echo "o prazo não mudou"
+}
+saida_de_emergencia() { # no fim, devolve as regras que a pessoa tinha antes desta prova
+  local do_arquivo
+  do_arquivo=$(awk '$1 == "prazo_da_solicitacao_minutos:" { print $2 }' central/politicas.yaml)
+  REGRAS_DO_ARQUIVO=sim c up -d --no-build --wait central > /dev/null 2>&1 || { echo "a central não subiu com REGRAS_DO_ARQUIVO=sim"; return; }
+  [ "$(prazo)" = "$do_arquivo" ] || echo "o prazo é $(prazo), e o do arquivo é $do_arquivo"
+  env -u REGRAS_DO_ARQUIVO docker compose up -d --no-build --wait central > /dev/null 2>&1 || { echo "a central não voltou sem ela"; return; }
+  [ "$(prazo)" = "$do_arquivo" ] || echo "sem a variável, o prazo virou $(prazo)"
+  [ "$(regras_de_agora | jq -cS .regras)" = "$(jq -cS .regras "$pasta/regras")" ] || muda_pelo_painel "$(jq -c .regras "$pasta/regras")"
+}
 volta_igual() {
   c down > /dev/null 2>&1 && c up -d --no-build --wait > /dev/null 2>&1 || { echo "não voltou"; return; }
   { c exec -T postgres sh -c 'for f in /segredos/*; do cat "$f"; echo; done'; c exec -T keycloak cat /segredos/administrador; echo; } | cmp -s - "$pasta/senhas" || echo "as senhas mudaram"
   situacao_da_solicitacao
+  [ "$(prazo)" = "$(cat "$pasta/prazo")" ] || echo "a regra mudada no painel virou $(prazo), e era $(cat "$pasta/prazo")"
 }
 sobras() { docker volume ls -q --filter "label=com.docker.compose.project=$OUTRO"; }
 outro_computador() { # um projeto novo faz outras senhas, e down -v não deixa nada
@@ -225,7 +256,11 @@ confere "outro projeto nasce com outras senhas, e down -v apaga tudo" outro_comp
 confere "o Bruno consulta e reembolsa, a Elisa aprova, e o Bruno fica sabendo" caminho
 confere "o Bruno conversa no painel, o assistente reembolsa, e a Ana é negada" conversa
 espera
-confere "parar e subir de novo guarda os dados e as senhas" volta_igual
+confere "o Bruno propõe uma regra no painel, a Elisa aprova, e ela vale" regra_pela_tela
+espera
+confere "parar e subir de novo guarda os dados, as senhas e a regra mudada no painel" volta_igual
+espera
+confere "REGRAS_DO_ARQUIVO=sim traz de volta as regras do arquivo" saida_de_emergencia
 espera
 
 echo

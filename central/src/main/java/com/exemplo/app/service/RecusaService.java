@@ -90,7 +90,7 @@ public class RecusaService {
     private void registra(Recusas r, String fim, int quantidade) {
         Instant quando = r.minuto().isBefore(esteMinuto()) ? r.minuto().plus(FIM_DO_MINUTO) : relogio.instant();
         Quem quem = r.pessoa() == null ? null : new Quem(r.pessoa(), r.pessoa(), List.of(), r.ia());
-        historico.registraRecusa(new Etapa(null, null, null, quem, null, Map.of(), Evento.NEGADO, r.motivo() + ", vindo de " + r.origem() + fim),
+        historico.registraRecusa(new Etapa(null, null, null, quem, null, Map.of(), Evento.NEGADO, r.motivo() + ", vindo de " + r.origem() + fim, List.of()),
                 quando, quantidade);
     }
 

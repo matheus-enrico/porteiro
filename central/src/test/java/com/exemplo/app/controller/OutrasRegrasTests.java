@@ -20,6 +20,7 @@ class OutrasRegrasTests extends PorteiroTeste {
         Files.writeString(arquivo, Files.readString(Path.of("politicas.yaml"))
                 .replace("valor_direto: 200.00", "valor_direto: 100.00").replace("valor_com_aprovacao: 1000.00", "valor_com_aprovacao: 250.00"));
         propriedades.add("porteiro.politicas", arquivo::toString);
+        usaBancoNovo(propriedades, "outras");
     }
 
     @Test

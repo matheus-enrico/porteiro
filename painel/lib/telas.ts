@@ -5,6 +5,7 @@ export const TELAS = [
   { tela: "bloqueios", nome: "Bloqueios", endereco: "/bloqueios" },
   { tela: "assistente", nome: "Assistente", endereco: "/assistente" },
   { tela: "gastos", nome: "Gastos", endereco: "/gastos" },
+  { tela: "regras", nome: "Regras", endereco: "/regras" },
 ] as const;
 
 export const INICIO = "/";

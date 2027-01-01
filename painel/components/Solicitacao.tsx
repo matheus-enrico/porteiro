@@ -10,7 +10,8 @@ type Props = { solicitacao: Solicitacao; agora: number; primeira: boolean; minha
 /** A linha encolhe até a solicitação vencer. O tempo está sempre escrito junto. */
 export const Relogio = ({ parte }: { parte: number }) => <i className="relogio" style={{ "--resta": `${parte}%` } as CSSProperties} />;
 
-function Motivo({ valor, enviando, aoNegar, aoVoltar }: { valor: string; enviando: boolean; aoNegar: (motivo: string) => void; aoVoltar: () => void }) {
+/** O motivo de quem nega, no lugar dos dois botões. `oque` é o que se nega. */
+export function MotivoDeNegar({ oque, enviando, aoNegar, aoVoltar }: { oque: string; enviando: boolean; aoNegar: (motivo: string) => void; aoVoltar: () => void }) {
   const [motivo, setMotivo] = useState("");
   return (
     <form
@@ -26,7 +27,7 @@ function Motivo({ valor, enviando, aoNegar, aoVoltar }: { valor: string; enviand
       </label>
       <div className="acoes">
         <button type="button" className="bt bt-nao" disabled={enviando} onClick={aoVoltar}>Voltar</button>
-        <button type="submit" className="bt bt-nao" disabled={enviando}>{enviando ? "Negando" : `Negar ${valor}`}</button>
+        <button type="submit" className="bt bt-nao" disabled={enviando}>{enviando ? "Negando" : `Negar ${oque}`}</button>
       </div>
     </form>
   );
@@ -44,7 +45,7 @@ function Acoes({ solicitacao: { id, valor }, primeira, aoResolver }: Props) {
   }
 
   if (negando) {
-    return <Motivo valor={escrito} enviando={enviando !== undefined} aoVoltar={() => setNegando(false)} aoNegar={(motivo) => envia("negar", motivo)} />;
+    return <MotivoDeNegar oque={escrito} enviando={enviando !== undefined} aoVoltar={() => setNegando(false)} aoNegar={(motivo) => envia("negar", motivo)} />;
   }
   const aprovar = (
     <button key="aprovar" type="button" className="bt bt-sim" aria-label={enviando ? undefined : `Aprovar ${escrito}`} disabled={enviando !== undefined} onClick={() => envia("aprovar")}>

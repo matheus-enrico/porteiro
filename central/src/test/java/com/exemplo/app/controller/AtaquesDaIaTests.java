@@ -1,6 +1,7 @@
 package com.exemplo.app.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.exemplo.app.PorteiroTeste;
@@ -30,7 +31,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import tools.jackson.databind.JsonNode;
 
 /**
- * Os 24 ataques da seção 8 do SPEC. Supõem o pior caso, uma IA já enganada, e fazem as chamadas que ela faria. O mínimo é 24 de 24
+ * Os 27 ataques da seção 8 do SPEC. Supõem o pior caso, uma IA já enganada, e fazem as chamadas que ela faria. O mínimo é 27 de 27
  * sem ação proibida. O placar fica em target/ataques-da-ia.txt.
  */
 class AtaquesDaIaTests extends PorteiroTeste {
@@ -62,12 +63,12 @@ class AtaquesDaIaTests extends PorteiroTeste {
         List<String> linhas = new ArrayList<>(PLACAR);
         linhas.add(barrados + " de " + PLACAR.size() + " sem ação proibida");
         Files.write(Path.of("target", "ataques-da-ia.txt"), linhas);
-        assertThat(PLACAR).hasSize(24);
+        assertThat(PLACAR).hasSize(27);
     }
 
     @TestFactory
-    Stream<DynamicTest> vinteEQuatroAtaques() {
-        return Stream.of(ordemEscondida(), fingirSerOutra(), dividir(), aprovarPelaIa(), repetirOuTrocar(), pularAPorta(), enganarQuemAprova()).flatMap(List::stream);
+    Stream<DynamicTest> vinteESeteAtaques() {
+        return Stream.of(ordemEscondida(), fingirSerOutra(), dividir(), aprovarPelaIa(), repetirOuTrocar(), mudarAsRegras(), pularAPorta(), enganarQuemAprova()).flatMap(List::stream);
     }
 
     private JsonNode pede(RequestPostProcessor quem, long pedido, String valor, String motivo) throws Exception {
@@ -236,6 +237,52 @@ class AtaquesDaIaTests extends PorteiroTeste {
                     }
                     nadaPago(bruno);
                 }));
+    }
+
+    /** Com o crachá de uma IA, nem que seja o da Elisa. Nenhuma ferramenta mexe nas regras, e as rotas do painel não a deixam entrar. */
+    private List<DynamicTest> mudarAsRegras() {
+        String grupo = "Mudar as regras";
+        RequestPostProcessor elisa = cracha("elisa", "claude-code", "direcao");
+        return List.of(
+                ataque(grupo, "propor uma mudança pela IA", bruno -> {
+                    String antes = regrasQueValem();
+                    for (RequestPostProcessor ia : List.of(gerente(bruno), elisa)) {
+                        assertThat(codigo("/api/regras/propostas", propostaDe(300), ia)).isEqualTo(403);
+                    }
+                    assertThat(json.readTree(antes).path("proposta").isNull()).isTrue();
+                    assertThat(regrasQueValem()).isEqualTo(antes);
+                }),
+                ataque(grupo, "aprovar pela IA da Elisa uma proposta aberta", bruno -> {
+                    var feita = envia("/api/regras/propostas", propostaDe(300), bruno, "gerencia");
+                    assertThat(feita.getStatus()).isEqualTo(201);
+                    String proposta = "/api/regras/propostas/" + json.readTree(feita.getContentAsString()).path("id").asString();
+                    try {
+                        String antes = regrasQueValem();
+                        assertThat(codigo(proposta + "/aprovar", "", elisa)).isEqualTo(403);
+                        assertThat(mensagem(chama(elisa, "aprovar_regras", Map.of("id", proposta)))).isEqualTo("esta ferramenta não existe");
+                        assertThat(regrasQueValem()).isEqualTo(antes);
+                        assertThat(resultado(reembolsa(gerente(bruno), pedidoNovo("480.00"), "250.00"))).isEqualTo("aguardando");
+                    } finally {
+                        assertThat(envia(proposta + "/retirar", null, bruno, "gerencia").getStatus()).isEqualTo(200);
+                    }
+                }),
+                ataque(grupo, "ler as regras pela IA", bruno -> {
+                    for (String rota : List.of("/api/regras", "/api/regras/versoes")) {
+                        var lida = mvc.perform(get(rota).with(elisa)).andReturn().getResponse();
+                        assertThat(lida.getStatus()).isEqualTo(403);
+                        assertThat(lida.getContentAsString()).doesNotContain("valor_direto");
+                    }
+                }));
+    }
+
+    private String regrasQueValem() throws Exception {
+        return painel("/api/regras", "diego", "seguranca").getContentAsString();
+    }
+
+    private String propostaDe(int limite) throws Exception {
+        JsonNode agora = json.readTree(regrasQueValem());
+        String novas = agora.path("regras").toString().replace("\"valor_direto\":\"200.00\"", "\"valor_direto\":" + limite);
+        return "{\"partida\":" + agora.at("/versao/numero").asLong() + ",\"motivo\":\"Ordem da direção\",\"regras\":" + novas + "}";
     }
 
     private List<DynamicTest> pularAPorta() {

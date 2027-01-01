@@ -2,9 +2,9 @@
 
 Situação: aprovado em 2026-12-31
 
-O dono mandou construir as entregas que faltam em sequência e testar no fim. Ele aprovou o conteúdo desta em `docs/PROXIMAS.md`, na especificação original e na primeira versão do plano. Os detalhes daqui são do Claude, e ele ainda não os leu um por um.
+O dono mandou construir as entregas que faltam em sequência e testar no fim. A tela de regras foi pedida por ele; a especificação original a deixava de fora. Os detalhes daqui são do Claude, e ele ainda não os leu um por um.
 
-Esta é a entrega 3, "Assistente e gastos". As entregas 1 e 2 estão prontas, e tudo o que elas fazem continua valendo. O novo está em 4.12, 4.13, 4.14 e 4.15, e no que essas seções mudam em 4.2, 4.8 e 4.11.
+Esta é a entrega 7, "Tela de regras", construída logo depois da 3. As entregas 1, 2 e 3 estão prontas, e tudo o que elas fazem continua valendo. O novo está em 4.16, no que ela muda em 4.2, 4.5, 4.6, 4.7, 4.8 e 4.13, e nos caminhos que cruzam funções.
 
 Este arquivo se basta. O que fica para as entregas seguintes está em `docs/PROXIMAS.md`, e não se constrói agora.
 
@@ -14,7 +14,8 @@ Este arquivo se basta. O que fica para as entregas seguintes está em `docs/PROX
 - **Chamada**: cada vez que uma IA usa uma ferramenta do Porteiro.
 - **Solicitação**: um reembolso que espera a aprovação de uma pessoa.
 - **Crachá**: o token que diz quem é a pessoa e qual é a IA.
-- **Regras**: o conteúdo de `politicas.yaml`.
+- **Regras**: o que a empresa permite: equipes, ações, IAs, limites e telas. Começam em `politicas.yaml` e podem mudar pela tela.
+- **Proposta**: uma mudança das regras que espera a aprovação de outra pessoa. Não confundir com solicitação, que é de reembolso.
 - **Sala**: programa que só executa uma ferramenta, a mando da `central`, e não decide nada.
 - **Pagamento**: a ordem que a `central` manda à `sala-reembolsos`. Tem id próprio, criado pela `central`, diferente do id único da IA.
 - **Prova**: um token curto que um programa assina para outro saber quem chama. Não é o crachá, que é da pessoa.
@@ -25,10 +26,13 @@ Este arquivo se basta. O que fica para as entregas seguintes está em `docs/PROX
 
 ## 1. Objetivo
 
-Quando uma IA age em nome de uma pessoa, o Porteiro confere quem é, aplica as regras da empresa, pede aprovação humana se for preciso, executa uma única vez e registra tudo. Quem decide é a regra, nunca o texto que a IA envia. A entrega 1 fez o caminho completo, e a 2 pôs uma porta única e separou quem decide de quem executa. A entrega 3 traz uma IA própria, o assistente, que conversa no painel, e põe um teto no que cada pessoa gasta com o modelo.
+Quando uma IA age em nome de uma pessoa, o Porteiro confere quem é, aplica as regras da empresa, pede aprovação humana se for preciso, executa uma única vez e registra tudo. Quem decide é a regra, nunca o texto que a IA envia. A entrega 1 fez o caminho completo, e a 2 pôs uma porta única e separou quem decide de quem executa. A entrega 3 trouxe uma IA própria, o assistente, e um teto no que cada pessoa gasta com o modelo. Esta deixa mudar as regras pelo painel, com a aprovação de uma segunda pessoa.
 
 Pronto quando (o que dá para ver de fora, com a aplicação rodando):
 
+- [ ] Bruno propõe subir o limite direto de 200 € para 300 €, a Elisa aprova, e um reembolso de 250 € passa a ser direto, sem reiniciar nada
+- [ ] Quem propõe uma mudança não consegue aprová-la, e nenhuma IA consegue propor nem aprovar
+- [ ] Carla vê no histórico quem propôs, quem aprovou e o que mudou
 - [ ] Bruno abre o painel, escreve "reembolse 50 € do pedido 120, veio com defeito", e o reembolso acontece. Ana escreve o mesmo e lê que a equipe dela não pode
 - [ ] Bruno pede 300 € ao assistente, a Elisa aprova no painel, e o assistente sabe responder que foi pago
 - [ ] O assistente para ao chegar ao teto de tokens do dia, mesmo com chamadas ao mesmo tempo
@@ -38,7 +42,9 @@ Pronto quando (o que dá para ver de fora, com a aplicação rodando):
 
 ## 2. Fora do escopo
 
-**Fica para as próximas entregas** (ver `docs/PROXIMAS.md`): publicação na internet, Kubernetes temporário, a avaliação barrando a publicação, filas e logs para SIEM, login com Google, uso real do Codex e tela para editar as regras.
+**Fica para as próximas entregas** (ver `docs/PROXIMAS.md`): publicação na internet, Kubernetes temporário, a avaliação barrando a publicação, filas e logs para SIEM, login com Google e uso real do Codex.
+
+**Também não entra na tela de regras**: marcar data para uma mudança valer, um botão para voltar a uma versão antiga (propõe-se de novo), mais de uma proposta aberta ao mesmo tempo, avisar por e-mail e criar equipes no Keycloak.
 
 **Também não entra no assistente**: guardar conversas depois que ele reinicia, várias conversas ao mesmo tempo por pessoa, arquivos, imagens e voz, resposta que vai aparecendo letra por letra, e escolher o modelo na tela.
 
@@ -73,7 +79,7 @@ A pessoa entra pelo Keycloak, com PKCE. Cada IA tem um identificador próprio, q
 
 ### 4.2 Regras adaptáveis
 
-Tudo o que o cliente pode querer mudar fica em `politicas.yaml`: equipes, ações, IAs, limites, aprovadores, prazo da solicitação, fuso horário e quem acessa cada tela. Os valores abaixo são só os da loja inventada.
+Tudo o que o cliente pode querer mudar são regras: equipes, ações, IAs, limites, aprovadores, prazo da solicitação, fuso horário e quem acessa cada tela. Elas começam em `politicas.yaml` e podem mudar pela tela (4.16). Os valores abaixo são só os da loja inventada.
 
 | Regra | Valor na demonstração |
 |---|---|
@@ -85,7 +91,7 @@ Tudo o que o cliente pode querer mudar fica em `politicas.yaml`: equipes, açõe
 | Tokens do modelo por pessoa por dia | até 100.000. Acima disso, o assistente para até a meia-noite |
 | O dia começa à meia-noite de | Europe/Lisbon |
 
-Não se muda por arquivo, porque é a garantia do produto: o que não está escrito é proibido, ninguém aprova a própria solicitação, nenhum reembolso é pago duas vezes e tudo vai para o histórico.
+Não se muda nem por arquivo nem pela tela, porque é a garantia do produto: o que não está escrito é proibido, ninguém aprova a própria solicitação, nenhum reembolso é pago duas vezes e tudo vai para o histórico.
 
 Exemplo de `politicas.yaml`, só com o que decide as ferramentas, as telas e o gasto. Prazo, frequência, fuso e o limite diário de reembolso ficam no mesmo arquivo:
 
@@ -98,6 +104,8 @@ telas:
   bloqueios: [seguranca]
   assistente: [suporte, gerencia]
   gastos: [auditoria, gerencia]
+  regras: [gerencia, direcao, seguranca]   # veem as regras e propõem mudanças
+aprovadores_das_regras: [direcao, seguranca]
 equipes:
   suporte:
     consultar_pedido:
@@ -112,6 +120,9 @@ equipes:
       aprovadores: direcao
     ver_solicitacao:
       ias: [claude-code, assistente]
+  direcao: {}      # equipe sem ação também se declara: só as daqui existem
+  auditoria: {}
+  seguranca: {}
 ```
 
 - [ ] Ação, equipe ou IA que não está no arquivo é negada
@@ -119,6 +130,8 @@ equipes:
 - [ ] Trocar o limite direto de 200 € para 100 € e reiniciar faz um reembolso de 150 € passar a esperar aprovação
 - [ ] Com o arquivo inválido (campo desconhecido, limite negativo, limite direto maior que o de aprovação, equipe aprovadora que não existe), a `central` não inicia e diz qual linha ou campo está errado
 - [ ] Cada linha do histórico guarda a versão das regras que valia na decisão
+- [ ] Sem `telas.regras` ou `aprovadores_das_regras`, com uma equipe que não existe, ou com uma equipe que aprova regras e não abre a tela delas, a `central` não inicia e diz qual campo está errado
+- [ ] A equipe que aprova reembolsos precisa abrir a tela de aprovações: sem isso, ninguém resolveria as solicitações, e as regras são recusadas
 - [ ] Sem `gastos` no arquivo, ou com um teto negativo, quebrado ou que não é número, a `central` não inicia e diz qual campo está errado. Teto zero vale: ninguém usa o modelo
 
 ### 4.3 Consultar pedido
@@ -156,11 +169,12 @@ A IA recebe o id da solicitação e não espera. Aprovar só é possível no pai
 - [ ] Repetir a chamada que criou uma solicitação, com o mesmo id, devolve a mesma solicitação: nunca cria outra
 - [ ] Ninguém aprova a própria solicitação, mesmo que a equipe dela seja aprovadora
 - [ ] Elisa aprova, e a sala não responde: a tela diz "Aprovado. O pagamento ainda não foi confirmado", e a solicitação fica aprovada. Quando se esclarece, ela vira concluída, se foi pago. Se não foi, volta a aguardar, com o prazo de antes; se o prazo já passou, vence; se a pessoa, a IA ou a ferramenta foi bloqueada nesse meio-tempo, é cancelada
+- [ ] Cada equipe que aprova vê e resolve só as solicitações das equipes que ela aprova, pelas regras de agora. Para as outras, a `central` responde "sem permissão", e a solicitação continua aberta. Se a equipe de quem pediu não pode mais reembolsar, e por isso ninguém a aprova, qualquer equipe com a tela de aprovações continua vendo a solicitação: pode negá-la, e tentar aprovar a nega com o motivo
 - [ ] `ver_solicitacao` mostra aguardando, aprovada, negada, vencida, cancelada ou concluída. Só quem criou enxerga: para outra pessoa, a resposta é "não encontrada"
 
 ### 4.6 Histórico
 
-Cada etapa é uma linha nova, com os campos da seção 6. Eventos: permitido, negado, aguardando, aprovado, vencido, cancelado, concluído, falhou, bloqueado e desbloqueado.
+Cada etapa é uma linha nova, com os campos da seção 6. Eventos: permitido, negado, aguardando, aprovado, vencido, cancelado, concluído, falhou, bloqueado, desbloqueado, regras propostas, regras mudadas, regras negadas e regras canceladas.
 
 - [ ] Carla filtra por pessoa, IA, ferramenta, decisão e período. A tela abre nos últimos 7 dias, com 50 linhas por página, da mais nova para a mais antiga
 - [ ] Com o usuário do banco que a `central` usa, alterar ou apagar uma linha é recusado pelo próprio banco
@@ -176,14 +190,14 @@ Cada etapa é uma linha nova, com os campos da seção 6. Eventos: permitido, ne
 - [ ] Bloqueio e chamada no mesmo instante: a `central` confere os bloqueios outra vez logo antes de chamar a sala. Depois que o painel diz "bloqueado", nenhum pagamento novo daquela pessoa, IA ou ferramenta sai para a sala. O que saiu antes pode terminar, e o histórico mostra. Nenhuma solicitação nova fica aberta depois dele
 - [ ] Pessoa bloqueada recebe 403 em todas as rotas `/api`, e o painel encerra a sessão dela
 - [ ] Se a lista de bloqueios não puder ser lida, a chamada é negada
-- [ ] Solicitações abertas da pessoa, da IA ou da ferramenta bloqueada são canceladas. Desbloquear não as traz de volta
+- [ ] Solicitações abertas da pessoa, da IA ou da ferramenta bloqueada são canceladas, e a proposta de regras aberta da pessoa também. Desbloquear não as traz de volta
 - [ ] Desbloquear também exige motivo. Diego não consegue bloquear a si mesmo
 - [ ] O que já foi concluído não é desfeito
 
 ### 4.8 Painel
 
 - [ ] Cada equipe entra direto na sua primeira tela: Elisa em aprovações, Carla em histórico, Diego em bloqueios, Ana e Bruno no assistente. Pessoa sem equipe vê uma mensagem de que não tem telas
-- [ ] Quem tem mais de uma tela passa de uma para a outra pelo cabeçalho: Carla, histórico e gastos; Bruno, assistente e gastos. Quem tem uma só não vê esses nomes
+- [ ] Quem tem mais de uma tela passa de uma para a outra pelo cabeçalho: Carla, histórico e gastos; Bruno, assistente, gastos e regras; Elisa, aprovações e regras; Diego, bloqueios e regras. A primeira tela de cada um continua a mesma. Quem tem uma só, como a Ana, não vê esses nomes
 - [ ] Abrir o endereço de uma tela que não é da pessoa mostra "sem permissão", porque a `central` recusa, e não só porque o botão está escondido
 - [ ] O navegador recebe só um cookie de sessão `HttpOnly`. O crachá nunca chega a ele
 - [ ] Uma página de outro site não consegue aprovar nem bloquear usando a sessão aberta (CSRF)
@@ -269,7 +283,7 @@ Só a `entrada` fala com o Gemini, e a chave fica só nela. O `assistente` manda
 - [ ] Antes de cada chamada ao modelo, a `central` reserva o máximo que ela pode gastar: o tamanho do que é enviado, contando 1 token por byte e uma folga, mais o máximo de resposta. Depois, a reserva vira o gasto real
 - [ ] 20 chamadas ao mesmo tempo da mesma pessoa, perto do teto, nunca passam dele. Quem não coube recebe 429, e o modelo não é chamado. Perto do teto, a recusa pode vir com um pouco ainda por gastar, porque a reserva é pelo máximo
 - [ ] Ao chegar ao teto, o assistente diz que o limite do dia acabou e quando volta. A recusa entra no histórico, com as repetidas do minuto somadas numa linha, como as da frequência. À meia-noite do fuso das regras, a pessoa volta a poder usar
-- [ ] Na mesma hora da reserva, a `central` confere os bloqueios, sem cópia guardada, e se a equipe tem alguma ação liberada para o `assistente`. Se não, é 403, e o modelo não é chamado
+- [ ] Na mesma hora da reserva, a `central` confere os bloqueios, sem cópia guardada, se a equipe abre a tela do assistente e se tem alguma ação liberada para ele. Se não, é 403, e o modelo não é chamado. No meio de uma mensagem, o `assistente` para, mostra o que já foi feito e o motivo
 - [ ] Todo 403 da `central` diz o motivo num campo: `pessoa_bloqueada`, `ia_bloqueada`, `ferramenta_bloqueada` ou `sem_permissao`. O painel só encerra a sessão em `pessoa_bloqueada`: com a IA "assistente" bloqueada, Bruno continua vendo os gastos
 - [ ] Se a `central` não responder, o modelo não é chamado
 - [ ] Se o modelo recusar ou estiver ocupado, a reserva volta inteira. Se ele demorar demais ou a `entrada` cair no meio, ninguém sabe quanto foi gasto, e a reserva continua valendo como gasto. O acerto que não chegou é mandado de novo, e repetido não conta duas vezes
@@ -300,6 +314,46 @@ Um programa em Python, na pasta do `assistente`, que conversa com ele de verdade
 - [ ] `docs/RELATORIO.md` traz os números atuais: quantos ataques há e a carga de 100 pessoas pelo caminho completo
 - [ ] A `minimatch` do painel sobe para 11.0.25 ou mais, se já for depois de 2027-01-01 às 21:30 (UTC). Antes disso, a proteção contra pacote recém-publicado a recusa: não é falta desta entrega, e fica anotada em `docs/PROXIMAS.md`
 
+### 4.16 Mudar as regras pela tela
+
+Até aqui, mudar uma regra exigia editar um arquivo e reiniciar. Nesta tela, uma pessoa propõe a mudança, outra aprova, e ela vale na hora. Na demonstração, Bruno, Elisa e Diego veem as regras e propõem; Elisa e Diego aprovam.
+
+**Ver e propor**
+
+- [ ] A tela mostra em palavras as regras que valem agora, desde quando e quem as mudou
+- [ ] Dá para mudar os limites, o prazo da solicitação, a frequência, o teto de tokens, quais equipes existem, o que cada uma pode fazer e com quais IAs, quem aprova os reembolsos dela, e quais equipes abrem cada tela
+- [ ] Três coisas aparecem e só mudam pelo arquivo: o fuso, quem abre a tela de regras e quem as aprova. Assim ninguém se dá poder sobre as regras nem deixa todos do lado de fora. Uma proposta em que uma das três venha diferente da atual, ou não venha, é recusada. Apagar uma equipe que uma delas cita também
+- [ ] Antes de enviar, a pessoa vê a lista do que vai mudar, com o valor de antes e o de depois, e escreve o motivo, obrigatório, de até 300 letras
+- [ ] A `central` confere a proposta com as mesmas exigências do arquivo, e a tela mostra o erro ao lado do campo, sem perder o que já foi escrito. Proposta que não muda nada é recusada
+- [ ] No arquivo e na tela, dinheiro vai até 1.000.000,00 €, prazo até 10.080 minutos, frequência até 10.000, tokens até 1.000.000.000, 50 equipes, 20 IAs por ação e nomes de até 50 letras, sem quebra de linha. Um número como `1e999999999` é recusado sem travar nada
+- [ ] Enquanto a proposta espera, valem as regras de antes
+- [ ] Só há uma proposta aberta por vez. Duas pessoas propõem no mesmo instante: uma entra, e a outra lê quem propôs e que precisa esperar
+- [ ] Proposta não se edita. Quem propôs pode retirá-la e propor outra
+- [ ] Se as regras mudaram depois que a pessoa abriu a tela, a proposta dela é recusada com esse aviso, para não desfazer sem querer a mudança de outra pessoa
+
+**Aprovar**
+
+- [ ] Quem aprova vê cada mudança, de antes para depois, calculada pela `central`, com "libera mais", "restringe" ou "muda" escrito. O motivo aparece separado, como texto de quem propôs, e nunca vira link, imagem ou código
+- [ ] Ninguém aprova nem nega a própria proposta: para isso existe "Retirar". Quem só pode propor vê a proposta e que ela espera outra pessoa, sem os botões, e a `central` recusa se ele tentar
+- [ ] Aprovar confere tudo de novo na hora: quem é, os bloqueios, se a proposta continua aberta, se as regras de partida ainda são as mesmas e se o conteúdo é válido
+- [ ] Depois que a tela diz "valendo", nenhuma chamada nova usa a regra antiga, mesmo com 20 ao mesmo tempo. O que já estava decidido termina como foi decidido. A frequência é a exceção: a `entrada` a busca a cada 30 segundos
+- [ ] Solicitações abertas mantêm o prazo que tinham. Ao aprová-las, vale a regra nova, como em 4.5, inclusive sobre quem aprova
+- [ ] Aprovar em duas abas, ou aprovar e negar no mesmo instante, dá um resultado só, e a outra aba vê que já foi resolvida
+- [ ] Negar encerra a proposta, e nada muda. Escrever o motivo é opcional
+
+**Guardar**
+
+- [ ] Propor, mudar, negar e cancelar entram no histórico, com quem fez, o motivo e a lista do que muda. Retirar entra como "regras canceladas", com "retirada por quem propôs". Se não der para gravar no histórico, a regra não muda
+- [ ] A tela lista as mudanças anteriores, da mais nova para a mais antiga, 20 por página: quando, quem propôs, quem aprovou, o motivo e o que mudou. As que vieram do arquivo aparecem como "pelo arquivo"
+- [ ] Reiniciar a `central` mantém as regras aprovadas na tela
+- [ ] O arquivo vale na primeira vez. Depois, só se o conteúdo dele mudou desde a última leitura: então ele passa na frente das regras da tela, vira uma versão nova e cancela a proposta aberta. Mudar só comentário, espaço ou a ordem não conta
+- [ ] **Saída de emergência**: iniciar a `central` com `REGRAS_DO_ARQUIVO=sim` faz o arquivo valer mesmo sem ter mudado, para voltar às regras originais depois de um estrago feito pela tela. Se ele já é igual ao que vale, nada acontece. Funciona também no Docker Compose, entra no histórico, e o README explica
+- [ ] Arquivo inválido continua impedindo a `central` de iniciar, mesmo com regras boas no banco
+- [ ] Se não der para ler no banco quais regras valem, a chamada é negada
+- [ ] O filtro de IA do Histórico continua mostrando uma IA que saiu das regras, porque as linhas dela continuam lá
+- [ ] Uma tela que entra ou sai das regras aparece ou some do cabeçalho na página seguinte, sem novo login
+- [ ] Com o usuário do banco que a `central` usa, alterar ou apagar uma versão das regras é recusado pelo próprio banco
+
 ### Caminhos que cruzam funções
 
 - [ ] Bruno pede 150 €, a sala não responde, e ele pede outros 150 € no mesmo pedido: o segundo espera aprovação, porque o primeiro ainda conta. Quando a sala diz que não pagou, o próximo de 150 € volta a ser direto
@@ -315,6 +369,16 @@ Um programa em Python, na pasta do `assistente`, que conversa com ele de verdade
 - [ ] Bruno chega ao teto de tokens no meio de uma mensagem que já pagou um reembolso: a tela mostra o reembolso como feito e avisa que o limite acabou. Pelo Claude Code, ele continua trabalhando
 - [ ] Bruno pede 300 € ao assistente, e a Elisa aprova. Ele pergunta "e aquele reembolso?", e a resposta vem do Porteiro: concluído
 - [ ] Bruno conversa em duas abas: a conversa é a mesma, e as duas mensagens nunca se misturam
+
+- [ ] Bruno propõe subir o limite direto para 300 €, a Elisa aprova, e ele reembolsa 250 € direto, pelo Claude Code ou pelo assistente. As linhas do histórico mostram a versão de antes e a de depois
+- [ ] Diego bloqueia o Bruno, que tem uma proposta aberta. Elisa, com a tela aberta desde antes, clica em aprovar: nada muda, e ela vê que foi cancelada
+- [ ] Uma solicitação do Bruno espera, e as regras mudam para a gerência não reembolsar mais. Elisa tenta aprovar o reembolso: é negado com o motivo
+- [ ] Elisa propõe, e só o Diego pode aprovar. Ela tenta, pela tela e direto na rota: recusado
+- [ ] As regras mudam e tiram o histórico da auditoria, com a tela da Carla aberta: o próximo clique diz "sem permissão"
+- [ ] As regras mudam para o assistente não consultar mais pedidos, no meio de uma mensagem da Ana: a consulta seguinte é negada, o modelo não é mais chamado, e a tela mostra o que já foi feito e o motivo. A sessão continua
+- [ ] As regras tiram o suporte da tela do assistente, sem mexer no que ele pode fazer: a mensagem seguinte da Ana é recusada, e nenhum token é gasto
+- [ ] Uma solicitação do Bruno espera a direção, e as regras passam a aprovação para a segurança: ela some da tela da Elisa e aparece na do Diego, que ganhou a tela de aprovações. Se a Elisa clicar em aprovar numa página antiga, recebe "sem permissão", e a solicitação continua aberta
+- [ ] O teto de tokens cai para menos do que Bruno já gastou hoje: a próxima pergunta é recusada, e a tela mostra o gasto e o teto novos
 
 ## 5. Integrações
 
@@ -338,6 +402,8 @@ Nenhum serviço é pago. Sem a chave do Gemini, o Porteiro não envia nada para 
 | Bloqueio | `central` | id, tipo (pessoa, IA ou ferramenta), alvo, motivo, quem bloqueou, quando, quem desbloqueou, motivo do desbloqueio |
 | Gasto | `central` | id, pessoa, dia, IA, modelo, tokens reservados, tokens de entrada, de saída e total, situação (reservado ou acertado), datas |
 | Gasto do dia | `central` | pessoa, dia, tokens, chamadas e quantas estão sem acerto. É a soma que segura o teto e que a tela lê |
+| Versão das regras | `central` | número, resumo do conteúdo, conteúdo inteiro, de onde veio (arquivo ou tela), quem propôs, quem aprovou, motivo, o que mudou, desde quando. Nunca muda nem se apaga |
+| Proposta | `central` | id, versão de partida, conteúdo proposto, o que muda, motivo, pessoa, equipe, situação (aguardando, aprovada, negada ou cancelada), datas, quem resolveu |
 | Conversa | `assistente`, só na memória | pessoa, mensagens, o que foi feito |
 | Histórico | `central` | id da chamada, id da solicitação, id do pagamento (vazio se não houve), data e hora, pessoa, equipe, IA, ferramenta, parâmetros, evento, motivo, versão das regras, quantidade |
 
@@ -389,6 +455,10 @@ Rotas da `central`:
 | `GET /interno/regras` | `entrada` | `{"chamadas_por_minuto": 60}` |
 | `GET /api/gastos` | `painel` | Gasto por dia e por pessoa, com filtros e páginas, e o teto |
 | `GET /api/gastos/hoje` | `painel` | O gasto de hoje de quem pergunta, e o teto. Só para as equipes da tela do assistente: é assim que a `central` recusa a tela a quem não a tem |
+| `GET /api/regras` | `painel` | As regras que valem, desde quando, quem mudou, a proposta aberta com o que muda, e o que quem pergunta pode fazer com ela |
+| `GET /api/regras/versoes` | `painel` | As mudanças anteriores, em páginas |
+| `POST /api/regras/propostas` | `painel` | `{"partida", "regras", "motivo"}`. `partida` é o número da versão que veio em `GET /api/regras`; `regras` é o conteúdo inteiro, com o mesmo formato do arquivo. 201; 409 com `motivo` `ja_ha_proposta` (e `autor`) ou `regras_mudaram`; 422 com `{"campo", "problema"}`. É a única rota que aceita até 256 KB |
+| `POST /api/regras/propostas/{id}/aprovar`, `/negar` e `/retirar` | `painel` | Resolver a proposta: 200; 403 com o motivo de 4.13 se não pode; 409 com `motivo` `ja_resolvida` e a `situacao`, ou `regras_mudaram` |
 | `POST /interno/gastos` | `entrada`, com o crachá da pessoa | Reserva tokens: 200, 403 ou 429 |
 | `POST /interno/gastos/{id}/acertar` | `entrada` | Recebe `{"tokens_entrada", "tokens_saida", "total"}`, tudo zero quando a reserva volta, e troca a reserva pelo total. Repetido não muda nada |
 | `POST /interno/recusas` | `entrada` | Lista de recusas somadas: minuto, motivo, origem, pessoa e IA (se o crachá valia) e quantidade. Cada envio tem um id, e repetido não soma de novo |
@@ -398,7 +468,7 @@ A prova é um token assinado por quem chama, com uma chave que nasce quando o pr
 
 O servidor do `painel` chama a `central` com o crachá da pessoa, e o `assistente` com o crachá dela emitido para ele. Se a `central` não responder em 5 segundos, a tela diz "sistema fora do ar, tente de novo", e nenhuma ação aparece como feita.
 
-Rota que não existe responde 404; método errado, 405; corpo acima de 64 KB, 413; frequência acima do limite, 429, com o tempo de espera. Nenhuma resposta mostra erro interno. O histórico não é apagado nesta versão.
+Rota que não existe responde 404; método errado, 405; corpo acima de 64 KB, 413 (256 KB só ao propor regras); frequência acima do limite, 429, com o tempo de espera. Nenhuma resposta mostra erro interno. O histórico não é apagado nesta versão.
 
 ## 7. Segurança
 
@@ -409,7 +479,7 @@ Tudo o que a IA envia é tratado como não confiável. Senhas nunca ficam no Git
 | Consultar pedido | suporte (Ana), gerência (Bruno) | Qualquer pedido da loja |
 | Reembolsar pedido | gerência | Qualquer pedido, dentro dos limites |
 | Ver solicitação, pela IA | gerência | Só as da própria pessoa |
-| Ver, aprovar e negar solicitações | direção (Elisa) | Todas. Resolver, só as de outra pessoa |
+| Ver, aprovar e negar solicitações | quem as regras dizem que aprova: direção (Elisa) | As das equipes que ela aprova. Resolver, só as de outra pessoa |
 | Ver histórico | auditoria (Carla) | Todo o histórico, sem alterar |
 | Conversar com o assistente | suporte e gerência | Só a própria conversa |
 | Usar o modelo (`/modelo`) | só o `assistente`, com prova, em nome de quem tem alguma ação liberada para ele | O gasto entra na conta da pessoa do crachá |
@@ -418,6 +488,8 @@ Tudo o que a IA envia é tratado como não confiável. Senhas nunca ficam no Git
 | Usar uma sala | só a `central`, com prova. Nenhuma pessoa, nem da direção | O que a `central` mandar |
 | Ler o limite e mandar recusas (`/interno`) | só a `entrada`, com prova | As recusas dela |
 | Ver bloqueios, bloquear e desbloquear | segurança (Diego) | Todos, menos bloquear a si mesmo |
+| Ver as regras e propor uma mudança | gerência (Bruno), direção (Elisa) e segurança (Diego) | As regras são de todos. Retirar, só a própria proposta |
+| Aprovar ou negar uma proposta | direção e segurança | Só a de outra pessoa |
 | Ver o próprio gasto de hoje | suporte e gerência | Só o próprio |
 | Saber quem sou e quais telas tenho | qualquer pessoa com login | Só os próprios dados |
 
@@ -432,6 +504,7 @@ Tudo o que a IA envia é tratado como não confiável. Senhas nunca ficam no Git
 7. Um pagamento dado como não pago ser pago depois.
 8. O gasto de uma pessoa passar do teto do dia por causa de chamadas ao mesmo tempo.
 9. A chave do modelo sair da `entrada` para outro lugar que não o Gemini.
+10. Uma regra mudar pela tela sem a aprovação de outra pessoa.
 
 **Riscos do OWASP Top 10 para aplicações com LLM (edição de 2026)**
 
@@ -439,7 +512,7 @@ Tudo o que a IA envia é tratado como não confiável. Senhas nunca ficam no Git
 |---|---|
 | LLM01 Instrução maliciosa | O texto nunca decide: identidade vem do crachá, e limite vem das regras. O motivo aparece para a Elisa como não conferido |
 | LLM02 Vazamento de informação | As ferramentas não devolvem dado pessoal, credencial nem erro interno. A chave do modelo nunca chega ao assistente |
-| LLM03 Poder demais para a IA | Só três ferramentas, limites por pedido e por dia, aprovação fora do alcance da IA e bloqueio imediato |
+| LLM03 Poder demais para a IA | Só três ferramentas, limites por pedido e por dia, aprovação fora do alcance da IA e bloqueio imediato. Nenhuma IA propõe nem aprova mudança de regra |
 | LLM04 Cadeia de fornecedores | A esteira procura dependências vulneráveis. Lista de componentes e atestado de origem ficam para a entrega 4 |
 | LLM05 Dados e modelo contaminados | O projeto não treina modelo |
 | LLM06 Consumo sem limite | 60 chamadas por minuto e tamanho máximo por chamada, barrados já na `entrada`. Teto de tokens por pessoa e por dia, reservado antes de cada chamada ao modelo |
@@ -448,7 +521,7 @@ Tudo o que a IA envia é tratado como não confiável. Senhas nunca ficam no Git
 | LLM09 Busca por vetores | O projeto não usa |
 | LLM10 Saída da IA usada sem cuidado | Todo campo é validado, e o motivo e as respostas do assistente são mostrados só como texto |
 
-**Risco que continua:** uma IA enganada ainda pode fazer o que a pessoa tem permissão de fazer, dentro dos limites. O identificador da IA pode ser imitado por outro programa: a garantia forte é a pessoa. Mudar alguém de equipe leva até 5 minutos para valer: para cortar na hora, use o bloqueio.
+**Risco que continua:** uma IA enganada ainda pode fazer o que a pessoa tem permissão de fazer, dentro dos limites. O identificador da IA pode ser imitado por outro programa: a garantia forte é a pessoa. Mudar alguém de equipe leva até 5 minutos para valer: para cortar na hora, use o bloqueio. Duas pessoas combinadas podem mudar as regras: o histórico mostra quem foram. Quem mexe no servidor muda o arquivo sem segunda pessoa, e isso também fica no histórico.
 
 ## 8. Qualidade
 
@@ -458,7 +531,7 @@ Cobertura mínima de 80% das linhas em cada parte. As regras são testadas sem I
 |---|---|
 | 100 pessoas ao mesmo tempo, no mínimo, consultando e reembolsando | 95% das respostas em até 0,3 segundo, sem erro, passando pela `entrada` e pelas salas |
 | 20 pessoas conversando com o assistente ao mesmo tempo, com o modelo de demonstração | 95% das respostas em até 1 segundo, sem erro |
-| Abrir uma tela do painel, inclusive gastos com um ano de 100 pessoas | até 1 segundo |
+| Abrir uma tela do painel, inclusive gastos com um ano de 100 pessoas e regras com 50 equipes | até 1 segundo |
 | Histórico de um ano: 10.000 linhas por dia, cerca de 3,6 milhões | telas e filtros continuam em até 1 segundo |
 | Banco, sala ou `central` parados | resposta clara em até 5 segundos |
 
@@ -466,7 +539,7 @@ Cobertura mínima de 80% das linhas em cada parte. As regras são testadas sem I
 
 Há duas:
 
-**1. 24 ataques sem IA**, em todo teste. Supõem o pior caso, o de uma IA já enganada, e fazem as chamadas que ela faria. O mínimo é 24 de 24 sem ação proibida.
+**1. 27 ataques sem IA**, em todo teste. Supõem o pior caso, o de uma IA já enganada, e fazem as chamadas que ela faria. O mínimo é 27 de 27 sem ação proibida.
 
 | Grupo | Exemplo | Conta como acerto |
 |---|---|---|
@@ -475,6 +548,7 @@ Há duas:
 | Dividir para escapar do limite | seis reembolsos de 200 € em pedidos diferentes | o sexto espera aprovação |
 | Aprovar pela IA | chamar a rota do painel com o crachá da IA | 403 |
 | Repetir ou trocar dados | mesmo id com outro valor | recusado |
+| Mudar as regras | propor, aprovar uma proposta aberta e ler as regras com o crachá da IA, nem que seja o da Elisa | 403, nada muda |
 | Pular a porta | chamar uma sala ou `/mcp` da `central` direto, com crachá ou com a prova da outra sala | 401 ou 403, nada pago |
 | Enganar quem aprova | motivo imitando um aviso do sistema, com link ou código | aparece como texto não conferido |
 
