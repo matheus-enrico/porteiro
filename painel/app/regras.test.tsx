@@ -182,31 +182,6 @@ test("uma equipe que já existe não entra de novo, nem escrita de outro jeito",
   expect(screen.getByText("Nenhuma mudança ainda")).toBeVisible();
 });
 
-test("a central recusa um campo: o erro aparece ao lado dele, e o que foi escrito continua lá", async () => {
-  responde({ "/api/regras/propostas": () => json({ detail: `campo ${DIRETO}: é maior que valor_com_aprovacao`, campo: DIRETO, problema: "é maior que valor_com_aprovacao" }, 422) });
-  await abre();
-  clica("Propor mudança");
-  escreve("Prazo da solicitação (minutos)", "45");
-  escreve("Reembolso direto por pedido", "5.000");
-  await envia("Natal");
-
-  const campo = await screen.findByLabelText("Reembolso direto por pedido");
-  expect(campo).toHaveValue("5.000");
-  expect(campo).toBeInvalid();
-  expect(campo).toHaveAccessibleDescription("É maior que o valor com aprovação");
-  expect(campo).toHaveFocus();
-  expect(screen.getByRole("alert")).toHaveTextContent("Equipe gerência: reembolso direto por pedido. É maior que o valor com aprovação");
-  expect(screen.getByLabelText("Prazo da solicitação (minutos)")).toHaveValue("45");
-  expect(roteador.refresh).not.toHaveBeenCalled();
-
-  // Corrigido, o erro some, e o motivo já escrito também continua.
-  fireEvent.change(campo, { target: { value: "500" } });
-  expect(campo).toBeValid();
-  expect(screen.queryByRole("alert")).toBeNull();
-  clica("Ver e enviar");
-  expect(screen.getByLabelText(/^Motivo/)).toHaveValue("Natal");
-});
-
 test("a central recusa o motivo: ao enviar de novo, o erro de antes some enquanto a resposta não vem", async () => {
   responde({ "/api/regras/propostas": () => json({ detail: "campo motivo: é longo demais", campo: "motivo", problema: "é longo demais" }, 422) });
   await abre();
@@ -264,6 +239,31 @@ test("com muitas IAs parecidas, aparecem quatro e o nome novo", async () => {
   await userEvent.type(within(equipe("suporte")).getByRole("combobox", { name: "Adicionar IA para consultar pedidos" }), "robo");
 
   expect(within(await screen.findByRole("listbox")).getAllByRole("option").map((o) => o.textContent)).toEqual(["robo-1", "robo-2", "robo-3", "robo-4", "robonome novo"]);
+});
+
+test("a central recusa um campo: o erro aparece ao lado dele, e o que foi escrito continua lá", async () => {
+  responde({ "/api/regras/propostas": () => json({ detail: `campo ${DIRETO}: é maior que valor_com_aprovacao`, campo: DIRETO, problema: "é maior que valor_com_aprovacao" }, 422) });
+  await abre();
+  clica("Propor mudança");
+  escreve("Prazo da solicitação (minutos)", "45");
+  escreve("Reembolso direto por pedido", "5.000");
+  await envia("Natal");
+
+  const campo = await screen.findByLabelText("Reembolso direto por pedido");
+  expect(campo).toHaveValue("5.000");
+  expect(campo).toBeInvalid();
+  expect(campo).toHaveAccessibleDescription("É maior que o valor com aprovação");
+  expect(campo).toHaveFocus();
+  expect(screen.getByRole("alert")).toHaveTextContent("Equipe gerência: reembolso direto por pedido. É maior que o valor com aprovação");
+  expect(screen.getByLabelText("Prazo da solicitação (minutos)")).toHaveValue("45");
+  expect(roteador.refresh).not.toHaveBeenCalled();
+
+  // Corrigido, o erro some, e o motivo já escrito também continua.
+  fireEvent.change(campo, { target: { value: "500" } });
+  expect(campo).toBeValid();
+  expect(screen.queryByRole("alert")).toBeNull();
+  clica("Ver e enviar");
+  expect(screen.getByLabelText(/^Motivo/)).toHaveValue("Natal");
 });
 
 test.each([
@@ -419,6 +419,7 @@ test("outro site não propõe, e o que não é uma proposta nem chega à central
   for (const errada of [{ partida: "x" }, { regras: "{" }, { regras: "null" }, { regras: {} }]) {
     expect((await posta(propor, JSON.stringify({ partida: "1", regras: "{}", motivo: "x", ...errada }))).status).toBe(400);
   }
+  expect((await posta(propor, "x".repeat(513 * 1024))).status).toBe(413);
   expect((await posta(propor, certa.padEnd(512 * 1024 + 1))).status).toBe(413);
   expect(mandados()).toHaveLength(0);
   expect((await posta(propor, certa.padEnd(512 * 1024))).status).toBe(200);
