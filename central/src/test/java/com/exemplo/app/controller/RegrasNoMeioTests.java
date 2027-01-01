@@ -19,12 +19,23 @@ class RegrasNoMeioTests extends RegrasTeste {
         return ((ObjectNode) regras.path("telas")).putArray(qual);
     }
 
+    /** Lê todas as páginas: outros testes deste banco também deixam solicitações abertas. */
     private boolean naFilaDe(String solicitacao, String pessoa, String equipe) throws Exception {
-        MockHttpServletResponse resposta = painel("/api/solicitacoes", pessoa, equipe);
-        assertThat(resposta.getStatus()).as(resposta.getContentAsString()).isEqualTo(200);
-        JsonNode fila = le(resposta);
-        assertThat(fila.path("aguardando").asInt()).isEqualTo((int) fila.path("solicitacoes").valueStream().filter(s -> "aguardando".equals(s.path("situacao").asString())).count());
-        return fila.path("solicitacoes").valueStream().anyMatch(s -> solicitacao.equals(s.path("id").asString()));
+        boolean achou = false;
+        int abertas = 0;
+        for (int pagina = 1;; pagina++) {
+            MockHttpServletResponse resposta = painel("/api/solicitacoes?pagina=" + pagina, pessoa, equipe);
+            assertThat(resposta.getStatus()).as(resposta.getContentAsString()).isEqualTo(200);
+            JsonNode fila = le(resposta);
+            for (JsonNode s : fila.path("solicitacoes")) {
+                abertas += "aguardando".equals(s.path("situacao").asString()) ? 1 : 0;
+                achou |= solicitacao.equals(s.path("id").asString());
+            }
+            if (!fila.path("mais").asBoolean()) {
+                assertThat(fila.path("aguardando").asInt()).isEqualTo(abertas);
+                return achou;
+            }
+        }
     }
 
     @Test

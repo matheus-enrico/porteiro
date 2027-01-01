@@ -67,9 +67,11 @@ export const PERIODOS = [
 
 export const decisao = (evento: string) => naTabela(EVENTOS, evento) ?? { nome: evento, cor: "" };
 export const nomeDaEquipe = (equipe: string) => naTabela(EQUIPES, equipe) ?? equipe;
+/** Para comparar o que a pessoa escreve: "gerencia" é "gerência", e "claude-code" é "Claude Code". */
+export const semEnfeite = (texto: string) => texto.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[ _-]+/g, " ");
 /** O inverso: quem escreve "Claude Code" ou "gerência" fala da que já existe. */
 const codigoEm = (tabela: Record<string, string>, escrito: string) =>
-  Object.entries(tabela).find(([, nome]) => nome.toLowerCase() === escrito.toLowerCase())?.[0] ?? escrito;
+  Object.entries(tabela).find(([, nome]) => semEnfeite(nome) === semEnfeite(escrito))?.[0] ?? escrito;
 export const codigoDaEquipe = (escrito: string) => codigoEm(EQUIPES, escrito);
 export const codigoDaIa = (escrito: string) => codigoEm(IAS, escrito);
 export const nomeDaIa = (ia: string) => naTabela(IAS, ia) ?? ia;

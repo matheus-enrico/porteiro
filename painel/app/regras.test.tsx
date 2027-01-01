@@ -139,6 +139,24 @@ test("muda equipes, ações, IAs, aprovadores e telas", async () => {
   expect(regras.equipes.estoque).toEqual({});
 });
 
+test.each(["claude-code", "Claude-Code", "claude code"])("a IA conhecida é achada por %s, e não vira um nome novo", async (escrito) => {
+  await abre();
+  clica("Propor mudança");
+  const suporte = equipe("suporte");
+  fireEvent.click(within(suporte).getByRole("button", { name: "Tirar Claude Code de consultar pedidos" }));
+  await userEvent.type(within(suporte).getByRole("combobox", { name: "Adicionar IA para consultar pedidos" }), escrito);
+
+  expect(within(await screen.findByRole("listbox")).getAllByRole("option").map((o) => o.textContent)).toEqual(["Claude Code"]);
+});
+
+test.each([["gerencia", "gerência"], ["direcao", "direção"], ["seguranca", "segurança"], ["Segurança", "segurança"]])("a equipe é achada por %s", async (escrito, nome) => {
+  await abre();
+  clica("Propor mudança");
+  await userEvent.type(screen.getByRole("combobox", { name: "Adicionar equipe à tela Histórico" }), escrito);
+
+  expect(within(await screen.findByRole("listbox")).getAllByRole("option").map((o) => o.textContent)).toEqual([nome]);
+});
+
 test("apagar uma equipe a tira das telas, e a que o arquivo cita não se apaga", async () => {
   await abre();
   clica("Propor mudança");

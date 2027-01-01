@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useId, useRef } from "react";
+import { semEnfeite } from "@/lib/historico";
 import { problemaEscrito, type ErroDaProposta } from "@/lib/regras";
 import { CampoDeNomes, type Sugestao } from "./CampoDeNomes";
 
@@ -68,7 +69,9 @@ export function ListaDeNomes({ campo, rotulo, adicionar, vazio, nomes, conhecido
   }
 
   async function procura(texto: string): Promise<Sugestao[]> {
-    const parecidos = conhecidos.filter((n) => !nomes.includes(n) && escreve(n).toLowerCase().includes(texto.toLowerCase()));
+    const escrito = semEnfeite(texto);
+    // Vale o nome da tela e também o do arquivo, que é o do Keycloak.
+    const parecidos = conhecidos.filter((n) => !nomes.includes(n) && [escreve(n), n].some((nome) => semEnfeite(nome).includes(escrito)));
     const achados = parecidos.slice(0, SUGESTOES).map((n) => ({ chave: n, nome: escreve(n), detalhe: "" }));
     const codigo = novo?.(texto);
     if (!codigo || nomes.includes(codigo) || conhecidos.includes(codigo)) return achados;

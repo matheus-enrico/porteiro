@@ -638,3 +638,8 @@ Campo repetido é recusado com 400, e número não passa por `double`. São duas
 
 ### O painel passa as regras adiante como foram escritas
 A parte 2 repetia o erro: a rota do painel lia as regras e as escrevia de novo, e o campo repetido e as casas a mais sumiam antes de a `central` ver. Agora ela só confere que o texto é um JSON inteiro e o manda como veio.
+
+## Consertos da revisão da parte 2
+
+### O nome se acha com ou sem acento, hífen e maiúscula
+Nos campos de adicionar IA e equipe, "gerencia" acha "gerência" e "claude-code" acha "Claude Code". A mesma comparação vale ao criar: "Claude-Code" é a IA que já existe, e não um nome novo.
