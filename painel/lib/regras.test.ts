@@ -11,7 +11,7 @@ const muda = (faz: (r: ConteudoDasRegras) => void) => {
 
 test.each([
   ["200,00", "200.00"], ["200", "200.00"], ["300,5", "300.50"], ["300.50", "300.50"], ["1.000,00", "1000.00"], ["1.000", "1000.00"], [" 300 € ", "300.00"],
-  ["1.000.000", "1000000.00"], ["060", "60.00"], ["-5", "-5"], ["abc", "abc"], ["", ""], ["1e999999999", "1e999999999"], ["1,234", "1.234"], ["1,000", "1,000"], ["10,5000", "10,5000"], ["1,2,3", "1,2,3"],
+  ["1.000.000", "1000000.00"], ["060", "60.00"], ["-5", "-5"], ["abc", "abc"], ["", ""], ["1e999999999", "1e999999999"], ["1,234", "1.234"], ["1,000", "1,000"], ["10,0", "10.00"], ["10,5000", "10,5000"], ["1,2,3", "1,2,3"],
 ])("o dinheiro escrito %s é lido como %s", (escrito, lido) => {
   expect(comoTexto(escrito, true)).toBe(lido);
 });
@@ -41,6 +41,12 @@ test("a lista do que muda diz o campo, o antes, o depois e o sentido", () => {
     { campo: "equipes.suporte.consultar_pedido.ias", de: null, para: "cursor", sentido: "libera mais" },
     { campo: "equipes.suporte.consultar_pedido.ias", de: "codex", para: null, sentido: "restringe" },
   ]);
+});
+
+test.each([
+  ["abc", "muda"], ["30.0", "muda"], ["29", "restringe"], ["31", "libera mais"],
+])("o prazo de 30 trocado por %s: %s", (para, sentido) => {
+  expect(muda((r) => { r.prazo_da_solicitacao_minutos = para; })).toEqual([{ campo: "prazo_da_solicitacao_minutos", de: "30", para, sentido }]);
 });
 
 test("criar e apagar equipe entram na lista, com as ações dela", () => {
@@ -76,6 +82,8 @@ const uma = (campo: string, de: string | null, para: string | null, sentido = "m
 
 test.each([
   [uma("prazo_da_solicitacao_minutos", "30", "1440"), ["Prazo da solicitação", "30 minutos", "1.440 minutos"]],
+  [uma("prazo_da_solicitacao_minutos", "1", "2"), ["Prazo da solicitação", "1 minuto", "2 minutos"]],
+  [uma("chamadas_por_minuto", "1", "60"), ["Chamadas por minuto, por pessoa e por IA", "1", "60"]],
   [uma("gastos.tokens_por_pessoa_por_dia", "100000", "0"), ["Tokens do modelo por pessoa por dia", "100.000", "0"]],
   [uma("telas.bloqueios", null, "seguranca"), ["Quem abre a tela Bloqueios", "", "entra segurança"]],
   [uma("equipes.gerencia.reembolsar_pedido.valor_direto", "200.00", "1300.00"), ["Equipe gerência: reembolso direto por pedido", "200,00 €", "1.300,00 €"]],
@@ -83,6 +91,7 @@ test.each([
   [uma("equipes.gerencia.reembolsar_pedido.aprovadores", "direcao", "seguranca"), ["Equipe gerência: quem aprova os reembolsos", "direção", "segurança"]],
   [uma("equipes.suporte.consultar_pedido.ias", "claude-code", null), ["Equipe suporte: IAs para consultar pedidos", "", "sai Claude Code"]],
   [uma("equipes.suporte.ver_solicitacao", null, "permitido"), ["Equipe suporte: ver as próprias solicitações", "não podia", "pode"]],
+  [uma("equipes.suporte.consultar_pedido", "permitido", null), ["Equipe suporte: consultar pedidos", "podia", "deixa de poder"]],
   [uma("equipes.suporte", "existia", null), ["Equipe suporte", "existia", "apagada"]],
   // Um ponto no nome não pode fazer uma coisa passar por outra diante de quem aprova.
   [uma("equipes.suporte.consultar_pedido", null, "criada"), ["Equipe suporte.consultar_pedido", "não existia", "criada"]],

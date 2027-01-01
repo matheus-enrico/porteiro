@@ -112,6 +112,9 @@ test("propõe o limite novo: confere a lista, escreve o motivo e lê que espera 
   expect(await screen.findByRole("status")).toHaveTextContent("Outra pessoa precisa aprovar");
   expect(enviado()).toMatchObject({ partida: 1, motivo: "Muitos reembolsos no Natal", regras: { fuso: "Europe/Lisbon", equipes: { gerencia: { reembolsar_pedido: { valor_direto: "300.00", valor_com_aprovacao: "1000.00" } } } } });
   expect(roteador.refresh).toHaveBeenCalled();
+  // Feita a proposta, a tela volta ao que vale.
+  expect(screen.queryByRole("region", { name: "O que vai mudar" })).toBeNull();
+  expect(screen.getByText("Uma solicitação espera aprovação por 30 minutos.")).toBeVisible();
 });
 
 test("muda equipes, ações, IAs, aprovadores e telas", async () => {
@@ -199,8 +202,68 @@ test("a central recusa um campo: o erro aparece ao lado dele, e o que foi escrit
   // Corrigido, o erro some, e o motivo já escrito também continua.
   fireEvent.change(campo, { target: { value: "500" } });
   expect(campo).toBeValid();
+  expect(screen.queryByRole("alert")).toBeNull();
   clica("Ver e enviar");
   expect(screen.getByLabelText(/^Motivo/)).toHaveValue("Natal");
+});
+
+test("a central recusa o motivo: ao enviar de novo, o erro de antes some enquanto a resposta não vem", async () => {
+  responde({ "/api/regras/propostas": () => json({ detail: "campo motivo: é longo demais", campo: "motivo", problema: "é longo demais" }, 422) });
+  await abre();
+  clica("Propor mudança");
+  escreve("Prazo da solicitação (minutos)", "45");
+  await envia();
+  expect(await screen.findByRole("alert")).toHaveTextContent("É longo demais");
+  expect(screen.getByLabelText(/^Motivo/)).toHaveAccessibleDescription("É longo demais");
+
+  let chega!: (resposta: Response) => void;
+  responde({ "/api/regras/propostas": () => new Promise<Response>((pronta) => { chega = pronta; }) });
+  clica("Enviar proposta");
+  await waitFor(() => expect(mandados()).toHaveLength(2));
+  expect(botao("Enviando")).toBeDisabled();
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.getByLabelText(/^Motivo/)).toBeValid();
+
+  chega(json({ mensagem: "Proposta feita." }, 201));
+  expect(await screen.findByRole("status")).toHaveTextContent("Proposta feita.");
+});
+
+test("a central recusa um campo sem dizer o problema: a pessoa lê a frase dela", async () => {
+  responde({ "/api/regras/propostas": () => json({ detail: "Não deu para ler as regras.", campo: DIRETO }, 422) });
+  await abre();
+  clica("Propor mudança");
+  escreve("Prazo da solicitação (minutos)", "45");
+  await envia();
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("Não deu para ler as regras.");
+  expect(botao("Enviar proposta")).toBeEnabled();
+});
+
+test("só o campo de dinheiro mostra o euro", async () => {
+  await abre();
+  clica("Propor mudança");
+
+  expect(screen.getByLabelText("Reembolso direto por pedido").parentElement).toHaveTextContent("€");
+  expect(screen.getByLabelText("Prazo da solicitação (minutos)").parentElement).not.toHaveTextContent("€");
+});
+
+test("tirar o último nome não deixa uma lista vazia, e o campo de adicionar recebe o foco", async () => {
+  await abre();
+  clica("Propor mudança");
+  clica("Tirar segurança de tela Bloqueios");
+
+  expect(screen.getAllByRole("list").filter((l) => l.children.length === 0)).toEqual([]);
+  expect(screen.getByRole("combobox", { name: "Adicionar equipe à tela Bloqueios" })).toHaveFocus();
+});
+
+test("com muitas IAs parecidas, aparecem quatro e o nome novo", async () => {
+  const ias = ["robo-1", "robo-2", "robo-3", "robo-4", "robo-5", "robo-6"];
+  mostra({ regras: { ...regrasDaLoja, equipes: { ...regrasDaLoja.equipes, seguranca: { consultar_pedido: { ias } } } } });
+  await abre();
+  clica("Propor mudança");
+  await userEvent.type(within(equipe("suporte")).getByRole("combobox", { name: "Adicionar IA para consultar pedidos" }), "robo");
+
+  expect(within(await screen.findByRole("listbox")).getAllByRole("option").map((o) => o.textContent)).toEqual(["robo-1", "robo-2", "robo-3", "robo-4", "robonome novo"]);
 });
 
 test.each([
@@ -263,6 +326,18 @@ test("negar tem motivo opcional", async () => {
   expect(JSON.parse(mandados()[0].texto)).toEqual({ motivo: "Fica como está" });
 });
 
+test("quem desiste de negar volta aos dois botões, e nada é enviado", async () => {
+  paraAprovar();
+  await abre();
+  clica("Negar");
+  clica("Voltar");
+
+  expect(botao("Aprovar")).toBeEnabled();
+  expect(botao("Negar")).toBeEnabled();
+  expect(screen.queryByLabelText("Motivo (opcional)")).toBeNull();
+  expect(mandados()).toHaveLength(0);
+});
+
 test("quem propôs só pode retirar", async () => {
   mostra({ proposta: proposta(), pode: { ...PODE, retirar: true } });
   await abre();
@@ -315,6 +390,13 @@ test("as mudanças anteriores dizem quando, quem propôs, quem aprovou, o motivo
   expect(pedidos.find((p) => p.url.pathname === "/api/regras/versoes")!.url.search).toBe("?pagina=2");
 });
 
+test("com uma página só de mudanças anteriores, não há o que virar", async () => {
+  await abre();
+
+  expect(screen.getByRole("list", { name: "Mudanças anteriores" })).toBeVisible();
+  expect(screen.queryByRole("navigation", { name: "Páginas" })).toBeNull();
+});
+
 test("quem não tem a tela é recusado pela central, e com ela parada a tela avisa", async () => {
   responde({ "/api/regras": () => json({ motivo: "sem_permissao" }, 403) });
   await expect(abre()).rejects.toMatchObject({ digest: "NEXT_HTTP_ERROR_FALLBACK;403" });
@@ -337,8 +419,9 @@ test("outro site não propõe, e o que não é uma proposta nem chega à central
   for (const errada of [{ partida: "x" }, { regras: "{" }, { regras: "null" }, { regras: {} }]) {
     expect((await posta(propor, JSON.stringify({ partida: "1", regras: "{}", motivo: "x", ...errada }))).status).toBe(400);
   }
-  expect((await posta(propor, "x".repeat(513 * 1024))).status).toBe(413);
+  expect((await posta(propor, certa.padEnd(512 * 1024 + 1))).status).toBe(413);
   expect(mandados()).toHaveLength(0);
+  expect((await posta(propor, certa.padEnd(512 * 1024))).status).toBe(200);
   expect((await posta(propor, JSON.stringify({ partida: "1", regras: JSON.stringify({ x: "y".repeat(200 * 1024) }), motivo: "x" }))).status).toBe(200);
 });
 

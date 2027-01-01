@@ -643,3 +643,11 @@ A parte 2 repetia o erro: a rota do painel lia as regras e as escrevia de novo, 
 
 ### O nome se acha com ou sem acento, hífen e maiúscula
 Nos campos de adicionar IA e equipe, "gerencia" acha "gerência" e "claude-code" acha "Claude Code". A mesma comparação vale ao criar: "Claude-Code" é a IA que já existe, e não um nome novo.
+
+## Consertos da conferência dos testes
+
+### No painel, o mesmo número escrito de outro jeito só "muda"
+Trocar o prazo de "30" por "30,0" aparecia como "restringe", e não restringe nada. Agora aparece como "muda", e a `central` continua a decidir se aceita.
+
+### Um estrago que nenhum teste pega, porque não muda nada
+Na fila de aprovações, buscar duas linhas a mais em vez de uma dá a mesma página: a sobra só serve para saber se há outra página, e é cortada.

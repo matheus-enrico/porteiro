@@ -63,12 +63,12 @@ export const semEquipe = ({ limites, telas, equipes }: Rascunho, qual: string): 
 
 const [LIBERA, RESTRINGE, MUDA] = ["libera mais", "restringe", "muda"];
 
-/** Sem valor, a ação não existia ou deixou de existir: é menos do que zero. */
+/** Sem valor, a ação não existia ou deixou de existir: é menos do que zero. O que não é número, ou é o mesmo escrito de outro jeito, só "muda". */
 function numero(campo: string, de: string | null, para: string | null): Mudanca[] {
   if (de === para) return [];
   const [antes, depois] = [Number(de ?? -1), Number(para ?? -1)];
-  if (Number.isNaN(antes) || Number.isNaN(depois)) return [{ campo, de, para, sentido: MUDA }];
-  return [{ campo, de, para, sentido: depois > antes ? LIBERA : RESTRINGE }];
+  if (depois > antes) return [{ campo, de, para, sentido: LIBERA }];
+  return [{ campo, de, para, sentido: depois < antes ? RESTRINGE : MUDA }];
 }
 
 const nomes = (campo: string, antes: string[], depois: string[]): Mudanca[] => [

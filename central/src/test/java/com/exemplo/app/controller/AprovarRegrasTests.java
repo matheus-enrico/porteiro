@@ -6,7 +6,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.exemplo.app.RegrasTeste;
+import com.exemplo.app.repository.PropostaRepository;
 import java.sql.Connection;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -18,6 +20,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.SingleConnectionDataSource;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -28,6 +31,9 @@ import tools.jackson.databind.node.ObjectNode;
 class AprovarRegrasTests extends RegrasTeste {
 
     private static final Consumer<ObjectNode> PARA_300 = r -> reembolso(r).put("valor_direto", "300.00");
+
+    @Autowired
+    private PropostaRepository propostas;
 
     @Test
     void comAAprovacaoDeOutraPessoaOLimiteValeNaMesmaHora() throws Exception {
@@ -118,6 +124,16 @@ class AprovarRegrasTests extends RegrasTeste {
         assertThat(resolve(outro, "negar", "diego", "seguranca").getStatus()).isEqualTo(200);
         assertThat(caminhoDa(outro).get(1).path("mudancas").size()).isEqualTo(1);
         assertThat(limiteDireto()).isEqualTo("200.00");
+    }
+
+    /** O serviço confere antes, com a trava. Se um dia não conferir, o banco não pode encerrar a proposta errada. */
+    @Test
+    void encerrarUmaPropostaNaoMexeNaOutraQueAguarda() throws Exception {
+        String aberta = proposto(PARA_300);
+
+        assertThatThrownBy(() -> propostas.resolve(UUID.randomUUID(), "negada", "elisa", null, Instant.now())).hasMessageContaining("já não aguardava");
+
+        assertThat(regras().at("/proposta/id").asString()).isEqualTo(aberta);
     }
 
     @Test
