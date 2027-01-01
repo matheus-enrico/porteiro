@@ -651,3 +651,20 @@ Trocar o prazo de "30" por "30,0" aparecia como "restringe", e não restringe na
 
 ### Um estrago que nenhum teste pega, porque não muda nada
 Na fila de aprovações, buscar duas linhas a mais em vez de uma dá a mesma página: a sobra só serve para saber se há outra página, e é cortada.
+
+## Fechamento da entrega 7
+
+### Ida e volta ensaiadas
+Com os dados da versão anterior no banco, a nova sobe e continua. Voltando à anterior depois de mudar uma regra pela tela, ela também sobe, o histórico abre e valem as regras do arquivo: o que foi aprovado na tela deixa de valer. Foi com `scripts/aplicacao.sh`, e não com o Docker Compose.
+
+### O que ninguém provou
+- **`provas/compose.sh` no código final.** Passou nas 20 conferências no meio da parte 2, antes dos consertos.
+- **A tela de regras aos olhos de outra pessoa.** `telas.json` só tem as três telas sem login, e a comparação com o visual escolhido não viu as outras.
+
+### Sugestões da revisão que ficaram para depois
+Nenhuma reprovou a entrega.
+- **Campo de número vazio, em `rascunho.ts`.** A lista antes de enviar diz "restringe" ou "libera mais", e devia dizer "muda". A `central` recusa o envio.
+- **Lista no lugar das regras, em `propostas.ts`.** O painel a deixa passar, e a `central` a recusa.
+- **Equipe com nome terminado em `.aprovadores`.** Criá-la aparece com um nome confuso na lista do que muda. Cada permissão dela continua com a sua linha.
+- **`painel/app/regras.test.tsx` tem 465 linhas.** Passa das 400 de `memoria/convencoes.md`: dividir na próxima mudança.
+- **Tela "Acesso bloqueado" sem "Sair"**, e botão "Entrar" com 48 px no computador, onde `docs/DESIGN.md` permite entender 60.

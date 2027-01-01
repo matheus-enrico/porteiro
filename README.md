@@ -134,6 +134,8 @@ Com o Gemini, quem mede é `esteira evals`, porque usa a chave do dono. As medid
 - **`docker compose down -v` deixa para trás um volume sem nome e vazio.** Não tem dado nem senha.
 - **O identificador da IA pode ser imitado** por outro programa. A garantia forte é a pessoa.
 - **Mudar alguém de equipe leva até 5 minutos para valer.** Para cortar na hora, use o bloqueio.
+- **Cabe uma proposta de regras aberta por vez**, e fechar a aba antes de enviar apaga o que foi escrito.
+- **A regra nova não desfaz o que já foi decidido.** Um reembolso pago antes da mudança continua pago.
 - **Só dá para bloquear quem já apareceu no Porteiro.** Quem nunca entrou se impede no Keycloak.
 - **O Safari pode recusar o cookie em `http://localhost`.** Use Chrome ou Firefox.
 - **O Codex só foi testado com chamadas imitadas**, e não com o programa de verdade.
