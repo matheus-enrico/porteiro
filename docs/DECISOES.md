@@ -616,6 +616,9 @@ A mudança que veio do arquivo não tem pessoa. Antes, linha sem pessoa dizia "S
 ### `provas/compose.sh` devolve as regras
 Ela muda uma regra pelo painel, para, sobe, confere, e usa a saída de emergência. No fim, propõe de volta as regras que havia antes, se eram diferentes das do arquivo. Com uma proposta aberta, ela falha e pede para resolvê-la.
 
+### A `central` lê as regras uma vez por tela
+Os ataques acusaram a mesma consulta 5 vezes ao abrir `/regras`. Agora a permissão, o conteúdo e o que a pessoa pode fazer saem de uma leitura só, e são sempre da mesma versão.
+
 ### Ordem dos testes
 Os de `lib/regras.test.ts` falharam antes do código. Os da tela foram escritos antes dos componentes, mas só rodados depois: 5 de 19 falharam, e os consertos foram no código e em textos esperados errados. Os do `assistente` passaram de primeira: ele já se comportava assim, e faltava a prova.
 
@@ -623,3 +626,4 @@ Os de `lib/regras.test.ts` falharam antes do código. Os da tela foram escritos 
 - As regras que mudam no meio de uma mesma mensagem do assistente são provadas com a `entrada` imitada. O roteiro muda as regras entre duas mensagens: no meio de uma, dependeria de sorte.
 - No GitHub não há navegador: lá, a tela é provada pelas rotas do painel e pelo HTML, e não por cliques.
 - Fechar a aba apaga o rascunho da proposta.
+- `provas/compose.sh` passou nas 20 conferências antes de dois consertos pequenos: a leitura única na `central` e o "1,000" no painel. Os roteiros, os ataques e o contrato passaram depois deles.
